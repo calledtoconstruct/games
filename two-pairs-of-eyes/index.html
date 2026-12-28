@@ -129,7 +129,8 @@
   <div id="menu-copy">
     <h1>Two Pairs of Eyes</h1>
     <p>A game for two: a guide who looks and a helper who clicks.</p>
-    <p>Ages 2 and up</p>
+    <p>Ages 2 and up. Look at the map. The helper moves the explorer.</p>
+    <p>One screen and Solo stay here. The helper window does not open Eyes.</p>
   </div>
   <button id="tiny" type="button" aria-pressed="true"><b>Little Cave</b><small>Ages 2 to 3 (with a grown-up helper). A small cave, one gem.</small></button>
   <button id="little" type="button" aria-pressed="false"><b>Cozy Cave</b><small>Ages 4 to 5. Two gems.</small></button>
@@ -175,6 +176,12 @@
     little: ["S...#", ".##.G", ".#...", ".#.#.", "G..#."],
     shop: ["S.#...", "..#.#G", ".~..#.", "##.##.", "G..~..", ".#..#G"],
     rush: ["S..#....", ".#.#.##G", ".#...~..", ".####.#.", "G~..#...", ".#.G..#G"]
+  };
+  const CAVES_MORE = {
+    tiny: ["S.#.", "...#", ".#..", "G..."],
+    little: ["S..#.", ".#...", ".#.#G", ".#...", "G...."],
+    shop: ["S.....", ".##.#.", ".~...G", ".#.#..", "G..~#.", ".#..#G"],
+    rush: ["S.#.....", ".#.#.##G", "...#.~..", ".###..#.", "G~..#.#.", ".#G...#G"]
   };
   const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
   const DIR_NAMES = ["up", "down", "left", "right"];
@@ -872,16 +879,34 @@
         const o = cellOrigin(gridBox, c, r);
         const ch = rows[r].charAt(c);
         if (ch === "#") {
-          ctx.fillStyle = "#3b3346";
+          const rock = ctx.createLinearGradient(o.x, o.y, o.x + o.s, o.y + o.s);
+          rock.addColorStop(0, "#4a4258");
+          rock.addColorStop(1, "#2c2736");
+          ctx.fillStyle = rock;
           ctx.fillRect(o.x, o.y, o.s, o.s);
           ctx.strokeStyle = "#8d8498";
           ctx.lineWidth = Math.max(2, o.s * 0.06);
           ctx.strokeRect(o.x + 3, o.y + 3, o.s - 6, o.s - 6);
+          ctx.fillStyle = "rgba(180, 210, 230, 0.35)";
+          ctx.beginPath();
+          ctx.moveTo(o.x + o.s * 0.5, o.y + o.s * 0.12);
+          ctx.lineTo(o.x + o.s * 0.62, o.y + o.s * 0.38);
+          ctx.lineTo(o.x + o.s * 0.38, o.y + o.s * 0.38);
+          ctx.closePath();
+          ctx.fill();
         } else {
           ctx.fillStyle = "#e6d5ae";
           ctx.fillRect(o.x, o.y, o.s, o.s);
+          ctx.fillStyle = "rgba(120, 90, 50, 0.12)";
+          ctx.fillRect(o.x, o.y + o.s * 0.72, o.s, o.s * 0.28);
           if (ch === "~") drawPuddle(o.x, o.y, o.s);
           if (ch === "G") drawGem(o.x, o.y, o.s, reveal && reveal(c, r));
+          if (ch === "S") {
+            ctx.fillStyle = "#c4a574";
+            ctx.beginPath();
+            ctx.arc(o.x + o.s * 0.5, o.y + o.s * 0.78, o.s * 0.12, 0, Math.PI * 2);
+            ctx.fill();
+          }
         }
       }
     }
@@ -907,7 +932,11 @@
     const cx = x + s / 2;
     const cy = y + s / 2;
     const g = s * 0.22;
-    ctx.fillStyle = "#ffc857";
+    const gem = ctx.createRadialGradient(cx - g * 0.3, cy - g * 0.3, 2, cx, cy, g);
+    gem.addColorStop(0, "#fff4c4");
+    gem.addColorStop(0.55, "#ffc857");
+    gem.addColorStop(1, "#d4922a");
+    ctx.fillStyle = gem;
     ctx.strokeStyle = "#2c2416";
     ctx.lineWidth = Math.max(2, s * 0.05);
     ctx.beginPath();
@@ -976,6 +1005,10 @@
     ctx.arc(at.x, at.y, s * 0.22, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
+    ctx.fillStyle = "#6b4a2a";
+    ctx.beginPath();
+    ctx.ellipse(at.x, at.y - s * 0.16, s * 0.16, s * 0.08, 0, 0, Math.PI * 2);
+    ctx.fill();
     ctx.fillStyle = "#2c2416";
     ctx.beginPath();
     ctx.arc(at.x - s * 0.08, at.y - s * 0.04, s * 0.025, 0, Math.PI * 2);
@@ -1041,6 +1074,14 @@
     ctx.clip();
     drawTiles(grid.length ? grid : (remote && remote.cave), gridBox, null);
     ctx.restore();
+    const glow = ctx.createRadialGradient(at.x, at.y, radius * 0.2, at.x, at.y, radius * 1.15);
+    const pulse = reducedMotion() || checking ? 0.22 : 0.18 + Math.sin(clock / 280) * 0.06;
+    glow.addColorStop(0, "rgba(255, 236, 170, " + pulse + ")");
+    glow.addColorStop(1, "rgba(255, 236, 170, 0)");
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(at.x, at.y, radius * 1.15, 0, Math.PI * 2);
+    ctx.fill();
     ctx.restore();
   }
   function paintMap(lay) {
@@ -1075,6 +1116,14 @@
           return false;
         });
         ctx.restore();
+        const glow = ctx.createRadialGradient(at.x, at.y, radius * 0.2, at.x, at.y, radius * 1.15);
+        const pulse = reducedMotion() || checking ? 0.22 : 0.18 + Math.sin(clock / 280) * 0.06;
+        glow.addColorStop(0, "rgba(255, 236, 170, " + pulse + ")");
+        glow.addColorStop(1, "rgba(255, 236, 170, 0)");
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(at.x, at.y, radius * 1.15, 0, Math.PI * 2);
+        ctx.fill();
         drawExplorer(at);
       }
       ctx.restore();
@@ -1449,7 +1498,8 @@
     toggleMark(c, r);
   }
   function loadCave() {
-    const src = CAVES[level] || CAVES.tiny;
+    let src = CAVES[level] || CAVES.tiny;
+    if (!checking && pin == null && CAVES_MORE[level] && Math.random() < 0.5) src = CAVES_MORE[level];
     grid = mirror ? flipRows(src) : src.slice();
     explorer = findStart(grid);
     found = [];
@@ -2366,6 +2416,20 @@
           if ((band === "tiny" || band === "little") && puddles !== 0) fail("caves-valid", band + " had a puddle.");
           if ((band === "shop" || band === "rush") && puddles < 1) fail("caves-valid", band + " had no puddle.");
           if (!reachesGems(rows)) fail("caves-valid", band + " left a gem unreachable.");
+        }
+        const extra = CAVES_MORE[band];
+        if (extra) {
+          const more = [extra, flipRows(extra)];
+          for (let f = 0; f < more.length; f++) {
+            const rows = more[f];
+            if (rows.length !== DIM[band][1] || rows[0].length !== DIM[band][0]) fail("caves-valid", band + " extra room size changed.");
+            if (countChar(rows, "S") !== 1) fail("caves-valid", band + " extra room start changed.");
+            if (countChar(rows, "G") !== GEM_COUNT[band]) fail("caves-valid", band + " extra room gem count changed.");
+            const puddles = countChar(rows, "~");
+            if ((band === "tiny" || band === "little") && puddles !== 0) fail("caves-valid", band + " extra room had a puddle.");
+            if ((band === "shop" || band === "rush") && puddles < 1) fail("caves-valid", band + " extra room had no puddle.");
+            if (!reachesGems(rows)) fail("caves-valid", band + " extra room left a gem unreachable.");
+          }
         }
         if (LIGHT[band] !== (band === "tiny" || band === "little" ? 2 : 1)) fail("caves-valid", band + " light radius changed.");
       }

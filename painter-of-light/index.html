@@ -60,7 +60,7 @@
     position: fixed; z-index: 3; margin: 0; text-align: center; overflow: hidden;
   }
   #menu-copy h1 { margin: 0; font-size: 22px; line-height: 24px; }
-  #menu-copy p { margin: 0; font-size: 13px; line-height: 15px; }
+  #menu-copy p { margin: 0; font-size: 13px; line-height: 16px; }
   #rest-line { font-size: 28px; font-weight: 800; line-height: 32px; }
   #mute, #full, #back, #lets-go, #tiny, #little, #shop, #rush, #another, #play button {
     position: fixed; z-index: 30; pointer-events: auto;
@@ -95,6 +95,10 @@
   #scene {
     position: fixed; z-index: 1; pointer-events: none; overflow: visible;
   }
+  #art {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    z-index: 0; pointer-events: none; display: block;
+  }
   #play button {
     border: none; border-radius: 16px; padding: 0;
     background: transparent; box-shadow: none;
@@ -102,6 +106,7 @@
 </style>
 </head>
 <body>
+<canvas id="art" aria-hidden="true"></canvas>
 <button id="mute" type="button" aria-label="Mute sound">
   <svg id="sound-on" viewBox="0 0 24 24" aria-hidden="true">
     <path fill="currentColor" d="M3 9h4l5-4v14l-5-4H3z"/>
@@ -121,13 +126,13 @@
   <div id="menu-card"></div>
   <div id="menu-copy">
     <h1>Painter of Light</h1>
-    <p>A dark room lights up where you look.</p>
-    <p>Ages 2 and up</p>
+    <p>Look, tap, or touch. Light follows you.</p>
+    <p>Wake sleeping things. Ages 2 and up.</p>
   </div>
   <button id="tiny" type="button" aria-pressed="true"><b>Little Light</b><small>Ages 2 to 3. A big glow, three things.</small></button>
-  <button id="little" type="button" aria-pressed="false"><b>Lamp Light</b><small>Ages 4 to 5. Four things.</small></button>
+  <button id="little" type="button" aria-pressed="false"><b>Lamp Light</b><small>Ages 4 to 5. Four things in the room.</small></button>
   <button id="shop" type="button" aria-pressed="false"><b>Morning Light</b><small>Ages 6 to 8. Some things wait for others.</small></button>
-  <button id="rush" type="button" aria-pressed="false"><b>Starlight</b><small>Ages 9 and up. Darker rooms.</small></button>
+  <button id="rush" type="button" aria-pressed="false"><b>Starlight</b><small>Ages 9 and up. Darker rooms, smaller glow.</small></button>
   <button id="lets-go" type="button">Let's go</button>
 </section>
 <div id="play" hidden>
@@ -143,17 +148,17 @@
   "use strict";
 const SCENES = [
   { id: "bedroom", name: "Bedroom", ending: "Good morning, cat.",
-    background: [{r:[0,0,1,.65,0],f:"#e9dcc0"},{r:[0,.65,1,.35,0],f:"#b88a5a"},{r:[.55,.62,.4,.18,.02],f:"#9fb7d9"}],
+    background: [{r:[0,0,1,.65,0],f:"#e9dcc0"},{r:[0,.65,1,.35,0],f:"#b88a5a"},{r:[.08,.08,.28,.18,.02],f:"#d7c4a0"},{r:[.55,.62,.4,.18,.02],f:"#9fb7d9"},{r:[.58,.66,.34,.1,.02],f:"#fffdf6"},{c:[.18,.78,.06],f:"#8a6230"}],
     things: [
       { id: "window", cell: [1,0], effect: "rise", tone: 392,
         off: [{r:[.05,.05,.9,.9,.03],f:"#1b2a4a",s:"#fffdf6",w:.05}],
-        on:  [{r:[.05,.05,.9,.9,.03],f:"#ffd9a0",s:"#fffdf6",w:.05},{c:[.5,.75,.2],f:"#F0E442"}] },
+        on:  [{r:[.05,.05,.9,.9,.03],f:"#ffd9a0",s:"#fffdf6",w:.05},{c:[.5,.75,.2],f:"#F0E442"},{c:[.5,.75,.08],f:"#fff6df"},{l:[.5,.08,.5,.92],s:"#fffdf6",w:.03},{l:[.08,.5,.92,.5],s:"#fffdf6",w:.03}] },
       { id: "lamp", cell: [3,1], effect: "glow", tone: 330,
         off: [{p:[[.3,.1],[.7,.1],[.85,.45],[.15,.45]],f:"#8a7a5a"},{r:[.45,.45,.1,.4,0],f:"#2c2416"},{r:[.25,.85,.5,.08,.02],f:"#2c2416"}],
-        on:  [{p:[[.3,.1],[.7,.1],[.85,.45],[.15,.45]],f:"#F0E442"},{r:[.45,.45,.1,.4,0],f:"#2c2416"},{r:[.25,.85,.5,.08,.02],f:"#2c2416"}] },
+        on:  [{p:[[.3,.1],[.7,.1],[.85,.45],[.15,.45]],f:"#F0E442"},{c:[.5,.28,.08],f:"#fff6df"},{r:[.45,.45,.1,.4,0],f:"#2c2416"},{r:[.25,.85,.5,.08,.02],f:"#2c2416"}] },
       { id: "cat", cell: [2,3], effect: "stretch", tone: 262,
         off: [{e:[.5,.65,.4,.2],f:"#E69F00"},{c:[.2,.55,.15],f:"#E69F00"},{l:[.12,.55,.2,.55],s:"#2c2416",w:.03}],
-        on:  [{e:[.55,.6,.4,.18],f:"#E69F00"},{c:[.18,.42,.16],f:"#E69F00"},{p:[[.08,.32],[.1,.18],[.18,.28]],f:"#E69F00"},{p:[[.2,.28],[.28,.16],[.3,.3]],f:"#E69F00"},{c:[.14,.42,.03],f:"#2c2416"},{c:[.22,.42,.03],f:"#2c2416"}] },
+        on:  [{e:[.55,.6,.4,.18],f:"#E69F00"},{c:[.18,.42,.16],f:"#E69F00"},{p:[[.08,.32],[.1,.18],[.18,.28]],f:"#E69F00"},{p:[[.2,.28],[.28,.16],[.3,.3]],f:"#E69F00"},{c:[.14,.42,.03],f:"#2c2416"},{c:[.22,.42,.03],f:"#2c2416"},{e:[.78,.62,.16,.06],f:"#C89B5B"}] },
       { id: "clock", cell: [0,1], effect: "sparkle", tone: 523, after: "window",
         off: [{c:[.5,.5,.4],f:"#8a7a5a",s:"#2c2416",w:.04}],
         on:  [{c:[.5,.5,.4],f:"#fffdf6",s:"#2c2416",w:.04},{l:[.5,.5,.5,.2],s:"#2c2416",w:.05},{l:[.5,.5,.72,.5],s:"#2c2416",w:.05}] },
@@ -162,14 +167,14 @@ const SCENES = [
         on:  [{p:[[.3,.6],[.7,.6],[.65,.95],[.35,.95]],f:"#D55E00"},{e:[.35,.35,.15,.25],f:"#009E73"},{e:[.65,.35,.15,.25],f:"#009E73"},{e:[.5,.25,.1,.25],f:"#009E73"}] }
     ] },
   { id: "kitchen", name: "Kitchen", ending: "Breakfast is ready.",
-    background: [{r:[0,0,1,.55,0],f:"#efe3c6"},{r:[0,.55,1,.08,0],f:"#8C5A2B"},{r:[0,.63,1,.37,0],f:"#d8c49a"}],
+    background: [{r:[0,0,1,.55,0],f:"#efe3c6"},{r:[0,.55,1,.08,0],f:"#8C5A2B"},{r:[0,.63,1,.37,0],f:"#d8c49a"},{r:[.04,.08,.22,.16,.02],f:"#c9b48a"},{r:[.72,.08,.22,.2,.02],f:"#b08958"},{c:[.82,.78,.05],f:"#8a6230"}],
     things: [
       { id: "window", cell: [1,0], effect: "rise", tone: 392,
         off: [{r:[.05,.05,.9,.9,.03],f:"#1b2a4a",s:"#fffdf6",w:.05}],
         on:  [{r:[.05,.05,.9,.9,.03],f:"#cfe8f5",s:"#fffdf6",w:.05},{c:[.7,.7,.18],f:"#F0E442"}] },
       { id: "kettle", cell: [2,2], effect: "steam", tone: 330,
         off: [{e:[.5,.65,.35,.28],f:"#6d6d6d"},{r:[.4,.3,.2,.1,.02],f:"#2c2416"},{p:[[.82,.55],[.98,.4],[.9,.65]],f:"#6d6d6d"}],
-        on:  [{e:[.5,.65,.35,.28],f:"#56B4E9"},{r:[.4,.3,.2,.1,.02],f:"#2c2416"},{p:[[.82,.55],[.98,.4],[.9,.65]],f:"#56B4E9"}] },
+        on:  [{e:[.5,.65,.35,.28],f:"#56B4E9"},{c:[.42,.58,.06],f:"#fffdf6"},{r:[.4,.3,.2,.1,.02],f:"#2c2416"},{p:[[.82,.55],[.98,.4],[.9,.65]],f:"#56B4E9"}] },
       { id: "toaster", cell: [0,2], effect: "rise", tone: 262,
         off: [{r:[.1,.4,.8,.5,.08],f:"#8a8a8a"}],
         on:  [{r:[.25,.15,.2,.35,.03],f:"#C89B5B"},{r:[.55,.15,.2,.35,.03],f:"#C89B5B"},{r:[.1,.4,.8,.5,.08],f:"#BBBBBB"}] },
@@ -181,11 +186,11 @@ const SCENES = [
         on:  [{e:[.5,.45,.38,.1],f:"#F0E442"},{p:[[.1,.45],[.9,.45],[.7,.85],[.3,.85]],f:"#CC79A7"}] }
     ] },
   { id: "garden", name: "Night garden", ending: "The garden says goodnight.",
-    background: [{r:[0,0,1,.55,0],f:"#2a3a63"},{r:[0,.55,1,.45,0],f:"#4f7a4a"}],
+    background: [{r:[0,0,1,.55,0],f:"#2a3a63"},{r:[0,.55,1,.45,0],f:"#4f7a4a"},{c:[.12,.12,.015],f:"#fffdf6"},{c:[.28,.08,.012],f:"#fffdf6"},{c:[.46,.16,.01],f:"#fffdf6"},{c:[.7,.1,.014],f:"#fffdf6"},{e:[.2,.7,.18,.06],f:"#3d6a3a"},{e:[.78,.78,.2,.07],f:"#3d6a3a"}],
     things: [
       { id: "moon", cell: [3,0], effect: "glow", tone: 523,
         off: [{c:[.5,.5,.35],f:"#8a8a8a"},{e:[.5,.6,.45,.25],f:"#5a6a8a"}],
-        on:  [{c:[.5,.5,.35],f:"#fffdf6"},{c:[.62,.42,.28],f:"#2a3a63"}] },
+        on:  [{c:[.5,.5,.35],f:"#fffdf6"},{c:[.62,.42,.28],f:"#2a3a63"},{c:[.38,.42,.05],f:"#e6e0c8"},{c:[.46,.62,.04],f:"#e6e0c8"}] },
       { id: "lantern", cell: [0,1], effect: "glow", tone: 392,
         off: [{r:[.3,.25,.4,.55,.05],f:"#5a4a3a"},{l:[.5,.05,.5,.25],s:"#2c2416",w:.04}],
         on:  [{r:[.3,.25,.4,.55,.05],f:"#F0E442"},{l:[.5,.05,.5,.25],s:"#2c2416",w:.04}] },
@@ -200,7 +205,7 @@ const SCENES = [
         on:  [{e:[.5,.75,.4,.12],f:"#56B4E9"},{e:[.5,.5,.25,.15],f:"#009E73"},{c:[.4,.4,.06],f:"#fffdf6"},{c:[.6,.4,.06],f:"#fffdf6"}] }
     ] },
   { id: "toyroom", name: "Toy room", ending: "The toys are awake.",
-    background: [{r:[0,0,1,.6,0],f:"#e3d6f0"},{r:[0,.6,1,.4,0],f:"#c9a77a"}],
+    background: [{r:[0,0,1,.6,0],f:"#e3d6f0"},{r:[0,.6,1,.4,0],f:"#c9a77a"},{r:[.06,.08,.2,.14,.03],f:"#d7c4ea"},{c:[.86,.16,.05],f:"#CC79A7"},{r:[.7,.7,.22,.12,.03],f:"#b08958"}],
     things: [
       { id: "nightlight", cell: [0,0], effect: "glow", tone: 392,
         off: [{c:[.5,.5,.3],f:"#7a7a7a"}],
@@ -210,7 +215,7 @@ const SCENES = [
         on:  [{r:[.15,.45,.7,.4,.04],f:"#CC79A7"},{p:[[.15,.45],[.85,.45],[.85,.1],[.15,.2]],f:"#e3b7d6"},{c:[.5,.32,.06],f:"#F0E442"}] },
       { id: "teddy", cell: [3,3], effect: "blink", tone: 262,
         off: [{c:[.5,.62,.3],f:"#8C5A2B"},{c:[.5,.3,.2],f:"#8C5A2B"},{c:[.33,.15,.08],f:"#8C5A2B"},{c:[.67,.15,.08],f:"#8C5A2B"}],
-        on:  [{c:[.5,.62,.3],f:"#C89B5B"},{c:[.5,.3,.2],f:"#C89B5B"},{c:[.33,.15,.08],f:"#C89B5B"},{c:[.67,.15,.08],f:"#C89B5B"},{c:[.43,.28,.03],f:"#2c2416"},{c:[.57,.28,.03],f:"#2c2416"}] },
+        on:  [{c:[.5,.62,.3],f:"#C89B5B"},{c:[.5,.3,.2],f:"#C89B5B"},{c:[.33,.15,.08],f:"#C89B5B"},{c:[.67,.15,.08],f:"#C89B5B"},{c:[.43,.28,.03],f:"#2c2416"},{c:[.57,.28,.03],f:"#2c2416"},{e:[.5,.38,.06,.04],f:"#8C5A2B"}] },
       { id: "train", cell: [0,3], effect: "steam", tone: 330, after: "nightlight",
         off: [{r:[.1,.45,.6,.3,.04],f:"#5a5a6a"},{r:[.55,.25,.2,.25,.02],f:"#5a5a6a"},{c:[.25,.8,.08],f:"#2c2416"},{c:[.55,.8,.08],f:"#2c2416"}],
         on:  [{r:[.1,.45,.6,.3,.04],f:"#0072B2"},{r:[.55,.25,.2,.25,.02],f:"#D55E00"},{c:[.25,.8,.08],f:"#2c2416"},{c:[.55,.8,.08],f:"#2c2416"}] },
@@ -242,6 +247,7 @@ const BANDS = {
   const PLAY_BANNER = "Look around the dark room.";
   const REST_BANNER = "Every room is bright.";
 
+  const artEl = document.getElementById("art");
   const muteBtn = document.getElementById("mute");
   const fullBtn = document.getElementById("full");
   const backBtn = document.getElementById("back");
@@ -772,6 +778,59 @@ const BANDS = {
     const p = glowPoint(sc);
     return { x: (p.x - sc.x) / sc.size, y: (p.y - sc.y) / sc.size };
   }
+  function artCtx() {
+    if (!artEl) return null;
+    const dpr = window.devicePixelRatio || 1;
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const pw = Math.max(1, Math.floor(w * dpr));
+    const ph = Math.max(1, Math.floor(h * dpr));
+    if (artEl.width !== pw || artEl.height !== ph) {
+      artEl.width = pw;
+      artEl.height = ph;
+      artEl.style.width = w + "px";
+      artEl.style.height = h + "px";
+    }
+    const ctx = artEl.getContext("2d");
+    if (!ctx) return null;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return ctx;
+  }
+  function paintArt() {
+    const ctx = artCtx();
+    if (!ctx) return;
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    ctx.clearRect(0, 0, w, h);
+    const night = level === "rush";
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    if (night) {
+      g.addColorStop(0, "#1b2438");
+      g.addColorStop(1, "#2c2416");
+    } else {
+      g.addColorStop(0, "#f4e2b8");
+      g.addColorStop(1, "#d8c49a");
+    }
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+    const sc = screen === "play" ? sceneBox(w, h) : null;
+    const glow = sc ? glowPoint(sc) : { x: w * 0.5, y: h * 0.45 };
+    const bloom = ctx.createRadialGradient(glow.x, glow.y, 8, glow.x, glow.y, Math.max(w, h) * 0.35);
+    bloom.addColorStop(0, "rgba(255, 220, 140, 0.28)");
+    bloom.addColorStop(1, "rgba(255, 220, 140, 0)");
+    ctx.fillStyle = bloom;
+    ctx.fillRect(0, 0, w, h);
+    if (!reducedMotion()) {
+      for (let i = 0; i < 18; i++) {
+        const px = ((i * 97) % w) + Math.sin(clock / 900 + i) * 8;
+        const py = ((i * 53) % h) + Math.cos(clock / 1100 + i) * 6;
+        ctx.fillStyle = "rgba(255, 246, 210, " + (0.12 + 0.1 * Math.sin(clock / 400 + i)) + ")";
+        ctx.beginPath();
+        ctx.arc(px, py, 1.6 + (i % 3), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
   function render() {
     const w = window.innerWidth;
     const h = window.innerHeight;
@@ -823,6 +882,7 @@ const BANDS = {
         paintThings(sc);
       }
     }
+    paintArt();
   }
 
   function go(id) {

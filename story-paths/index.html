@@ -94,8 +94,9 @@
   }
   #scene {
     position: fixed; z-index: 2; overflow: hidden;
-    background: var(--card); border-radius: 24px;
-    box-shadow: 0 8px 24px rgba(50, 30, 10, 0.08);
+    background: linear-gradient(#b9e6f5 0%, #fff4d2 52%, #8fbf6a 100%);
+    border-radius: 24px;
+    box-shadow: 0 8px 24px rgba(50, 30, 10, 0.08), inset 0 0 0 3px rgba(44, 36, 22, 0.12);
   }
   #scene .fig { position: absolute; }
   #scene .fig svg { width: 100%; height: 100%; display: block; }
@@ -156,7 +157,7 @@
   <div id="menu-copy">
     <h1>Story Paths</h1>
     <p>Look at a choice to turn the page.</p>
-    <p>Ages 2 and up</p>
+    <p>Every path has a happy ending.</p>
   </div>
   <button id="tiny" type="button" aria-pressed="true"><b>Picture Book</b><small>Ages 2 to 3. Pictures only.</small></button>
   <button id="little" type="button" aria-pressed="false"><b>Story Time</b><small>Ages 4 to 5. Short sentences.</small></button>
@@ -231,6 +232,18 @@
       e4:  { end: true, scene: ["whale","pip"], text: "The whale sings a deep, happy song." },
       e5:  { end: true, scene: ["chest","shell"], text: "Inside are seashells for everyone back home." },
       e6:  { end: true, scene: ["heart","boat"], text: "Pip leaves a note that says Have a nice day, and sails home smiling." }
+    } },
+    { id: "kite", title: "The Kite", cover: "kite", bands: ["little","shop","rush"], start: "p1", pages: {
+      p1:  { scene: ["pip","kite","sun"], text: "Pip has a new kite. Where should Pip fly it?",
+             choices: [ { label: "The hill", picture: "hill", to: "p2a" }, { label: "The yard", picture: "house", to: "p2b" } ] },
+      p2a: { scene: ["hill","kite","wind"], text: "The hill is breezy. The kite tugs the string.",
+             choices: [ { label: "Run with it", picture: "pip", to: "e1" }, { label: "Sit and watch", picture: "blanket", to: "e2" } ] },
+      p2b: { scene: ["house","kite","tree"], text: "In the yard, the kite dips near a tree.",
+             choices: [ { label: "Ask a friend", picture: "heart", to: "e3" }, { label: "Walk to the park", picture: "park", to: "e4" } ] },
+      e1:  { end: true, scene: ["hill","kite"], text: "Pip runs, and the kite soars over the hill." },
+      e2:  { end: true, scene: ["blanket","kite"], text: "Pip sits on the blanket and watches the kite dance." },
+      e3:  { end: true, scene: ["heart","kite"], text: "A friend holds the string, and the kite flies high." },
+      e4:  { end: true, scene: ["park","kite"], text: "At the park the kite loops and Pip laughs." }
     } }
   ];
 
@@ -318,9 +331,12 @@
 
   const KIT = {
     pip: function (s) {
+      shape(s, "ellipse", { cx: "50", cy: "88", rx: "22", ry: "6", fill: "rgba(44,36,22,0.18)", stroke: "none" });
       shape(s, "ellipse", { cx: "50", cy: "26", rx: "16", ry: "12", fill: "#e69f00" });
       shape(s, "rect", { x: "30", y: "62", width: "40", height: "30", rx: "12", fill: "#0072b2" });
       shape(s, "circle", { cx: "50", cy: "44", r: "22", fill: "#fff4d2" });
+      shape(s, "ellipse", { cx: "40", cy: "50", rx: "4", ry: "2.5", fill: "#f4b4a0", stroke: "none" });
+      shape(s, "ellipse", { cx: "60", cy: "50", rx: "4", ry: "2.5", fill: "#f4b4a0", stroke: "none" });
       shape(s, "circle", { cx: "42", cy: "42", r: "3", fill: INK });
       shape(s, "circle", { cx: "58", cy: "42", r: "3", fill: INK });
       shape(s, "path", { d: "M40 52 Q50 60 60 52", fill: "none" });
@@ -332,8 +348,10 @@
     room: function (s) {
       shape(s, "rect", { x: "10", y: "10", width: "80", height: "80", rx: "6", fill: "#fff4d2" });
       shape(s, "rect", { x: "10", y: "62", width: "80", height: "28", fill: "#8c5a2b" });
+      shape(s, "rect", { x: "14", y: "66", width: "72", height: "6", fill: "#a56b32", stroke: "none" });
       shape(s, "rect", { x: "58", y: "20", width: "22", height: "22", fill: "#56b4e9" });
       shape(s, "path", { d: "M69 20 V42 M58 31 H80", fill: "none" });
+      shape(s, "circle", { cx: "28", cy: "28", r: "8", fill: "#f0e442" });
     },
     bed: function (s) {
       shape(s, "rect", { x: "12", y: "46", width: "76", height: "34", rx: "6", fill: "#8c5a2b" });
@@ -527,6 +545,20 @@
     },
     heart: function (s) {
       shape(s, "path", { d: "M50 80 C20 58 16 36 30 28 C40 22 48 30 50 36 C52 30 60 22 70 28 C84 36 80 58 50 80 Z", fill: "#d55e00" });
+    },
+    kite: function (s) {
+      shape(s, "polygon", { points: "50,12 78,48 50,84 22,48", fill: "#d55e00" });
+      shape(s, "path", { d: "M50 12 V84 M22 48 H78", fill: "none" });
+      shape(s, "path", { d: "M50 84 Q42 96 54 98", fill: "none", stroke: "#0072b2" });
+    },
+    hill: function (s) {
+      shape(s, "rect", { x: "6", y: "8", width: "88", height: "84", rx: "8", fill: "#b9e6f5", stroke: "none" });
+      shape(s, "circle", { cx: "74", cy: "24", r: "10", fill: "#f0e442" });
+      shape(s, "path", { d: "M6 70 Q30 40 54 68 Q74 50 94 72 V92 H6 Z", fill: "#009e73" });
+    },
+    wind: function (s) {
+      shape(s, "path", { d: "M16 34 H70 Q84 34 84 46 Q84 58 70 58 H40", fill: "none", stroke: "#56b4e9" });
+      shape(s, "path", { d: "M20 52 H62 Q76 52 76 64 Q76 76 60 76 H28", fill: "none", stroke: "#0072b2" });
     }
   };
 
@@ -566,9 +598,11 @@
   function bannerText() {
     if (screen === "play") {
       const story = storyObj();
+      const page = pageObj();
+      if (story && page && !page.end) return story.title + ". Look at a choice.";
       return story ? story.title : "Pick a story.";
     }
-    if (screen === "stories") return "Pick a story.";
+    if (screen === "stories") return "Look at a story to open it.";
     if (screen === "rest") return "Thanks for reading.";
     return "Pick who is playing.";
   }
@@ -585,7 +619,8 @@
     if (!turn || reducedMotion()) return 0;
     const t = turn.ms > 0 ? (clock - turn.t0) / turn.ms : 1;
     const p = t < 0 ? 0 : t > 1 ? 1 : t;
-    return Math.round((1 - p) * 40);
+    const ease = 1 - Math.pow(1 - p, 3);
+    return Math.round((1 - ease) * 56);
   }
   function shortOf(box) { return Math.min(box.w, box.h); }
   function inside(box, w, h) {
@@ -2097,19 +2132,19 @@
       resetInput();
       start("little");
       const little = titles();
-      if (little.length !== 2 || little.indexOf("story-ball") < 0 || little.indexOf("story-picnic") < 0 || little.indexOf("story-boat") >= 0) {
-        fail("band-stories", "Story Time did not offer two stories.");
+      if (little.length !== 3 || little.indexOf("story-ball") < 0 || little.indexOf("story-picnic") < 0 || little.indexOf("story-kite") < 0 || little.indexOf("story-boat") >= 0) {
+        fail("band-stories", "Story Time did not offer three stories.");
       }
       tapId("story-ball");
       if (sentenceEl.textContent !== STORIES[0].pages.p1.text) fail("band-stories", "Story Time did not show the page sentence.");
       resetInput();
       start("shop");
       const shop = titles();
-      if (shop.length !== 3) fail("band-stories", "Choose a Path did not offer three stories.");
+      if (shop.length !== 4 || shop.indexOf("story-kite") < 0) fail("band-stories", "Choose a Path did not offer four stories.");
       resetInput();
       start("rush");
       const rush = titles();
-      if (rush.length !== 3 || rush.indexOf("story-boat") < 0) fail("band-stories", "Story Explorer did not offer three stories.");
+      if (rush.length !== 4 || rush.indexOf("story-boat") < 0 || rush.indexOf("story-kite") < 0) fail("band-stories", "Story Explorer did not offer four stories.");
       tapId("story-ball");
       const choice = document.getElementById("choice-0");
       const art = choice && choice.querySelector(".art");

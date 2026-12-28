@@ -61,7 +61,7 @@
     position: fixed; z-index: 24; margin: 0; text-align: center; overflow: hidden;
   }
   #menu-copy h1 { margin: 0; font-size: 26px; line-height: 28px; }
-  #menu-copy p { margin: 0; font-size: 14px; line-height: 16px; }
+  #menu-copy p { margin: 0; font-size: 13px; line-height: 16px; }
   #rest-line { font-size: 28px; font-weight: 800; }
   #lane-bells, #lane-beats {
     position: fixed; z-index: 24; margin: 0; font-weight: 800; font-size: 16px;
@@ -124,6 +124,11 @@
     100% { transform: translateY(0); }
   }
   #play button.bounce .pop { animation: pop 280ms ease; }
+  #art {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    z-index: 0; pointer-events: none; display: block;
+  }
+  #play button svg { opacity: 0.08; }
   @media (prefers-reduced-motion: reduce) {
     #play button.bounce .pop { animation: none; }
     #play button.bounce { box-shadow: 0 0 0 5px #ffc857; }
@@ -131,6 +136,7 @@
 </style>
 </head>
 <body>
+<canvas id="art" aria-hidden="true"></canvas>
 <button id="mute" type="button" aria-label="Mute sound">
   <svg id="sound-on" viewBox="0 0 24 24" aria-hidden="true">
     <path fill="currentColor" d="M3 9h4l5-4v14l-5-4H3z"/>
@@ -150,12 +156,12 @@
   <div id="menu-card"></div>
   <div id="menu-copy">
     <h1>Music Maker</h1>
-    <p>Look at bells and drums to play them.</p>
-    <p>Ages 2 and up</p>
+    <p>Look, tap, or touch. Every note is a good note.</p>
+    <p>Bells, drums, Loop, and Studio. Ages 2 and up.</p>
   </div>
-  <button id="tiny" type="button" aria-pressed="true"><b>Bells</b><small>Ages 2 to 3. Four bells.</small></button>
-  <button id="little" type="button" aria-pressed="false"><b>Band</b><small>Ages 4 to 5. Six sounds.</small></button>
-  <button id="shop" type="button" aria-pressed="false"><b>Loop</b><small>Ages 6 to 8. Make a loop.</small></button>
+  <button id="tiny" type="button" aria-pressed="true"><b>Bells</b><small>Ages 2 to 3. Four bells. Look or tap.</small></button>
+  <button id="little" type="button" aria-pressed="false"><b>Band</b><small>Ages 4 to 5. Bells and a drum.</small></button>
+  <button id="shop" type="button" aria-pressed="false"><b>Loop</b><small>Ages 6 to 8. Pick a sound, then a step.</small></button>
   <button id="rush" type="button" aria-pressed="false"><b>Studio</b><small>Ages 9 and up. Two lanes and tempo.</small></button>
   <button id="lets-go" type="button">Let's go</button>
 </section>
@@ -217,6 +223,7 @@
     return pts.join(" ");
   })();
 
+  const artEl = document.getElementById("art");
   const muteBtn = document.getElementById("mute");
   const fullBtn = document.getElementById("full");
   const backBtn = document.getElementById("back");
@@ -335,6 +342,233 @@
       mark("path", { d: "M32 78 L32 46 Q32 34 42 34 Q50 34 50 46 L50 56 L54 32 Q54 22 64 22 Q72 22 72 34 L72 56 L76 38 Q78 28 86 32 Q94 36 88 50 L82 78 Z" });
     }
   }
+  function artCtx() {
+    if (!artEl) return null;
+    const dpr = window.devicePixelRatio || 1;
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const pw = Math.max(1, Math.floor(w * dpr));
+    const ph = Math.max(1, Math.floor(h * dpr));
+    if (artEl.width !== pw || artEl.height !== ph) {
+      artEl.width = pw;
+      artEl.height = ph;
+      artEl.style.width = w + "px";
+      artEl.style.height = h + "px";
+    }
+    const ctx = artEl.getContext("2d");
+    if (!ctx) return null;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return ctx;
+  }
+  function drawBell(ctx, x, y, s, color, kind) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(s, s);
+    ctx.fillStyle = "#8a6230";
+    ctx.fillRect(-3, -38, 6, 14);
+    ctx.beginPath();
+    ctx.ellipse(0, -38, 8, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+    const g = ctx.createLinearGradient(-22, -20, 22, 28);
+    g.addColorStop(0, "#fff6df");
+    g.addColorStop(0.35, color);
+    g.addColorStop(1, "#8a6230");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    if (kind === "tube") {
+      ctx.moveTo(-10, -24);
+      ctx.lineTo(10, -24);
+      ctx.lineTo(12, 26);
+      ctx.quadraticCurveTo(0, 34, -12, 26);
+      ctx.closePath();
+    } else if (kind === "bar") {
+      ctx.roundRect(-28, -10, 56, 20, 6);
+    } else {
+      ctx.moveTo(-8, -24);
+      ctx.quadraticCurveTo(-26, -8, -22, 18);
+      ctx.quadraticCurveTo(0, 32, 22, 18);
+      ctx.quadraticCurveTo(26, -8, 8, -24);
+      ctx.closePath();
+    }
+    ctx.fill();
+    ctx.strokeStyle = "#2c2416";
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
+    ctx.fillStyle = "rgba(255,253,246,0.55)";
+    ctx.beginPath();
+    ctx.ellipse(-6, -6, 5, 10, -0.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#2c2416";
+    ctx.beginPath();
+    ctx.arc(0, 22, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+  function drawDrum(ctx, x, y, s) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(s, s);
+    ctx.fillStyle = "#c47b4a";
+    ctx.beginPath();
+    ctx.ellipse(0, 10, 28, 16, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#D55E00";
+    ctx.fillRect(-28, -8, 56, 20);
+    ctx.beginPath();
+    ctx.ellipse(0, -8, 28, 12, 0, 0, Math.PI * 2);
+    ctx.fillStyle = "#f4e0b0";
+    ctx.fill();
+    ctx.strokeStyle = "#2c2416";
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
+    ctx.strokeStyle = "#8a6230";
+    ctx.beginPath();
+    ctx.moveTo(-18, -22);
+    ctx.lineTo(-4, -6);
+    ctx.moveTo(18, -24);
+    ctx.lineTo(6, -6);
+    ctx.stroke();
+    ctx.restore();
+  }
+  function drawShaker(ctx, x, y, s) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(s, s);
+    const g = ctx.createLinearGradient(-12, -30, 12, 30);
+    g.addColorStop(0, "#fffdf6");
+    g.addColorStop(1, "#BBBBBB");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.roundRect(-14, -32, 28, 64, 14);
+    ctx.fill();
+    ctx.strokeStyle = "#2c2416";
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
+    ctx.fillStyle = "#2c2416";
+    [[-4, -12], [5, -2], [-6, 8], [4, 16]].forEach(function (p) {
+      ctx.beginPath();
+      ctx.arc(p[0], p[1], 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.restore();
+  }
+  function drawClap(ctx, x, y, s) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(s, s);
+    ctx.fillStyle = "#C89B5B";
+    ctx.strokeStyle = "#2c2416";
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(-16, 22);
+    ctx.lineTo(-16, -4);
+    ctx.quadraticCurveTo(-16, -16, -6, -16);
+    ctx.quadraticCurveTo(2, -16, 2, -4);
+    ctx.lineTo(2, 6);
+    ctx.lineTo(6, -18);
+    ctx.quadraticCurveTo(6, -28, 14, -28);
+    ctx.quadraticCurveTo(22, -28, 22, -16);
+    ctx.lineTo(22, 6);
+    ctx.lineTo(26, -8);
+    ctx.quadraticCurveTo(30, -16, 36, -12);
+    ctx.quadraticCurveTo(40, -6, 34, 6);
+    ctx.lineTo(28, 22);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+  function drawInstrument(ctx, soundId, box, bounceNow) {
+    const spec = SOUNDS[soundId];
+    if (!spec || !box) return;
+    const cx = box.x + box.w / 2;
+    const cy = box.y + box.h * 0.42;
+    const s = Math.max(0.55, Math.min(box.w, box.h) / 110);
+    const lift = bounceNow && !reducedMotion() ? Math.sin(Math.min(1, (clock - bounce.t) / 280) * Math.PI) * 10 : 0;
+    ctx.save();
+    ctx.translate(0, -lift);
+    if (spec.kind === "bell") {
+      const kind = soundId === "d" || soundId === "a" ? "tube" : soundId === "g" ? "bar" : "cup";
+      drawBell(ctx, cx, cy, s, spec.color, kind);
+    } else if (spec.kind === "drum") drawDrum(ctx, cx, cy, s);
+    else if (spec.kind === "shaker") drawShaker(ctx, cx, cy, s);
+    else drawClap(ctx, cx, cy, s);
+    ctx.restore();
+  }
+  function paintStudio(ctx, w, h) {
+    const sky = ctx.createLinearGradient(0, 0, 0, h);
+    sky.addColorStop(0, "#f7e7b8");
+    sky.addColorStop(0.45, "#f4f0d8");
+    sky.addColorStop(1, "#e2c48a");
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = "rgba(255, 220, 140, 0.35)";
+    ctx.beginPath();
+    ctx.ellipse(w * 0.78, h * 0.12, w * 0.28, h * 0.18, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#c9a36a";
+    ctx.fillRect(0, h * 0.72, w, h * 0.28);
+    ctx.strokeStyle = "rgba(90, 60, 20, 0.18)";
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 8; i++) {
+      ctx.beginPath();
+      ctx.moveTo(0, h * 0.74 + i * 18);
+      ctx.lineTo(w, h * 0.74 + i * 18);
+      ctx.stroke();
+    }
+    ctx.fillStyle = "#8a6230";
+    ctx.fillRect(18, h * 0.18, 10, h * 0.5);
+    ctx.fillRect(w - 28, h * 0.18, 10, h * 0.5);
+    ctx.fillStyle = "#a8743c";
+    ctx.fillRect(12, h * 0.22, w * 0.16, 10);
+    ctx.fillRect(w - w * 0.16 - 12, h * 0.28, w * 0.16, 10);
+    const glow = 0.25 + 0.08 * Math.sin(clock / 700);
+    ctx.fillStyle = "rgba(255, 200, 87, " + glow + ")";
+    ctx.beginPath();
+    ctx.arc(w * 0.5, 36, 48, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  function paintNotes(ctx) {
+    if (!bounce || reducedMotion()) return;
+    const age = clock - bounce.t;
+    if (age < 0 || age > 520) return;
+    const btn = document.getElementById(bounce.id);
+    if (!btn || btn.hidden) return;
+    const r = btn.getBoundingClientRect();
+    const p = age / 520;
+    for (let i = 0; i < 5; i++) {
+      const ang = -1.2 + i * 0.45;
+      const dist = 18 + p * 46;
+      const x = r.left + r.width / 2 + Math.cos(ang) * dist;
+      const y = r.top + r.height * 0.3 + Math.sin(ang) * dist - p * 20;
+      ctx.globalAlpha = 1 - p;
+      ctx.fillStyle = i % 2 ? "#e2a62e" : "#2c2416";
+      ctx.beginPath();
+      ctx.ellipse(x, y, 5, 3.4, ang, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillRect(x + 4, y - 12, 2, 12);
+    }
+    ctx.globalAlpha = 1;
+  }
+  function paintArt() {
+    const ctx = artCtx();
+    if (!ctx) return;
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    ctx.clearRect(0, 0, w, h);
+    paintStudio(ctx, w, h);
+    if (screen !== "play") return;
+    const buttons = document.querySelectorAll("#play button");
+    for (let i = 0; i < buttons.length; i++) {
+      const btn = buttons[i];
+      if (!buttonVisible(btn)) continue;
+      const sound = btn.getAttribute("data-sound") || heldSound(btn);
+      if (!sound) continue;
+      const box = btn.getBoundingClientRect();
+      drawInstrument(ctx, sound, box, !!(bounce && bounce.id === btn.id));
+    }
+    paintNotes(ctx);
+  }
   function makePop(btn) {
     const pop = document.createElement("span");
     pop.className = "pop";
@@ -403,7 +637,12 @@
     bounce = null;
   }
   function bannerText() {
-    if (screen === "play") return "Look at a bell.";
+    if (screen === "play") {
+      if (level === "shop") return selected ? "Look at a loop step to place it." : "Pick a sound, then a loop step.";
+      if (level === "rush") return selected ? "Place bells on Bells, beats on Beats." : "Pick a bell or a beat, then a step.";
+      if (level === "little") return "Look at a bell or the drum. Every note is good.";
+      return "Look at a bell. Every note is a good note.";
+    }
     if (screen === "rest") return "That was lovely music.";
     return "Pick who is playing.";
   }
@@ -672,7 +911,7 @@
   function columnMenu(w, h) {
     const btnH = 72;
     const gap = 8;
-    const titleH = 64;
+    const titleH = 78;
     const ids = ["tiny", "little", "shop", "rush", "lets-go"];
     const columnH = titleH + gap + ids.length * btnH + (ids.length - 1) * gap;
     const belowTop = 92;
@@ -1192,6 +1431,7 @@
     }
     eyesEl.hidden = !eyesOn();
     place(eyesEl, eyesBox(w, h));
+    paintArt();
   }
 
   function ensureAudio() {

@@ -143,8 +143,8 @@
   <div id="menu-card"></div>
   <div id="menu-copy">
     <h1>Gentle Mini Golf</h1>
-    <p>Look at an arrow, then choose how hard.</p>
-    <p>Ages 2 and up</p>
+    <p>Look at an arrow to aim. Then Soft, Medium, or Strong.</p>
+    <p>Putt Putt putts when you aim. No score.</p>
   </div>
   <button id="tiny" type="button" aria-pressed="true"><b>Putt Putt</b><small>Ages 2 to 3. Straight holes. One look to putt.</small></button>
   <button id="little" type="button" aria-pressed="false"><b>Bend Course</b><small>Ages 4 to 5. One bend.</small></button>
@@ -195,27 +195,31 @@
   // Three walls are a hair shorter than the sketch so a 4-shot search can reach the cup.
   // S1's lower bar stops at x 0.90, S3's second post stops at y 0.90, R1's middle post starts at y 0.12.
   const HOLES = {
-    T1: { start: [.5, .85], cup: [.5, .2], walls: [], bumpers: [] },
-    T2: { start: [.2, .8], cup: [.75, .25], walls: [], bumpers: [] },
-    T3: { start: [.5, .85], cup: [.5, .15], walls: [[.2, .5, .2, .05], [.6, .5, .2, .05]], bumpers: [] },
-    L1: { start: [.2, .85], cup: [.8, .15], walls: [[0, .5, .6, .05]], bumpers: [] },
-    L2: { start: [.8, .85], cup: [.2, .15], walls: [[.4, .5, .6, .05]], bumpers: [] },
-    L3: { start: [.5, .85], cup: [.5, .15], walls: [[.25, .45, .5, .08]], bumpers: [] },
-    L4: { start: [.15, .5], cup: [.85, .5], walls: [[.45, 0, .08, .6]], bumpers: [] },
-    S1: { start: [.15, .85], cup: [.85, .15], walls: [[0, .6, .65, .05], [.35, .3, .55, .05]], bumpers: [] },
-    S2: { start: [.5, .9], cup: [.5, .1], walls: [], bumpers: [[.5, .5, .08], [.3, .35, .06], [.7, .35, .06]] },
-    S3: { start: [.15, .15], cup: [.85, .85], walls: [[.3, 0, .05, .7], [.65, .3, .05, .6]], bumpers: [] },
-    S4: { start: [.5, .85], cup: [.2, .2], walls: [[0, .45, .45, .05], [.55, .45, .45, .05]], bumpers: [[.5, .25, .07]] },
-    S5: { start: [.85, .85], cup: [.15, .5], walls: [[.35, .3, .05, .45]], bumpers: [[.6, .5, .06]] },
-    R1: { start: [.1, .9], cup: [.9, .1], walls: [[.25, .2, .05, .8], [.5, .12, .05, .63], [.75, .25, .05, .75]], bumpers: [] },
-    R2: { start: [.5, .9], cup: [.5, .5], walls: [[.3, .35, .4, .04], [.3, .35, .04, .3], [.66, .35, .04, .3]], bumpers: [[.5, .75, .05]] },
-    R3: { start: [.15, .5], cup: [.85, .5], walls: [], bumpers: [[.4, .3, .07], [.4, .7, .07], [.6, .5, .07]] }
+    T1: { start: [.5, .85], cup: [.5, .2], walls: [], bumpers: [], theme: "meadow" },
+    T2: { start: [.2, .8], cup: [.75, .25], walls: [], bumpers: [], theme: "meadow" },
+    T3: { start: [.5, .85], cup: [.5, .15], walls: [[.2, .5, .2, .05], [.6, .5, .2, .05]], bumpers: [], theme: "garden" },
+    T4: { start: [.28, .82], cup: [.72, .22], walls: [], bumpers: [], theme: "pond" },
+    L1: { start: [.2, .85], cup: [.8, .15], walls: [[0, .5, .6, .05]], bumpers: [], theme: "garden" },
+    L2: { start: [.8, .85], cup: [.2, .15], walls: [[.4, .5, .6, .05]], bumpers: [], theme: "garden" },
+    L3: { start: [.5, .85], cup: [.5, .15], walls: [[.25, .45, .5, .08]], bumpers: [], theme: "meadow" },
+    L4: { start: [.15, .5], cup: [.85, .5], walls: [[.45, 0, .08, .6]], bumpers: [], theme: "pond" },
+    L5: { start: [.18, .22], cup: [.82, .78], walls: [[.4, .35, .2, .08]], bumpers: [], theme: "beach" },
+    S1: { start: [.15, .85], cup: [.85, .15], walls: [[0, .6, .65, .05], [.35, .3, .55, .05]], bumpers: [], theme: "garden" },
+    S2: { start: [.5, .9], cup: [.5, .1], walls: [], bumpers: [[.5, .5, .08], [.3, .35, .06], [.7, .35, .06]], theme: "meadow" },
+    S3: { start: [.15, .15], cup: [.85, .85], walls: [[.3, 0, .05, .7], [.65, .3, .05, .6]], bumpers: [], theme: "night" },
+    S4: { start: [.5, .85], cup: [.2, .2], walls: [[0, .45, .45, .05], [.55, .45, .45, .05]], bumpers: [[.5, .25, .07]], theme: "garden" },
+    S5: { start: [.85, .85], cup: [.15, .5], walls: [[.35, .3, .05, .45]], bumpers: [[.6, .5, .06]], theme: "pond" },
+    S6: { start: [.5, .88], cup: [.5, .18], walls: [[.15, .55, .28, .05], [.57, .4, .28, .05]], bumpers: [[.5, .62, .05]], theme: "beach" },
+    R1: { start: [.1, .9], cup: [.9, .1], walls: [[.25, .2, .05, .8], [.5, .12, .05, .63], [.75, .25, .05, .75]], bumpers: [], theme: "night" },
+    R2: { start: [.5, .9], cup: [.5, .5], walls: [[.3, .35, .4, .04], [.3, .35, .04, .3], [.66, .35, .04, .3]], bumpers: [[.5, .75, .05]], theme: "garden" },
+    R3: { start: [.15, .5], cup: [.85, .5], walls: [], bumpers: [[.4, .3, .07], [.4, .7, .07], [.6, .5, .07]], theme: "meadow" },
+    R4: { start: [.12, .78], cup: [.88, .22], walls: [[.3, .45, .4, .05]], bumpers: [[.5, .28, .06]], theme: "beach" }
   };
   const BANDS = {
-    tiny: { holes: ["T1", "T2", "T3"], power: false, cupStart: 0.08, growAfter: 0 },
-    little: { holes: ["L1", "L2", "L3", "L4"], power: true, cupStart: 0.04, growAfter: 4 },
-    shop: { holes: ["S1", "S2", "S3", "S4", "S5"], power: true, cupStart: 0.04, growAfter: 5 },
-    rush: { holes: ["R1", "R2", "R3", "S1", "S3", "S4"], power: true, cupStart: 0.04, growAfter: 6 }
+    tiny: { holes: ["T1", "T2", "T3", "T4"], power: false, cupStart: 0.08, growAfter: 0 },
+    little: { holes: ["L1", "L2", "L3", "L4", "L5"], power: true, cupStart: 0.04, growAfter: 4 },
+    shop: { holes: ["S1", "S2", "S3", "S4", "S5", "S6"], power: true, cupStart: 0.04, growAfter: 5 },
+    rush: { holes: ["R1", "R2", "R3", "S1", "S3", "S4", "R4"], power: true, cupStart: 0.04, growAfter: 6 }
   };
   const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -326,7 +330,7 @@
     if (phase === "sink") return "In the cup!";
     if (phase === "power") return "How hard?";
     if (phase === "roll") return "";
-    if (phase === "aim") return "Look at an arrow.";
+    if (phase === "aim") return bandSpec().power ? "Look at an arrow, then how hard." : "Look at an arrow to putt.";
     return "";
   }
   function reducedMotion() {
@@ -871,15 +875,63 @@
     if (screen !== "play") return;
     const field = fieldBox(w, h);
     const hole = holeData();
-    ctx.fillStyle = "#7fbf6a";
+    const theme = hole && hole.theme ? hole.theme : "meadow";
+    const grass = theme === "night" ? "#3d6b4a" : theme === "beach" ? "#d8c48a" : theme === "pond" ? "#6aaa62" : "#7fbf6a";
+    ctx.fillStyle = grass;
     ctx.fillRect(field.x, field.y, field.w, field.h);
+    ctx.fillStyle = theme === "night" ? "#2c4a38" : theme === "beach" ? "#c4ae72" : "#6eae5c";
+    for (let gy = 0; gy < 8; gy++) {
+      for (let gx = 0; gx < 8; gx++) {
+        if ((gx + gy) % 2 === 0) ctx.fillRect(field.x + gx * field.w / 8, field.y + gy * field.h / 8, field.w / 8, field.h / 8);
+      }
+    }
+    function px(x) { return field.x + x * field.w; }
+    function py(y) { return field.y + y * field.h; }
+    function tree(tx, ty, s) {
+      ctx.fillStyle = "#8c5a2b";
+      ctx.fillRect(px(tx) - 3 * s, py(ty), 6 * s, 16 * s);
+      ctx.beginPath();
+      ctx.fillStyle = theme === "night" ? "#1f4a32" : "#2f7d4a";
+      ctx.arc(px(tx), py(ty) - 6 * s, 12 * s, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    function flower(fx, fy, color) {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(px(fx), py(fy), 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    if (theme === "pond") {
+      ctx.fillStyle = "#56b4e9";
+      ctx.beginPath();
+      ctx.ellipse(px(0.82), py(0.78), field.w * 0.12, field.h * 0.08, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    if (theme === "beach") {
+      ctx.fillStyle = "#56b4e9";
+      ctx.fillRect(field.x, field.y, field.w, field.h * 0.12);
+    }
+    if (theme === "night") {
+      ctx.fillStyle = "#f0e442";
+      ctx.beginPath();
+      ctx.arc(px(0.86), py(0.12), 10, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.fillStyle = "#f0e442";
+      ctx.beginPath();
+      ctx.arc(px(0.12), py(0.12), 12, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    tree(0.08, 0.18, 1);
+    tree(0.92, 0.22, 0.9);
+    flower(0.18, 0.7, "#d55e00");
+    flower(0.78, 0.62, "#cc79a7");
+    flower(0.3, 0.28, "#f0e442");
     ctx.strokeStyle = "#3f6b45";
     ctx.lineWidth = 8;
     ctx.strokeRect(field.x + 4, field.y + 4, field.w - 8, field.h - 8);
-    function px(x) { return field.x + x * field.w; }
-    function py(y) { return field.y + y * field.h; }
     if (hole) {
-      ctx.fillStyle = "#8C5A2B";
+      ctx.fillStyle = theme === "beach" ? "#c4843a" : "#8C5A2B";
       ctx.strokeStyle = "#2c2416";
       ctx.lineWidth = 2;
       for (let i = 0; i < hole.walls.length; i++) {
@@ -890,6 +942,9 @@
         const rh = r[3] * field.h;
         ctx.fillRect(x, y, rw, rh);
         ctx.strokeRect(x, y, rw, rh);
+        ctx.fillStyle = "rgba(255,253,246,0.18)";
+        ctx.fillRect(x + 2, y + 2, Math.max(0, rw - 4), Math.max(0, rh * 0.35));
+        ctx.fillStyle = theme === "beach" ? "#c4843a" : "#8C5A2B";
       }
       for (let i = 0; i < hole.bumpers.length; i++) {
         const b = hole.bumpers[i];
@@ -900,6 +955,10 @@
         ctx.arc(px(b[0]), py(b[1]), b[2] * field.w, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
+        ctx.beginPath();
+        ctx.fillStyle = "rgba(255,253,246,0.45)";
+        ctx.arc(px(b[0]) - b[2] * field.w * 0.25, py(b[1]) - b[2] * field.w * 0.25, b[2] * field.w * 0.28, 0, Math.PI * 2);
+        ctx.fill();
       }
       const cr = (phase === "roll" || phase === "sink" ? liveCup : cupRadiusFor(shots)) * field.w;
       const cx = px(hole.cup[0]);
@@ -908,6 +967,11 @@
       ctx.fillStyle = "#1a1a1a";
       ctx.arc(cx, cy, Math.max(4, cr), 0, Math.PI * 2);
       ctx.fill();
+      ctx.beginPath();
+      ctx.strokeStyle = "#fffdf6";
+      ctx.lineWidth = 2;
+      ctx.arc(cx, cy, Math.max(4, cr) + 3, 0, Math.PI * 2);
+      ctx.stroke();
       ctx.strokeStyle = "#D55E00";
       ctx.lineWidth = 3;
       ctx.beginPath();
@@ -947,8 +1011,17 @@
         bx = shown.x;
         by = shown.y;
       } else {
-        shown = { x: ball.x, y: ball.y };
-        shownReady = true;
+        if (!shownReady || reducedMotion()) {
+          shown = { x: ball.x, y: ball.y };
+          shownReady = true;
+        } else {
+          shown = {
+            x: shown.x + (ball.x - shown.x) * 0.45,
+            y: shown.y + (ball.y - shown.y) * 0.45
+          };
+        }
+        bx = shown.x;
+        by = shown.y;
       }
       let br = BALL_R * field.w;
       if (phase === "sink") {
@@ -960,12 +1033,20 @@
       }
       if (br > 0.5) {
         ctx.beginPath();
+        ctx.fillStyle = "rgba(44,36,22,0.22)";
+        ctx.ellipse(px(bx) + 2, py(by) + br * 0.7, br * 0.9, br * 0.35, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
         ctx.fillStyle = "#fffdf6";
         ctx.strokeStyle = "#2c2416";
         ctx.lineWidth = 3;
         ctx.arc(px(bx), py(by), br, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
+        ctx.beginPath();
+        ctx.fillStyle = "rgba(255,255,255,0.7)";
+        ctx.arc(px(bx) - br * 0.3, py(by) - br * 0.3, br * 0.28, 0, Math.PI * 2);
+        ctx.fill();
       }
     }
   }

@@ -46,7 +46,9 @@
     background: var(--paper); color: var(--ink);
     border: 3px solid var(--ink); border-radius: 999px;
     padding: 6px 14px; font-size: 18px; font-weight: 800;
-    text-align: center;
+    text-align: center; line-height: 1.15; margin: 0;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
   }
   #menu-card, #rest-card {
     position: fixed; z-index: 2; pointer-events: none;
@@ -61,7 +63,7 @@
     position: fixed; z-index: 24; margin: 0; text-align: center; overflow: hidden;
   }
   #menu-copy h1 { margin: 0; font-size: 26px; line-height: 28px; }
-  #menu-copy p { margin: 0; font-size: 14px; line-height: 16px; }
+  #menu-copy p { margin: 0; font-size: 13px; line-height: 16px; }
   #rest-line { font-size: 28px; font-weight: 800; }
   #mute, #full, #back, #lets-go, #tiny, #little, #shop, #rush, #another, #done, #play button {
     position: fixed; z-index: 30; pointer-events: auto;
@@ -109,6 +111,11 @@
     position: fixed; inset: 0; width: 100%; height: 100%;
     z-index: 1; display: block;
   }
+  #art {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    z-index: 2; pointer-events: none; display: block;
+  }
+  #play button.cloud svg { width: 100%; height: 100%; display: block; pointer-events: none; }
   @keyframes bob {
     0%, 100% { transform: translateY(0); }
     50% { transform: translateY(4px); }
@@ -136,6 +143,7 @@
 </style>
 </head>
 <body>
+<canvas id="art" aria-hidden="true"></canvas>
 <button id="mute" type="button" aria-label="Mute sound">
   <svg id="sound-on" viewBox="0 0 24 24" aria-hidden="true">
     <path fill="currentColor" d="M3 9h4l5-4v14l-5-4H3z"/>
@@ -155,11 +163,11 @@
   <div id="menu-card"></div>
   <div id="menu-copy">
     <h1>Sky Keeper</h1>
-    <p>You are the sky over a tiny village. Look at a cloud to bring rain.</p>
-    <p>Ages 2 and up</p>
+    <p>Look, tap, or touch a cloud to bring rain.</p>
+    <p>Sun grows crops. Nothing is lost. Ages 2 and up.</p>
   </div>
-  <button id="tiny" type="button" aria-pressed="true"><b>Little Sky</b><small>Ages 2 to 3. Two fields.</small></button>
-  <button id="little" type="button" aria-pressed="false"><b>Village Sky</b><small>Ages 4 to 5. Three fields.</small></button>
+  <button id="tiny" type="button" aria-pressed="true"><b>Little Sky</b><small>Ages 2 to 3. Two fields. Rain, then sun.</small></button>
+  <button id="little" type="button" aria-pressed="false"><b>Village Sky</b><small>Ages 4 to 5. Three fields grow in the sun.</small></button>
   <button id="shop" type="button" aria-pressed="false"><b>Farm Sky</b><small>Ages 6 to 8. Four fields, thirsty pumpkins.</small></button>
   <button id="rush" type="button" aria-pressed="false"><b>Weather Keeper</b><small>Ages 9 and up. Not too much rain.</small></button>
   <button id="lets-go" type="button">Let's go</button>
@@ -207,6 +215,7 @@
   const STAGE_NAME = ["empty", "seed", "sprout", "growing", "ripe"];
   const NS = "http://www.w3.org/2000/svg";
 
+  const artEl = document.getElementById("art");
   const muteBtn = document.getElementById("mute");
   const fullBtn = document.getElementById("full");
   const backBtn = document.getElementById("back");
@@ -417,7 +426,7 @@
         }
       }
     }
-    return "Look at a cloud to bring rain.";
+    return "Look at a cloud to bring rain. Sun grows the crops.";
   }
 
   function resetSitting() {
@@ -723,7 +732,7 @@
   function menuLayout(w, h) {
     const btnH = 72;
     const gap = 8;
-    const titleH = 64;
+    const titleH = 78;
     const ids = ["tiny", "little", "shop", "rush", "lets-go"];
     const columnH = titleH + gap + ids.length * btnH + (ids.length - 1) * gap;
     const belowTop = 92;
@@ -878,8 +887,8 @@
       const bw = right - left;
       if (bw >= 160) return { x: left, y: 16, w: bw, h: 48 };
     }
-    const bw = Math.min(420, Math.max(72, w - 120));
-    return { x: 16, y: h - 16 - 72 - 8 - 44, w: bw, h: 44 };
+    const bw = Math.min(560, Math.max(72, w - 32));
+    return { x: 16, y: h - 16 - 72 - 8 - 56, w: bw, h: 56 };
   }
   function layoutTargets(w, h) {
     if (!(w >= 320) || !(h >= 320)) return null;
@@ -928,7 +937,16 @@
     el.style.height = box.h + "px";
   }
 
-  function cropDrawing(crop, stage, col) {
+  function growLook(field) {
+    if (!field) return 0;
+    if (field.stage <= 1) return 0;
+    if (field.stage >= 4) return 1;
+    const sms = stageMs();
+    const p = sms > 0 ? Math.max(0, Math.min(1, field.grow / sms)) : 0;
+    if (field.stage === 2) return 0.28 + 0.22 * p;
+    return 0.55 + 0.45 * p;
+  }
+  function cropDrawing(crop, stage, col, look) {
     const x = col.x;
     const y = col.y;
     const w = col.w;
@@ -950,8 +968,9 @@
     const sprout = stage === 2;
     const tall = sprout ? 18 : growing ? 36 : 54;
     const green = "#7fbf6a";
+    const lift = look == null ? 1 : look;
     if (crop === "wheat") {
-      const hh = sprout ? 16 : growing ? 40 : 62;
+      const hh = (sprout ? 16 : growing ? 40 : 62) * (0.55 + 0.45 * lift);
       d = "M" + (cx - 10) + " " + base + " L" + (cx - 12) + " " + (base - hh) +
         " M" + cx + " " + base + " L" + cx + " " + (base - hh - 6) +
         " M" + (cx + 10) + " " + base + " L" + (cx + 12) + " " + (base - hh);
@@ -961,7 +980,7 @@
         fruits.push({ cx: cx + 12, cy: base - hh, rx: 5, ry: 8, fill: "#F0E442" });
       }
     } else if (crop === "carrots") {
-      const hh = sprout ? 14 : growing ? 28 : 36;
+      const hh = (sprout ? 14 : growing ? 28 : 36) * (0.55 + 0.45 * lift);
       d = "M" + (cx - 8) + " " + base + " Q" + (cx - 16) + " " + (base - hh) + " " + cx + " " + (base - hh - 4) +
         " Q" + (cx + 16) + " " + (base - hh) + " " + (cx + 8) + " " + base + " Z";
       if (ripe) {
@@ -969,7 +988,7 @@
         fruits.push({ cx: cx + 6, cy: base + 8, rx: 5, ry: 8, fill: "#E69F00" });
       }
     } else if (crop === "corn") {
-      const hh = sprout ? 16 : growing ? 42 : 64;
+      const hh = (sprout ? 16 : growing ? 42 : 64) * (0.55 + 0.45 * lift);
       d = "M" + (cx - 14) + " " + base + " L" + (cx - 18) + " " + (base - hh * 0.6) +
         " L" + cx + " " + (base - hh) + " L" + (cx + 18) + " " + (base - hh * 0.6) +
         " L" + (cx + 14) + " " + base + " Z";
@@ -978,7 +997,7 @@
         fruits.push({ cx: cx + 8, cy: base - hh * 0.35, rx: 6, ry: 10, fill: "#F0E442" });
       }
     } else {
-      const hh = sprout ? 10 : growing ? 16 : 18;
+      const hh = (sprout ? 10 : growing ? 16 : 18) * (0.55 + 0.45 * lift);
       d = "M" + (x + 8) + " " + (base - 4) + " Q" + cx + " " + (base - hh - 10) + " " + (x + w - 8) + " " + (base - 4);
       if (ripe) {
         fruits.push({ cx: cx - 10, cy: base - 8, rx: 12, ry: 10, fill: "#D55E00" });
@@ -999,13 +1018,17 @@
     skyRect.setAttribute("y", "0");
     skyRect.setAttribute("width", String(w));
     skyRect.setAttribute("height", String(geom.cols[0].y));
+    const skyFill = level === "tiny" ? "#f3d7a1" : level === "little" ? "#c5dff5" : level === "shop" ? "#f0c27a" : "#8eabc8";
+    const groundFill = level === "rush" ? "#6fa35a" : level === "shop" ? "#86b45e" : "#8fbf6a";
+    skyRect.setAttribute("fill", skyFill);
+    groundRect.setAttribute("fill", groundFill);
     groundRect.setAttribute("x", "0");
     groundRect.setAttribute("y", String(geom.cols[0].y));
     groundRect.setAttribute("width", String(w));
     groundRect.setAttribute("height", String(h - geom.cols[0].y));
     sunCircle.setAttribute("cx", String(w - 70));
     sunCircle.setAttribute("cy", "46");
-    sunCircle.setAttribute("r", "22");
+    sunCircle.setAttribute("r", String(level === "rush" ? 18 : 24));
     const v = geom.village;
     const houseW = Math.max(36, Math.min(70, v.w * 0.18));
     for (let i = 0; i < houseNodes.length; i++) {
@@ -1104,7 +1127,7 @@
       node.puddle.setAttribute("cy", String(col.y + col.h * 0.72));
       node.puddle.setAttribute("rx", String(Math.max(10, col.w * 0.28)));
       node.puddle.setAttribute("ry", "8");
-      const draw = cropDrawing(f.crop, f.stage, col);
+      const draw = cropDrawing(f.crop, f.stage, col, growLook(f));
       show(node.seed, draw.seedOn);
       node.seed.setAttribute("cx", String(draw.cx));
       node.seed.setAttribute("cy", String(draw.base - 4));
@@ -1135,10 +1158,11 @@
       for (let r = 0; r < 6; r++) {
         const line = node.rain.children[r];
         const lx = cloud.x + 10 + r * ((cloud.w - 20) / 5);
+        const fall = reducedMotion() ? 0 : (clock / 8 + r * 18) % 28;
         line.setAttribute("x1", String(lx));
-        line.setAttribute("y1", String(cloud.y + cloud.h - 4));
+        line.setAttribute("y1", String(cloud.y + cloud.h - 4 + fall));
         line.setAttribute("x2", String(lx - 2));
-        line.setAttribute("y2", String(cloud.y + cloud.h + 16 + (r % 3) * 6));
+        line.setAttribute("y2", String(cloud.y + cloud.h + 16 + (r % 3) * 6 + fall));
       }
       const signY = col.y + 4;
       const sign = node.sign.children[0];
@@ -1190,6 +1214,100 @@
     }
   }
 
+  function artCtx() {
+    if (!artEl) return null;
+    const dpr = window.devicePixelRatio || 1;
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const pw = Math.max(1, Math.floor(w * dpr));
+    const ph = Math.max(1, Math.floor(h * dpr));
+    if (artEl.width !== pw || artEl.height !== ph) {
+      artEl.width = pw;
+      artEl.height = ph;
+      artEl.style.width = w + "px";
+      artEl.style.height = h + "px";
+    }
+    const ctx = artEl.getContext("2d");
+    if (!ctx) return null;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return ctx;
+  }
+  function dressCloud(btn, raining) {
+    if (!btn) return;
+    if (btn.getAttribute("data-drawn") === (raining ? "wet" : "dry")) return;
+    while (btn.firstChild) btn.removeChild(btn.firstChild);
+    const svg = svgEl("svg", { viewBox: "0 0 120 80", "aria-hidden": "true" });
+    const fill = raining ? "#d5dde6" : "#fffdf6";
+    svg.appendChild(svgEl("ellipse", { cx: "38", cy: "46", rx: "26", ry: "18", fill: fill }));
+    svg.appendChild(svgEl("ellipse", { cx: "62", cy: "38", rx: "28", ry: "22", fill: fill }));
+    svg.appendChild(svgEl("ellipse", { cx: "86", cy: "48", rx: "22", ry: "16", fill: fill }));
+    svg.appendChild(svgEl("ellipse", { cx: "58", cy: "54", rx: "40", ry: "16", fill: fill }));
+    if (raining) {
+      svg.appendChild(svgEl("ellipse", { cx: "50", cy: "34", rx: "10", ry: "6", fill: "rgba(255,255,255,0.35)" }));
+    } else {
+      svg.appendChild(svgEl("ellipse", { cx: "48", cy: "32", rx: "12", ry: "7", fill: "#ffffff" }));
+    }
+    btn.appendChild(svg);
+    btn.setAttribute("data-drawn", raining ? "wet" : "dry");
+  }
+  function paintArt() {
+    const ctx = artCtx();
+    if (!ctx) return;
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    ctx.clearRect(0, 0, w, h);
+    if (screen !== "play" || !fields.length) return;
+    const geom = sceneGeom(w, h);
+    if (!geom) return;
+    const sunX = w - 70;
+    const sunY = 46;
+    const pulse = reducedMotion() ? 0 : Math.sin(clock / 700) * 4;
+    ctx.fillStyle = "rgba(255, 220, 120, 0.22)";
+    ctx.beginPath();
+    ctx.arc(sunX, sunY, 40 + pulse, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255, 210, 90, 0.35)";
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 8; i++) {
+      const ang = clock / 1800 + i * Math.PI / 4;
+      ctx.beginPath();
+      ctx.moveTo(sunX + Math.cos(ang) * 28, sunY + Math.sin(ang) * 28);
+      ctx.lineTo(sunX + Math.cos(ang) * (46 + pulse), sunY + Math.sin(ang) * (46 + pulse));
+      ctx.stroke();
+    }
+    ctx.fillStyle = level === "rush" ? "rgba(90, 110, 140, 0.18)" : "rgba(255,255,255,0.28)";
+    for (let c = 0; c < 3; c++) {
+      const cx = ((clock / (40 + c * 8) + c * 180) % (w + 80)) - 40;
+      const cy = 28 + c * 10;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, 34, 12, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx + 22, cy + 4, 22, 10, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    for (let i = 0; i < fields.length; i++) {
+      const f = fields[i];
+      const cloud = geom.clouds[i];
+      const col = geom.cols[i];
+      if (f.rain > 0 && !reducedMotion()) {
+        ctx.strokeStyle = "rgba(61, 126, 166, 0.7)";
+        ctx.lineWidth = 2;
+        for (let r = 0; r < 10; r++) {
+          const x = cloud.x + 8 + (r * 17) % Math.max(12, cloud.w - 16);
+          const y = cloud.y + cloud.h + ((clock / 6 + r * 13) % Math.max(20, col.y + col.h - cloud.y - cloud.h));
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.lineTo(x - 2, y + 10);
+          ctx.stroke();
+        }
+      }
+      if (f.rain <= 0 && f.water > 0 && f.stage >= 1 && f.stage < 4) {
+        ctx.fillStyle = "rgba(255, 220, 90, 0.12)";
+        ctx.beginPath();
+        ctx.ellipse(col.x + col.w / 2, col.y + col.h * 0.7, col.w * 0.4, 16, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
   function render() {
     const w = window.innerWidth;
     const h = window.innerHeight;
@@ -1246,6 +1364,7 @@
           place(btn, geom.clouds[i]);
           const raining = fields[i].rain > 0;
           btn.className = raining ? "cloud busy" : "cloud";
+          dressCloud(btn, raining);
           btn.setAttribute("aria-label", CROPS[fields[i].crop].name + " cloud");
           if (raining) btn.removeAttribute("data-play");
           else btn.setAttribute("data-play", "true");
@@ -1255,6 +1374,7 @@
     }
     syncRainAudio();
     pumpFestival();
+    paintArt();
   }
 
   function toggleMute() {

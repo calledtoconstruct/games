@@ -186,6 +186,33 @@
   #vet-ui #lesson-no { font-size: 22px; }
   #vet-ui #lesson-water { background: #3d8fd4; color: #fffdf6; }
   #vet-ui #lesson-empty { background: #c4a574; color: var(--ink); }
+  #how-open, #how-close {
+    border: none; border-radius: 18px; min-height: 72px;
+    font-weight: 800; font-size: 22px; color: var(--ink);
+    background: #fffdf6; box-shadow: 0 4px 0 #e2d0b4; width: 100%;
+  }
+  #how {
+    position: fixed; z-index: 55; left: 50%; top: 50%;
+    transform: translate(-50%, -50%);
+    width: min(460px, calc(100% - 24px));
+    max-height: calc(100dvh - 24px); overflow: auto;
+    background: var(--card); border-radius: 28px;
+    padding: 18px 16px 16px;
+    box-shadow: 0 18px 50px rgba(50, 30, 10, 0.28);
+  }
+  #how[hidden] { display: none !important; }
+  #how ol { margin: 8px 0 14px; padding-left: 22px; }
+  #how li { margin: 6px 0; font-size: 16px; line-height: 1.3; }
+  @media (max-height: 640px) {
+    h1 { font-size: 32px; margin: 2px 0 6px; }
+    .tag { margin: 0 0 6px; font-size: 16px; }
+    .panel { padding: 12px 12px 10px; }
+    .choice { min-height: 72px; padding: 6px 12px; }
+    .choice b { font-size: 20px; }
+    .choice small { font-size: 13px; }
+    .stack { gap: 6px; }
+    .breed { min-height: 72px; }
+  }
 </style>
 </head>
 <body>
@@ -208,7 +235,7 @@
 
 <section id="panel-level" class="panel">
   <h1>Saddle Up!</h1>
-  <p class="tag">Horse farm</p>
+  <p class="tag">Horse farm. Tap, or look at a care tool until the ring closes.</p>
   <div class="stack" id="levels">
     <button class="choice" type="button" data-level="tiny" aria-pressed="true"><b>Pony Walk</b><small>Ages 2 to 3. Take care of your horse, then a short walk. No clock.</small></button>
     <button class="choice" type="button" data-level="little" aria-pressed="false"><b>Trail Ride</b><small>Ages 4 to 5. Care, a ride, and a gentle race. No clock.</small></button>
@@ -217,8 +244,20 @@
   </div>
   <div class="stack" style="margin-top:12px">
     <button id="lets-go" class="big" type="button">Let's go</button>
+    <button id="how-open" type="button">How to play</button>
   </div>
 </section>
+<div id="how" hidden>
+  <h1>How to play</h1>
+  <ol>
+    <li>Pick a speed, then a horse. Brush, fill the water, put on the saddle, clean the hooves, and feed apples or carrots.</li>
+    <li>Tap a care tool, or look at it until the ring closes. Look away to cancel. Menu buttons take twice as long.</li>
+    <li>When the horse is ready, ride, race, herd cattle, work a barn day, or call the vet.</li>
+    <li>On Cross Country the jumps are faster from the saddle, and the barn day is shorter.</li>
+    <li>Eyes shows when the eye tracker is on. Touch still works while Eyes is showing.</li>
+  </ol>
+  <button id="how-close" type="button">Got it</button>
+</div>
 
 <section id="panel-breed" class="panel" hidden>
   <h1>Pick a horse.</h1>
@@ -382,7 +421,8 @@
     { id: "palomino", name: "Sunny", parent: "Gold", coat: "#e2b84a", mane: "#f3e2a0", ribbon: "#e23b3b" },
     { id: "pinto", name: "Patches", parent: "Spots", coat: "#8a4b2a", mane: "#2a2118", ribbon: "#ffc857" },
     { id: "gray", name: "Cloud", parent: "Gray", coat: "#d5d8de", mane: "#f7f7f5", ribbon: "#6eb5e8" },
-    { id: "bay", name: "Buddy", parent: "Brown", coat: "#6b3a22", mane: "#1c140f", ribbon: "#2f8a3e" }
+    { id: "bay", name: "Buddy", parent: "Brown", coat: "#6b3a22", mane: "#1c140f", ribbon: "#2f8a3e" },
+    { id: "chestnut", name: "Maple", parent: "Red", coat: "#c45a28", mane: "#5a2410", ribbon: "#6eb5e8" }
   ];
 
   const ACTIVITIES = [
@@ -1948,6 +1988,11 @@
     ctx.closePath();
     ctx.fillStyle = coat;
     ctx.fill();
+    ctx.fillStyle = shade(coat, 28);
+    ctx.beginPath();
+    ctx.ellipse(cx + rx * 0.08, cy - ry * 0.22, rx * 0.42, ry * 0.22, -0.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = coat;
     ctx.beginPath();
     ctx.arc(cx + rx * 0.18, cy + ry * 0.3, Math.max(16, ry * 0.28), 0, Math.PI * 2);
     ctx.fill();
@@ -2050,9 +2095,17 @@
     ctx.fillStyle = INK;
     ctx.fillRect(-r * 0.12 + glance.x * r * 0.06, -Math.max(1.2, r * 0.035), r * 0.22, Math.max(2.4, r * 0.07));
     ctx.restore();
+    ctx.fillStyle = shade(coat, 42);
+    ctx.beginPath();
+    ctx.ellipse(x + r * 0.42, y - r * 0.08, r * 0.16, r * 0.38, 0.2, 0, Math.PI * 2);
+    ctx.fill();
     ctx.fillStyle = "#e7b2a8";
     ctx.beginPath();
     ctx.ellipse(x + r * 1.02, y + r * 0.12, r * 0.09, r * 0.06, 0.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#3a2a22";
+    ctx.beginPath();
+    ctx.ellipse(x + r * 1.08, y + r * 0.18, r * 0.045, r * 0.03, 0.4, 0, Math.PI * 2);
     ctx.fill();
     if (poseName === "eat" && !reduceMotion && eatUntil && clock > eatUntil - 2400 && clock < eatUntil) {
       const u = 1 - (eatUntil - clock) / 2400;
@@ -3750,6 +3803,8 @@
     panelLevel.hidden = place !== "level";
     panelBreed.hidden = place !== "breed";
     panelYard.hidden = place !== "yard";
+    const how = document.getElementById("how");
+    if (how && place !== "level") how.hidden = true;
     dockEl.hidden = place !== "stable";
     hoofUi.hidden = place !== "hoof";
     jumpUi.hidden = place !== "jumps" && place !== "race";
@@ -3786,6 +3841,10 @@
     syncDay(w, h);
     syncVet(w, h);
     paint();
+    if (place === "level") {
+      const goBtn = document.getElementById("lets-go");
+      if (goBtn) goBtn.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }
   }
 
   function overlaps(a, b) {
@@ -4477,6 +4536,7 @@
 
   function connectGaze() {
     if (suppressReconnect || checking) return;
+    if (location.protocol === "https:") return;
     if (gazeSock && gazeSock.readyState <= 1) return;
     let sock;
     try { sock = new WebSocket(GAZE_URL); }
@@ -5687,6 +5747,12 @@
     btn.addEventListener("click", () => level(btn.dataset.level));
   });
   letsGoBtn.addEventListener("click", letsGo);
+  document.getElementById("how-open").addEventListener("click", () => {
+    document.getElementById("how").hidden = false;
+  });
+  document.getElementById("how-close").addEventListener("click", () => {
+    document.getElementById("how").hidden = true;
+  });
   backBtn.addEventListener("click", onBack);
   document.getElementById("brush").addEventListener("click", brushHorse);
   document.getElementById("water").addEventListener("click", fillTrough);

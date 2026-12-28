@@ -136,8 +136,8 @@
   <div id="menu-card"></div>
   <div id="menu-copy">
     <h1>Four in a Row</h1>
-    <p>Drop a disc. Make a line.</p>
-    <p>Ages 2 and up</p>
+    <p>Look at a column. The disc drops.</p>
+    <p>Make a line. Ages 2 and up.</p>
   </div>
   <button id="tiny" type="button" aria-pressed="true"><b>Three Up</b><small>Ages 2 to 3. A small board. Three in a row.</small></button>
   <button id="little" type="button" aria-pressed="false"><b>Four Fun</b><small>Ages 4 to 5. Four in a row.</small></button>
@@ -149,7 +149,7 @@
   <div id="who-card" hidden></div>
   <div id="who-copy" hidden>
     <h1>Who plays?</h1>
-    <p>One screen. Take turns.</p>
+    <p>A friend, or the computer. Star first.</p>
   </div>
   <button id="vs-cpu" type="button" hidden>Play the computer</button>
   <button id="vs-two" type="button" hidden>Two players</button>
@@ -177,6 +177,12 @@
   const STAR = "#E69F00";
   const RING = "#56B4E9";
   const BOARD = "#0072B2";
+  const SKINS = [
+    { table: "#2f5a32", rail: "#6b3e1f", board: "#8a5428", hole: "#2a1810", grain: "rgba(90, 48, 18, 0.28)", felt: false },
+    { table: "#24482a", rail: "#5a3a22", board: "#1f6b45", hole: "#0f3d28", grain: "rgba(12, 48, 28, 0.22)", felt: true },
+    { table: "#243044", rail: "#4a3424", board: "#1c3d6e", hole: "#0e2240", grain: "rgba(8, 20, 40, 0.28)", felt: true }
+  ];
+  const DROP_MS = 420;
 
   function makeRng(seed) {
     let state = seed >>> 0;
@@ -1103,6 +1109,19 @@
       y: m.boardY + (m.rows - 1 - r + 0.5) * m.cell
     };
   }
+  function skinNow() {
+    return SKINS[(sittingSeed >>> 0) % SKINS.length];
+  }
+  function dropEase(t) {
+    if (t <= 0) return 0;
+    if (t >= 1) return 1;
+    if (t < 0.7) {
+      const u = t / 0.7;
+      return u * u;
+    }
+    const u = (t - 0.7) / 0.3;
+    return 1 - 0.14 * Math.sin(u * Math.PI);
+  }
   function drawStar(x, y, rad) {
     ctx.beginPath();
     for (let i = 0; i < 5; i++) {
@@ -1115,19 +1134,29 @@
     ctx.fill();
   }
   function drawDisc(x, y, rad, player, marked, thick) {
+    const fill = player === 1 ? STAR : RING;
+    const shade = player === 1 ? "#b87a00" : "#2a7eae";
+    ctx.beginPath();
+    ctx.ellipse(x + rad * 0.08, y + rad * 0.12, rad * 0.92, rad * 0.78, 0, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(20, 12, 6, 0.28)";
+    ctx.fill();
+    const g = ctx.createRadialGradient(x - rad * 0.28, y - rad * 0.32, rad * 0.12, x, y, rad);
+    g.addColorStop(0, player === 1 ? "#ffe08a" : "#b8e4f8");
+    g.addColorStop(0.55, fill);
+    g.addColorStop(1, shade);
     ctx.beginPath();
     ctx.arc(x, y, rad, 0, Math.PI * 2);
-    ctx.fillStyle = player === 1 ? STAR : RING;
+    ctx.fillStyle = g;
     ctx.fill();
-    ctx.lineWidth = Math.max(2, rad * 0.08);
-    ctx.strokeStyle = "#fffdf6";
+    ctx.lineWidth = Math.max(2, rad * 0.1);
+    ctx.strokeStyle = player === 1 ? "#8a5a00" : "#1d5f86";
     ctx.stroke();
     ctx.fillStyle = "#fffdf6";
     if (player === 1) drawStar(x, y, rad * 0.55);
     else {
       ctx.beginPath();
       ctx.arc(x, y, rad * 0.38, 0, Math.PI * 2);
-      ctx.lineWidth = Math.max(2, rad * 0.12);
+      ctx.lineWidth = Math.max(2, rad * 0.14);
       ctx.strokeStyle = "#fffdf6";
       ctx.stroke();
     }
@@ -1137,6 +1166,29 @@
       ctx.lineWidth = thick ? Math.max(6, rad * 0.22) : Math.max(3, rad * 0.1);
       ctx.strokeStyle = "#fffdf6";
       ctx.stroke();
+    }
+  }
+  function paintTable(w, h) {
+    const skin = skinNow();
+    ctx.fillStyle = skin.table;
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = "rgba(255, 248, 220, 0.04)";
+    for (let y = 0; y < h; y += 7) ctx.fillRect(0, y, w, 1);
+  }
+  function paintSparkles(m, age) {
+    if (!line.length) return;
+    const n = 18;
+    for (let i = 0; i < n; i++) {
+      const cell = line[i % line.length];
+      const p = cellCenter(cell.c, cell.r, m);
+      const a = (i / n) * Math.PI * 2 + age / 280;
+      const dist = 10 + (age % 700) / 18 + (i % 5) * 3;
+      const sx = p.x + Math.cos(a) * dist;
+      const sy = p.y + Math.sin(a) * dist - age / 40;
+      ctx.fillStyle = i % 2 ? "#ffe08a" : "#fffdf6";
+      ctx.beginPath();
+      ctx.arc(sx, sy, 2.4, 0, Math.PI * 2);
+      ctx.fill();
     }
   }
   function dwellColumn() {
@@ -1151,18 +1203,35 @@
     const w = window.innerWidth;
     const h = window.innerHeight;
     ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = "#f4f0d8";
-    ctx.fillRect(0, 0, w, h);
+    paintTable(w, h);
     if ((screen !== "play" && screen !== "rest") || !cols) return;
     const m = boardMetrics(w, h);
     const showBoard = screen === "play" || screen === "rest";
     if (!showBoard) return;
-    roundRect(m.boardX - 8, m.boardY - 8, m.boardW + 16, m.boardH + 16, 22);
-    ctx.fillStyle = BOARD;
+    const skin = skinNow();
+    roundRect(m.boardX - 14, m.boardY - 14, m.boardW + 28, m.boardH + 28, 26);
+    ctx.fillStyle = skin.rail;
     ctx.fill();
+    roundRect(m.boardX - 8, m.boardY - 8, m.boardW + 16, m.boardH + 16, 22);
+    ctx.fillStyle = skin.board;
+    ctx.fill();
+    if (!skin.felt) {
+      ctx.save();
+      roundRect(m.boardX - 8, m.boardY - 8, m.boardW + 16, m.boardH + 16, 22);
+      ctx.clip();
+      ctx.strokeStyle = skin.grain;
+      ctx.lineWidth = 1.2;
+      for (let gx = m.boardX - 8; gx < m.boardX + m.boardW + 8; gx += 9) {
+        ctx.beginPath();
+        ctx.moveTo(gx, m.boardY - 8);
+        ctx.bezierCurveTo(gx + 4, m.boardY + m.boardH * 0.35, gx - 3, m.boardY + m.boardH * 0.7, gx + 2, m.boardY + m.boardH + 8);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
     const hi = screen === "play" ? dwellColumn() : -1;
     if (hi >= 0) {
-      ctx.fillStyle = "rgba(255, 200, 87, 0.45)";
+      ctx.fillStyle = "rgba(255, 200, 87, 0.38)";
       ctx.fillRect(m.boardX + hi * m.cell, m.boardY, m.cell, m.boardH);
     }
     const reduced = reducedMotion();
@@ -1179,8 +1248,12 @@
       for (let c = 0; c < m.cols; c++) {
         const p = cellCenter(c, r, m);
         ctx.beginPath();
+        ctx.arc(p.x, p.y + 1.5, hole, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(0, 0, 0, 0.28)";
+        ctx.fill();
+        ctx.beginPath();
         ctx.arc(p.x, p.y, hole, 0, Math.PI * 2);
-        ctx.fillStyle = "#f4f0d8";
+        ctx.fillStyle = skin.hole;
         ctx.fill();
       }
     }
@@ -1203,9 +1276,9 @@
           for (let i = 0; i < falls.length; i++) {
             const f = falls[i];
             if (f.col === c && f.row === r) {
-              const t = Math.max(0, Math.min(1, (clock - f.t0) / 300));
+              const t = Math.max(0, Math.min(1, (clock - f.t0) / DROP_MS));
               const startY = m.boardY - m.cell;
-              y = startY + (p.y - startY) * t;
+              y = startY + (p.y - startY) * dropEase(t);
             }
           }
         }
@@ -1213,6 +1286,9 @@
         const rad = hole * 0.92 * (mark && !reduced ? pulse : 1);
         drawDisc(p.x, y, rad, v, mark, !!(mark && reduced));
       }
+    }
+    if (result && line.length && !reduced && !checking) {
+      paintSparkles(m, Math.max(0, clock - resultAt));
     }
     if (screen === "play") {
       const chipW = Math.min(280, w - 32);
@@ -1472,7 +1548,7 @@
     if (screen === "play" && result && now - resultAt >= 1500) go("rest");
     if (falls.length) {
       const keep = [];
-      for (let i = 0; i < falls.length; i++) if (now - falls[i].t0 < 320) keep.push(falls[i]);
+      for (let i = 0; i < falls.length; i++) if (now - falls[i].t0 < DROP_MS + 40) keep.push(falls[i]);
       falls = keep;
     }
     if (gazeHold) {

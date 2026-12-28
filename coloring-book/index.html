@@ -28,10 +28,18 @@
   button { font-family: inherit; cursor: pointer; margin: 0; color: var(--ink); }
   button:focus-visible { outline: 3px solid #1d6fd4; outline-offset: 2px; }
   [hidden] { display: none !important; }
+  #scene, #fx {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    display: block; pointer-events: none;
+  }
+  #scene { z-index: 0; }
+  #fx { z-index: 5; }
   #paint, #lines, #look-img {
     position: fixed; z-index: 2; display: block; background: #fffdf6;
+    box-shadow: 0 10px 28px rgba(50, 30, 10, 0.16), inset 0 0 0 3px #efe4c8;
+    border-radius: 8px;
   }
-  #lines { z-index: 3; pointer-events: none; background: transparent; }
+  #lines { z-index: 3; pointer-events: none; background: transparent; box-shadow: none; }
   #look-img { z-index: 4; object-fit: contain; background: var(--paper); pointer-events: none; }
   #gaze {
     --p: 0%;
@@ -45,13 +53,13 @@
     position: fixed; z-index: 47; pointer-events: none;
     top: 18px; left: 168px;
     background: var(--card); border-radius: 999px; padding: 6px 12px;
-    font-weight: 800; font-size: 16px;
+    font-weight: 800; font-size: 18px;
   }
   #banner {
     position: fixed; z-index: 40; pointer-events: none;
     display: flex; align-items: center; justify-content: center;
     background: var(--paper); border: 3px solid var(--ink); border-radius: 999px;
-    padding: 4px 12px; font-size: clamp(13px, 1.6vw, 20px); font-weight: 800;
+    padding: 4px 14px; font-size: clamp(18px, 2.2vw, 26px); font-weight: 800;
     text-align: center; overflow: hidden;
   }
   #screen-menu {
@@ -59,15 +67,17 @@
     background: var(--card); border-radius: 28px;
     box-shadow: 0 18px 50px rgba(50, 30, 10, 0.18);
   }
-  #menu-copy h1 { margin: 0; text-align: center; }
-  #menu-copy p { margin: 0; text-align: center; }
+  #menu-copy { padding: 10px 16px 0; }
+  #menu-copy h1 { margin: 0; text-align: center; font-size: clamp(28px, 4vw, 40px); line-height: 1.1; }
+  #menu-copy p { margin: 4px 0 0; text-align: center; font-size: clamp(18px, 2.4vw, 24px); font-weight: 800; line-height: 1.25; }
+  #menu-copy .ages { color: #5c4e3a; font-size: clamp(16px, 2vw, 20px); }
   #mute, #full, #back, #lets-go, #pictures, #keep, #new-picture, #put-away,
   #tiny, #little, #shop, #rush, #dock button {
     position: fixed; z-index: 30; pointer-events: auto;
   }
   #mute, #full, #back {
     z-index: 46; border: none; border-radius: 18px;
-    background: var(--card); font-weight: 800;
+    background: var(--card); font-weight: 800; font-size: 18px;
     box-shadow: 0 4px 0 #d5c4a1;
   }
   #mute { display: grid; place-items: center; padding: 0; }
@@ -77,9 +87,9 @@
     background: #fffdf6; text-align: left; padding: 6px 12px;
     box-shadow: 0 4px 0 #e2d0b4; font-weight: 800;
   }
-  #tiny b, #little b, #shop b, #rush b, #dock button.choice b { display: block; }
+  #tiny b, #little b, #shop b, #rush b, #dock button.choice b { display: block; font-size: clamp(18px, 2.2vw, 24px); }
   #tiny small, #little small, #shop small, #rush small, #dock button.choice small {
-    display: block; color: #5c4e3a; font-weight: 800;
+    display: block; color: #5c4e3a; font-weight: 800; font-size: clamp(14px, 1.6vw, 18px);
   }
   #tiny[aria-pressed="true"], #little[aria-pressed="true"],
   #shop[aria-pressed="true"], #rush[aria-pressed="true"] {
@@ -87,23 +97,32 @@
   }
   #lets-go, #pictures, #keep, #new-picture, #put-away, #dock button.gold {
     border: none; border-radius: 18px; background: var(--sun);
-    font-weight: 800; box-shadow: 0 5px 0 var(--sun-d);
+    font-weight: 800; box-shadow: 0 5px 0 var(--sun-d); font-size: clamp(20px, 2.4vw, 28px);
   }
   #dock button.dot {
     border: 3px solid var(--ink); border-radius: 50%; padding: 0;
-    box-shadow: 0 4px 0 #d5c4a1;
+    box-shadow: 0 4px 0 #d5c4a1, inset -8px -10px 0 rgba(0,0,0,0.12), inset 8px 8px 0 rgba(255,255,255,0.28);
+    transition: transform 120ms ease;
   }
-  #dock button.dot[aria-pressed="true"] { box-shadow: 0 0 0 4px var(--ink); }
+  #dock button.dot[aria-pressed="true"] {
+    box-shadow: 0 0 0 4px var(--ink), inset -8px -10px 0 rgba(0,0,0,0.12);
+    transform: scale(1.06);
+  }
   #dock button.thumb {
     border: 3px solid var(--ink); border-radius: 16px; padding: 0;
     background: #fffdf6 center / cover no-repeat;
   }
   #screen-menu button { pointer-events: auto; position: fixed; }
+  @media (prefers-reduced-motion: reduce) {
+    #dock button.dot { transition: none; }
+  }
 </style>
 </head>
 <body>
+<canvas id="scene"></canvas>
 <canvas id="paint" hidden></canvas>
 <canvas id="lines" hidden></canvas>
+<canvas id="fx" hidden></canvas>
 <img id="look-img" alt="" hidden>
 <button id="mute" type="button" aria-label="Mute sound" aria-pressed="false">
   <svg id="sound-on" viewBox="0 0 24 24" aria-hidden="true">
@@ -123,8 +142,9 @@
 <section id="screen-menu">
   <div id="menu-copy">
     <h1>Coloring Book</h1>
-    <p>Look at a color.</p>
-    <p>Ages 2 and up</p>
+    <p>Pick a color. Then look at the page, or touch it, to color.</p>
+    <p>Keep a picture you like.</p>
+    <p class="ages">Ages 2 and up</p>
   </div>
   <button id="tiny" type="button" aria-pressed="true"><b>Big Dots</b><small>Ages 2 to 3. Four big colors. A simple picture.</small></button>
   <button id="little" type="button" aria-pressed="false"><b>Fat Crayons</b><small>Ages 4 to 5. Six colors. A few pictures.</small></button>
@@ -165,21 +185,29 @@
   const THEMES = {
     sunny: {
       name: "Sunny Day",
+      hint: "A sun, a house, and clouds.",
       bands: ["tiny", "little", "shop", "rush"],
       shapes: [
         { kind: "circle", cx: 0.22, cy: 0.22, r: 0.1 },
+        { kind: "circle", cx: 0.22, cy: 0.22, r: 0.055 },
         { kind: "rays", cx: 0.22, cy: 0.22, r: 0.12, n: 8, len: 0.06 },
         { kind: "ellipse", cx: 0.68, cy: 0.22, rx: 0.14, ry: 0.07 },
         { kind: "ellipse", cx: 0.78, cy: 0.18, rx: 0.09, ry: 0.055 },
+        { kind: "ellipse", cx: 0.58, cy: 0.2, rx: 0.07, ry: 0.04 },
         { kind: "polygon", pts: [[0.06, 0.78], [0.94, 0.78], [0.94, 0.94], [0.06, 0.94]] },
         { kind: "polygon", pts: [[0.36, 0.58], [0.64, 0.58], [0.64, 0.8], [0.36, 0.8]] },
         { kind: "polygon", pts: [[0.32, 0.58], [0.5, 0.42], [0.68, 0.58]] },
         { kind: "polygon", pts: [[0.46, 0.66], [0.55, 0.66], [0.55, 0.8], [0.46, 0.8]] },
-        { kind: "polygon", pts: [[0.39, 0.62], [0.46, 0.62], [0.46, 0.7], [0.39, 0.7]] }
+        { kind: "polygon", pts: [[0.39, 0.62], [0.46, 0.62], [0.46, 0.7], [0.39, 0.7]] },
+        { kind: "polygon", pts: [[0.58, 0.46], [0.64, 0.46], [0.64, 0.54], [0.58, 0.54]] },
+        { kind: "line", pts: [[0.42, 0.66], [0.42, 0.7]] },
+        { kind: "ellipse", cx: 0.18, cy: 0.84, rx: 0.05, ry: 0.03 },
+        { kind: "ellipse", cx: 0.82, cy: 0.86, rx: 0.06, ry: 0.03 }
       ]
     },
     flower: {
       name: "Flower",
+      hint: "Petals, a stem, and leaves.",
       bands: ["tiny", "little", "shop", "rush"],
       shapes: [
         { kind: "polygon", pts: [[0.47, 0.48], [0.53, 0.48], [0.53, 0.86], [0.47, 0.86]] },
@@ -190,35 +218,128 @@
         { kind: "circle", cx: 0.62, cy: 0.38, r: 0.08 },
         { kind: "circle", cx: 0.4, cy: 0.22, r: 0.08 },
         { kind: "circle", cx: 0.6, cy: 0.22, r: 0.08 },
-        { kind: "circle", cx: 0.5, cy: 0.32, r: 0.045 }
+        { kind: "circle", cx: 0.5, cy: 0.32, r: 0.045 },
+        { kind: "ellipse", cx: 0.5, cy: 0.9, rx: 0.16, ry: 0.05 },
+        { kind: "line", pts: [[0.34, 0.66], [0.47, 0.62]] },
+        { kind: "line", pts: [[0.66, 0.7], [0.53, 0.64]] }
+      ]
+    },
+    apple: {
+      name: "Apple",
+      hint: "A round apple with a leaf.",
+      bands: ["tiny", "little", "shop", "rush"],
+      shapes: [
+        { kind: "circle", cx: 0.5, cy: 0.56, r: 0.24 },
+        { kind: "ellipse", cx: 0.42, cy: 0.5, rx: 0.08, ry: 0.12 },
+        { kind: "polygon", pts: [[0.5, 0.32], [0.54, 0.18], [0.48, 0.18]] },
+        { kind: "ellipse", cx: 0.62, cy: 0.24, rx: 0.1, ry: 0.05 },
+        { kind: "line", pts: [[0.5, 0.34], [0.58, 0.26]] }
+      ]
+    },
+    balloon: {
+      name: "Balloon",
+      hint: "A balloon on a string.",
+      bands: ["tiny", "little", "shop", "rush"],
+      shapes: [
+        { kind: "ellipse", cx: 0.5, cy: 0.38, rx: 0.2, ry: 0.24 },
+        { kind: "polygon", pts: [[0.46, 0.6], [0.54, 0.6], [0.5, 0.68]] },
+        { kind: "line", pts: [[0.5, 0.68], [0.46, 0.78], [0.54, 0.86], [0.5, 0.94]] },
+        { kind: "ellipse", cx: 0.42, cy: 0.3, rx: 0.05, ry: 0.08 }
+      ]
+    },
+    moon: {
+      name: "Moon",
+      hint: "A moon and a few stars.",
+      bands: ["tiny", "little", "shop", "rush"],
+      shapes: [
+        { kind: "circle", cx: 0.48, cy: 0.46, r: 0.22 },
+        { kind: "circle", cx: 0.58, cy: 0.4, r: 0.16 },
+        { kind: "polygon", pts: [[0.22, 0.22], [0.25, 0.3], [0.18, 0.26], [0.26, 0.26], [0.19, 0.3]] },
+        { kind: "polygon", pts: [[0.78, 0.28], [0.81, 0.36], [0.74, 0.32], [0.82, 0.32], [0.75, 0.36]] },
+        { kind: "polygon", pts: [[0.7, 0.7], [0.73, 0.78], [0.66, 0.74], [0.74, 0.74], [0.67, 0.78]] },
+        { kind: "ellipse", cx: 0.5, cy: 0.88, rx: 0.28, ry: 0.05 }
       ]
     },
     fish: {
       name: "Fish",
+      hint: "A fish with a tail and a fin.",
       bands: ["little", "shop", "rush"],
       shapes: [
         { kind: "ellipse", cx: 0.48, cy: 0.52, rx: 0.24, ry: 0.16 },
         { kind: "polygon", pts: [[0.7, 0.52], [0.9, 0.34], [0.9, 0.7]] },
         { kind: "polygon", pts: [[0.42, 0.38], [0.56, 0.38], [0.48, 0.24]] },
-        { kind: "circle", cx: 0.34, cy: 0.48, r: 0.035 }
+        { kind: "circle", cx: 0.34, cy: 0.48, r: 0.035 },
+        { kind: "circle", cx: 0.34, cy: 0.48, r: 0.016 },
+        { kind: "ellipse", cx: 0.5, cy: 0.58, rx: 0.1, ry: 0.05 },
+        { kind: "line", pts: [[0.4, 0.46], [0.62, 0.46]] },
+        { kind: "line", pts: [[0.42, 0.54], [0.64, 0.54]] },
+        { kind: "ellipse", cx: 0.22, cy: 0.78, rx: 0.08, ry: 0.03 },
+        { kind: "ellipse", cx: 0.7, cy: 0.82, rx: 0.1, ry: 0.03 }
+      ]
+    },
+    bird: {
+      name: "Bird",
+      hint: "A bird with a wing and a beak.",
+      bands: ["little", "shop", "rush"],
+      shapes: [
+        { kind: "ellipse", cx: 0.48, cy: 0.52, rx: 0.2, ry: 0.14 },
+        { kind: "circle", cx: 0.68, cy: 0.4, r: 0.1 },
+        { kind: "polygon", pts: [[0.76, 0.4], [0.92, 0.44], [0.76, 0.48]] },
+        { kind: "ellipse", cx: 0.46, cy: 0.5, rx: 0.1, ry: 0.07 },
+        { kind: "polygon", pts: [[0.3, 0.5], [0.12, 0.38], [0.18, 0.58]] },
+        { kind: "circle", cx: 0.7, cy: 0.38, r: 0.02 },
+        { kind: "line", pts: [[0.44, 0.66], [0.4, 0.8]] },
+        { kind: "line", pts: [[0.54, 0.66], [0.58, 0.8]] }
+      ]
+    },
+    boat: {
+      name: "Boat",
+      hint: "A boat on the water.",
+      bands: ["little", "shop", "rush"],
+      shapes: [
+        { kind: "polygon", pts: [[0.18, 0.62], [0.82, 0.62], [0.72, 0.8], [0.28, 0.8]] },
+        { kind: "polygon", pts: [[0.48, 0.22], [0.48, 0.62], [0.74, 0.62]] },
+        { kind: "line", pts: [[0.48, 0.22], [0.48, 0.62]] },
+        { kind: "ellipse", cx: 0.5, cy: 0.86, rx: 0.34, ry: 0.05 },
+        { kind: "circle", cx: 0.2, cy: 0.22, r: 0.07 },
+        { kind: "rays", cx: 0.2, cy: 0.22, r: 0.08, n: 6, len: 0.04 }
+      ]
+    },
+    tree: {
+      name: "Tree",
+      hint: "A tree with a trunk and leaves.",
+      bands: ["little", "shop", "rush"],
+      shapes: [
+        { kind: "polygon", pts: [[0.44, 0.58], [0.56, 0.58], [0.58, 0.88], [0.42, 0.88]] },
+        { kind: "circle", cx: 0.5, cy: 0.38, r: 0.2 },
+        { kind: "circle", cx: 0.36, cy: 0.46, r: 0.12 },
+        { kind: "circle", cx: 0.64, cy: 0.46, r: 0.12 },
+        { kind: "circle", cx: 0.42, cy: 0.4, r: 0.03 },
+        { kind: "circle", cx: 0.58, cy: 0.34, r: 0.03 },
+        { kind: "ellipse", cx: 0.5, cy: 0.9, rx: 0.28, ry: 0.04 }
       ]
     },
     picnic: {
       name: "Picnic",
+      hint: "A blanket, a tree, and a snack.",
       bands: ["shop", "rush"],
       shapes: [
         { kind: "circle", cx: 0.16, cy: 0.18, r: 0.08 },
         { kind: "rays", cx: 0.16, cy: 0.18, r: 0.09, n: 8, len: 0.04 },
         { kind: "circle", cx: 0.78, cy: 0.32, r: 0.14 },
+        { kind: "circle", cx: 0.7, cy: 0.38, r: 0.08 },
         { kind: "polygon", pts: [[0.74, 0.42], [0.82, 0.42], [0.82, 0.72], [0.74, 0.72]] },
         { kind: "polygon", pts: [[0.18, 0.62], [0.62, 0.62], [0.62, 0.86], [0.18, 0.86]] },
         { kind: "ellipse", cx: 0.32, cy: 0.7, rx: 0.08, ry: 0.05 },
         { kind: "circle", cx: 0.48, cy: 0.7, r: 0.045 },
-        { kind: "polygon", pts: [[0.4, 0.76], [0.5, 0.76], [0.5, 0.84], [0.4, 0.84]] }
+        { kind: "polygon", pts: [[0.4, 0.76], [0.5, 0.76], [0.5, 0.84], [0.4, 0.84]] },
+        { kind: "ellipse", cx: 0.28, cy: 0.78, rx: 0.05, ry: 0.03 },
+        { kind: "line", pts: [[0.18, 0.7], [0.62, 0.7]] }
       ]
     },
     cat: {
       name: "Cat",
+      hint: "A cat with ears and a tail.",
       bands: ["shop", "rush"],
       shapes: [
         { kind: "ellipse", cx: 0.5, cy: 0.66, rx: 0.22, ry: 0.16 },
@@ -227,15 +348,135 @@
         { kind: "polygon", pts: [[0.5, 0.32], [0.56, 0.16], [0.62, 0.32]] },
         { kind: "polygon", pts: [[0.68, 0.62], [0.88, 0.5], [0.84, 0.7], [0.68, 0.74]] },
         { kind: "circle", cx: 0.44, cy: 0.38, r: 0.02 },
-        { kind: "circle", cx: 0.56, cy: 0.38, r: 0.02 }
+        { kind: "circle", cx: 0.56, cy: 0.38, r: 0.02 },
+        { kind: "polygon", pts: [[0.48, 0.44], [0.52, 0.44], [0.5, 0.48]] },
+        { kind: "line", pts: [[0.5, 0.48], [0.42, 0.52]] },
+        { kind: "line", pts: [[0.5, 0.48], [0.58, 0.52]] },
+        { kind: "ellipse", cx: 0.42, cy: 0.8, rx: 0.05, ry: 0.03 },
+        { kind: "ellipse", cx: 0.58, cy: 0.8, rx: 0.05, ry: 0.03 }
+      ]
+    },
+    butterfly: {
+      name: "Butterfly",
+      hint: "Two wings and a body.",
+      bands: ["shop", "rush"],
+      shapes: [
+        { kind: "ellipse", cx: 0.5, cy: 0.5, rx: 0.04, ry: 0.22 },
+        { kind: "ellipse", cx: 0.32, cy: 0.38, rx: 0.16, ry: 0.14 },
+        { kind: "ellipse", cx: 0.68, cy: 0.38, rx: 0.16, ry: 0.14 },
+        { kind: "ellipse", cx: 0.34, cy: 0.64, rx: 0.14, ry: 0.12 },
+        { kind: "ellipse", cx: 0.66, cy: 0.64, rx: 0.14, ry: 0.12 },
+        { kind: "circle", cx: 0.32, cy: 0.38, r: 0.04 },
+        { kind: "circle", cx: 0.68, cy: 0.38, r: 0.04 },
+        { kind: "line", pts: [[0.5, 0.28], [0.42, 0.16]] },
+        { kind: "line", pts: [[0.5, 0.28], [0.58, 0.16]] }
+      ]
+    },
+    turtle: {
+      name: "Turtle",
+      hint: "A shell, a head, and four feet.",
+      bands: ["shop", "rush"],
+      shapes: [
+        { kind: "ellipse", cx: 0.5, cy: 0.52, rx: 0.24, ry: 0.16 },
+        { kind: "circle", cx: 0.78, cy: 0.5, r: 0.08 },
+        { kind: "ellipse", cx: 0.34, cy: 0.68, rx: 0.06, ry: 0.04 },
+        { kind: "ellipse", cx: 0.5, cy: 0.7, rx: 0.06, ry: 0.04 },
+        { kind: "ellipse", cx: 0.64, cy: 0.68, rx: 0.06, ry: 0.04 },
+        { kind: "polygon", pts: [[0.28, 0.5], [0.18, 0.46], [0.28, 0.42]] },
+        { kind: "circle", cx: 0.8, cy: 0.48, r: 0.015 },
+        { kind: "line", pts: [[0.4, 0.44], [0.6, 0.44]] },
+        { kind: "line", pts: [[0.38, 0.52], [0.62, 0.52]] },
+        { kind: "line", pts: [[0.42, 0.6], [0.58, 0.6]] }
+      ]
+    },
+    rainbow: {
+      name: "Rainbow",
+      hint: "A rainbow over two hills.",
+      bands: ["shop", "rush"],
+      shapes: [
+        { kind: "arc", cx: 0.5, cy: 0.72, r: 0.38, a0: Math.PI, a1: Math.PI * 2 },
+        { kind: "arc", cx: 0.5, cy: 0.72, r: 0.32, a0: Math.PI, a1: Math.PI * 2 },
+        { kind: "arc", cx: 0.5, cy: 0.72, r: 0.26, a0: Math.PI, a1: Math.PI * 2 },
+        { kind: "arc", cx: 0.5, cy: 0.72, r: 0.2, a0: Math.PI, a1: Math.PI * 2 },
+        { kind: "ellipse", cx: 0.22, cy: 0.78, rx: 0.16, ry: 0.08 },
+        { kind: "ellipse", cx: 0.78, cy: 0.8, rx: 0.16, ry: 0.08 },
+        { kind: "circle", cx: 0.18, cy: 0.22, r: 0.07 },
+        { kind: "ellipse", cx: 0.7, cy: 0.2, rx: 0.1, ry: 0.05 }
+      ]
+    },
+    house: {
+      name: "House",
+      hint: "A house with a door and windows.",
+      bands: ["shop", "rush"],
+      shapes: [
+        { kind: "polygon", pts: [[0.22, 0.5], [0.78, 0.5], [0.78, 0.86], [0.22, 0.86]] },
+        { kind: "polygon", pts: [[0.16, 0.5], [0.5, 0.22], [0.84, 0.5]] },
+        { kind: "polygon", pts: [[0.44, 0.64], [0.56, 0.64], [0.56, 0.86], [0.44, 0.86]] },
+        { kind: "polygon", pts: [[0.28, 0.58], [0.4, 0.58], [0.4, 0.7], [0.28, 0.7]] },
+        { kind: "polygon", pts: [[0.6, 0.58], [0.72, 0.58], [0.72, 0.7], [0.6, 0.7]] },
+        { kind: "polygon", pts: [[0.64, 0.28], [0.72, 0.28], [0.72, 0.42], [0.64, 0.42]] },
+        { kind: "circle", cx: 0.53, cy: 0.76, r: 0.012 },
+        { kind: "ellipse", cx: 0.5, cy: 0.9, rx: 0.3, ry: 0.04 }
+      ]
+    },
+    duck: {
+      name: "Duck",
+      hint: "A duck on a pond.",
+      bands: ["shop", "rush"],
+      shapes: [
+        { kind: "ellipse", cx: 0.46, cy: 0.58, rx: 0.22, ry: 0.14 },
+        { kind: "circle", cx: 0.68, cy: 0.42, r: 0.1 },
+        { kind: "polygon", pts: [[0.76, 0.42], [0.92, 0.46], [0.76, 0.5]] },
+        { kind: "circle", cx: 0.7, cy: 0.4, r: 0.018 },
+        { kind: "ellipse", cx: 0.4, cy: 0.56, rx: 0.08, ry: 0.06 },
+        { kind: "ellipse", cx: 0.5, cy: 0.82, rx: 0.32, ry: 0.06 },
+        { kind: "line", pts: [[0.28, 0.8], [0.36, 0.76]] }
+      ]
+    },
+    castle: {
+      name: "Castle",
+      hint: "Towers, a gate, and flags.",
+      bands: ["rush"],
+      shapes: [
+        { kind: "polygon", pts: [[0.18, 0.86], [0.18, 0.42], [0.3, 0.42], [0.3, 0.5], [0.42, 0.5], [0.42, 0.34], [0.58, 0.34], [0.58, 0.5], [0.7, 0.5], [0.7, 0.42], [0.82, 0.42], [0.82, 0.86]] },
+        { kind: "polygon", pts: [[0.44, 0.86], [0.44, 0.66], [0.56, 0.66], [0.56, 0.86]] },
+        { kind: "polygon", pts: [[0.18, 0.42], [0.24, 0.28], [0.3, 0.42]] },
+        { kind: "polygon", pts: [[0.7, 0.42], [0.76, 0.28], [0.82, 0.42]] },
+        { kind: "polygon", pts: [[0.42, 0.34], [0.5, 0.18], [0.58, 0.34]] },
+        { kind: "polygon", pts: [[0.24, 0.28], [0.24, 0.18], [0.34, 0.22]] },
+        { kind: "polygon", pts: [[0.76, 0.28], [0.76, 0.18], [0.86, 0.22]] },
+        { kind: "polygon", pts: [[0.26, 0.56], [0.32, 0.56], [0.32, 0.66], [0.26, 0.66]] },
+        { kind: "polygon", pts: [[0.68, 0.56], [0.74, 0.56], [0.74, 0.66], [0.68, 0.66]] }
+      ]
+    },
+    train: {
+      name: "Train",
+      hint: "An engine, a car, and wheels.",
+      bands: ["rush"],
+      shapes: [
+        { kind: "polygon", pts: [[0.12, 0.42], [0.4, 0.42], [0.4, 0.7], [0.12, 0.7]] },
+        { kind: "polygon", pts: [[0.4, 0.5], [0.78, 0.5], [0.78, 0.7], [0.4, 0.7]] },
+        { kind: "polygon", pts: [[0.18, 0.28], [0.3, 0.28], [0.3, 0.42], [0.18, 0.42]] },
+        { kind: "polygon", pts: [[0.16, 0.48], [0.28, 0.48], [0.28, 0.6], [0.16, 0.6]] },
+        { kind: "circle", cx: 0.22, cy: 0.76, r: 0.07 },
+        { kind: "circle", cx: 0.36, cy: 0.76, r: 0.07 },
+        { kind: "circle", cx: 0.54, cy: 0.76, r: 0.07 },
+        { kind: "circle", cx: 0.7, cy: 0.76, r: 0.07 },
+        { kind: "ellipse", cx: 0.24, cy: 0.22, rx: 0.05, ry: 0.04 },
+        { kind: "line", pts: [[0.08, 0.84], [0.92, 0.84]] }
       ]
     }
   };
+  const THEME_IDS = ["sunny", "flower", "apple", "balloon", "moon", "fish", "bird", "boat", "tree", "picnic", "cat", "butterfly", "turtle", "rainbow", "house", "duck", "castle", "train"];
 
+  const sceneCanvas = document.getElementById("scene");
+  const sceneCtx = sceneCanvas.getContext("2d");
   const paintCanvas = document.getElementById("paint");
   const lineCanvas = document.getElementById("lines");
+  const fxCanvas = document.getElementById("fx");
   const paintCtx = paintCanvas.getContext("2d");
   const lineCtx = lineCanvas.getContext("2d");
+  const fxCtx = fxCanvas.getContext("2d");
   const lookImg = document.getElementById("look-img");
   const menuEl = document.getElementById("screen-menu");
   const dock = document.getElementById("dock");
@@ -292,7 +533,12 @@
   let dwellMs = PLAY_DWELL_MS;
   let viaGaze = false;
   let storageWrites = 0;
+  let sparks = [];
+  let lastPaintSpark = 0;
 
+  function reducedMotion() {
+    return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }
   function colorsFor(band) {
     const n = band === "tiny" ? 4 : band === "little" ? 6 : band === "shop" ? 10 : 14;
     return PALETTE.slice(0, n);
@@ -305,9 +551,8 @@
   }
   function themesFor(band) {
     const out = [];
-    const ids = ["sunny", "flower", "fish", "picnic", "cat"];
-    for (let i = 0; i < ids.length; i++) {
-      if (THEMES[ids[i]].bands.indexOf(band) >= 0) out.push(THEMES[ids[i]] === THEMES[ids[i]] ? ids[i] : ids[i]);
+    for (let i = 0; i < THEME_IDS.length; i++) {
+      if (THEMES[THEME_IDS[i]].bands.indexOf(band) >= 0) out.push(THEME_IDS[i]);
     }
     return out;
   }
@@ -371,6 +616,17 @@
       ctx.closePath();
       return true;
     }
+    if (shape.kind === "line" && shape.pts && shape.pts.length) {
+      ctx.beginPath();
+      ctx.moveTo(shape.pts[0][0] * w, shape.pts[0][1] * h);
+      for (let i = 1; i < shape.pts.length; i++) ctx.lineTo(shape.pts[i][0] * w, shape.pts[i][1] * h);
+      return false;
+    }
+    if (shape.kind === "arc") {
+      ctx.beginPath();
+      ctx.arc(shape.cx * w, shape.cy * h, shape.r * Math.min(w, h), shape.a0, shape.a1);
+      return false;
+    }
     if (shape.kind === "rays") {
       const cx = shape.cx * w;
       const cy = shape.cy * h;
@@ -401,10 +657,137 @@
       lineCtx.stroke();
       if (!closed) lineCtx.beginPath();
     }
+    lineCtx.strokeStyle = "rgba(44, 36, 22, 0.18)";
+    lineCtx.lineWidth = Math.max(2, Math.min(w, h) * 0.006);
+    lineCtx.strokeRect(8, 8, w - 16, h - 16);
+  }
+  function paperFill(ctx, w, h) {
+    ctx.fillStyle = "#fffdf6";
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = "rgba(226, 208, 180, 0.18)";
+    for (let i = 0; i < 18; i++) {
+      const x = ((i * 97) % 100) / 100 * w;
+      const y = ((i * 53) % 100) / 100 * h;
+      ctx.fillRect(x, y, 2, 2);
+    }
   }
   function clearPaint() {
-    paintCtx.fillStyle = "#fffdf6";
-    paintCtx.fillRect(0, 0, paintCanvas.width, paintCanvas.height);
+    paperFill(paintCtx, paintCanvas.width, paintCanvas.height);
+  }
+  function resizeCanvas(canvas, ctx) {
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const bw = Math.max(1, Math.round(w * dpr));
+    const bh = Math.max(1, Math.round(h * dpr));
+    if (canvas.width !== bw || canvas.height !== bh) {
+      canvas.width = bw;
+      canvas.height = bh;
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  function drawScene() {
+    resizeCanvas(sceneCanvas, sceneCtx);
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const g = sceneCtx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, "#f7f1d8");
+    g.addColorStop(1, "#e8d7b0");
+    sceneCtx.fillStyle = g;
+    sceneCtx.fillRect(0, 0, w, h);
+    sceneCtx.fillStyle = "rgba(255, 253, 246, 0.35)";
+    sceneCtx.beginPath();
+    sceneCtx.ellipse(w * 0.18, h * 0.2, w * 0.22, h * 0.12, 0, 0, Math.PI * 2);
+    sceneCtx.fill();
+    const bob = (!checking && !reducedMotion()) ? Math.sin(clock / 700) * 4 : 0;
+    sceneCtx.save();
+    sceneCtx.translate(w * 0.86, h * 0.18 + bob);
+    sceneCtx.fillStyle = "#ffc857";
+    sceneCtx.beginPath();
+    sceneCtx.arc(0, 0, 28, 0, Math.PI * 2);
+    sceneCtx.fill();
+    sceneCtx.strokeStyle = "#e2a62e";
+    sceneCtx.lineWidth = 3;
+    for (let i = 0; i < 8; i++) {
+      const a = (Math.PI * 2 * i) / 8;
+      sceneCtx.beginPath();
+      sceneCtx.moveTo(Math.cos(a) * 34, Math.sin(a) * 34);
+      sceneCtx.lineTo(Math.cos(a) * 46, Math.sin(a) * 46);
+      sceneCtx.stroke();
+    }
+    sceneCtx.restore();
+    const crayons = ["#e23d3d", "#f2c14e", "#3a7bd5", "#3c9a4a", "#f08a24"];
+    for (let i = 0; i < crayons.length; i++) {
+      const x = 24 + i * 28;
+      const y = h - 36 + ((!checking && !reducedMotion()) ? Math.sin(clock / 500 + i) * 3 : 0);
+      sceneCtx.fillStyle = crayons[i];
+      sceneCtx.fillRect(x, y - 70, 16, 70);
+      sceneCtx.fillStyle = "#fffdf6";
+      sceneCtx.fillRect(x, y - 78, 16, 10);
+      sceneCtx.fillStyle = "#2c2416";
+      sceneCtx.beginPath();
+      sceneCtx.moveTo(x, y - 78);
+      sceneCtx.lineTo(x + 8, y - 90);
+      sceneCtx.lineTo(x + 16, y - 78);
+      sceneCtx.fill();
+    }
+  }
+  function spawnSpark(x, y, hex) {
+    if (checking || reducedMotion()) return;
+    for (let i = 0; i < 5; i++) {
+      sparks.push({
+        x: x, y: y,
+        vx: (Math.random() - 0.5) * 2.4,
+        vy: -1.2 - Math.random() * 1.8,
+        life: 1,
+        hex: hex,
+        r: 2 + Math.random() * 3
+      });
+    }
+    if (sparks.length > 80) sparks = sparks.slice(sparks.length - 80);
+  }
+  function drawFx() {
+    if (screenId !== "page" || !pageRect) {
+      fxCanvas.hidden = true;
+      return;
+    }
+    fxCanvas.hidden = false;
+    fxCanvas.style.left = pageRect.x + "px";
+    fxCanvas.style.top = pageRect.y + "px";
+    fxCanvas.style.width = pageRect.w + "px";
+    fxCanvas.style.height = pageRect.h + "px";
+    if (fxCanvas.width !== pageRect.w || fxCanvas.height !== pageRect.h) {
+      fxCanvas.width = pageRect.w;
+      fxCanvas.height = pageRect.h;
+    }
+    fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+    const next = [];
+    for (let i = 0; i < sparks.length; i++) {
+      const p = sparks[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.04;
+      p.life -= 0.035;
+      if (p.life <= 0) continue;
+      next.push(p);
+      fxCtx.globalAlpha = Math.max(0, p.life);
+      fxCtx.fillStyle = p.hex;
+      fxCtx.beginPath();
+      fxCtx.arc(p.x, p.y, p.r * (0.6 + 0.4 * p.life), 0, Math.PI * 2);
+      fxCtx.fill();
+    }
+    fxCtx.globalAlpha = 1;
+    sparks = next;
+    if (brushCursor && colorId) {
+      const color = colorById(colorId);
+      if (color) {
+        fxCtx.strokeStyle = color.hex;
+        fxCtx.lineWidth = 3;
+        fxCtx.beginPath();
+        fxCtx.arc(brushCursor.x, brushCursor.y, brushRadius() + 4, 0, Math.PI * 2);
+        fxCtx.stroke();
+      }
+    }
   }
   function resizeSurfaces(rect) {
     const w = Math.max(1, Math.floor(rect.w));
@@ -427,8 +810,7 @@
       paintCanvas.height = h;
       lineCanvas.width = w;
       lineCanvas.height = h;
-      paintCtx.fillStyle = "#fffdf6";
-      paintCtx.fillRect(0, 0, w, h);
+      paperFill(paintCtx, w, h);
       if (snap.width > 1 && snap.height > 1) paintCtx.drawImage(snap, 0, 0, w, h);
       lineKey = "";
     }
@@ -447,6 +829,10 @@
     paintCtx.fill();
     drawing = true;
     brushCursor = { x: px, y: py };
+    if (clock - lastPaintSpark > 40) {
+      spawnSpark(px, py, color.hex);
+      lastPaintSpark = clock;
+    }
     return true;
   }
   function packSide(count, colH, want, pageLimit) {
@@ -476,31 +862,78 @@
     }
     const page = { x: edge, y: top, w: Math.max(40, w - edge * 2), h: Math.max(40, h - top - edge) };
     if (screenId === "menu") {
-      const cardW = Math.min(520, Math.max(200, w - 24));
-      const x0 = Math.floor((w - cardW) / 2);
-      const btnH = Math.max(64, Math.min(92, Math.floor((h - 160) / 7)));
-      let y = 24;
-      items.push({ id: "menu", x: x0, y: 16, w: cardW, h: h - 32, menu: true });
-      const ids = ["tiny", "little", "shop", "rush", "lets-go", "pictures"];
-      for (let i = 0; i < ids.length; i++) {
-        items.push({ id: ids[i], x: x0 + 16, y: y + 92, w: cardW - 32, h: btnH });
-        y += btnH + 8;
+      let cardW = Math.min(560, Math.max(200, w - 24));
+      let x0 = Math.floor((w - cardW) / 2);
+      const clearChrome = x0 >= 168;
+      let cardY = clearChrome ? 12 : 88;
+      const titleH = (h < 560 || cardW < 500) ? 148 : 188;
+      const gap = 8;
+      const btnH = 72;
+      const stackH = titleH + gap + 6 * btnH + 5 * gap;
+      let compact = cardY + stackH > h - 8;
+      const compactH = titleH + gap + 2 * (btnH + gap) + btnH + gap + btnH;
+      if (compact && cardY + compactH > h - 8) {
+        cardY = 12;
+        x0 = Math.max(x0, 168);
+        cardW = Math.max(200, Math.min(cardW, w - x0 - 12));
+        compact = true;
+      }
+      items.push({ id: "menu", x: x0, y: cardY, w: cardW, h: Math.max(80, h - cardY - 8), menu: true });
+      const bands = ["tiny", "little", "shop", "rush"];
+      let y = cardY + titleH + gap;
+      if (!compact) {
+        const ids = bands.concat(["lets-go", "pictures"]);
+        const room = h - 8 - y;
+        const fitH = Math.max(72, Math.min(92, Math.floor((room - gap * 5) / 6)));
+        for (let i = 0; i < ids.length; i++) {
+          items.push({ id: ids[i], x: x0 + 16, y: y, w: Math.max(72, cardW - 32), h: fitH });
+          y += fitH + gap;
+        }
+      } else {
+        const colW = Math.floor((cardW - 32 - gap) / 2);
+        for (let i = 0; i < bands.length; i++) {
+          const col = i % 2;
+          const row = Math.floor(i / 2);
+          items.push({
+            id: bands[i],
+            x: x0 + 16 + col * (colW + gap),
+            y: y + row * (btnH + gap),
+            w: Math.max(72, colW),
+            h: btnH
+          });
+        }
+        y += 2 * (btnH + gap);
+        items.push({ id: "lets-go", x: x0 + 16, y: y, w: Math.max(72, cardW - 32), h: btnH });
+        y += btnH + gap;
+        items.push({ id: "pictures", x: x0 + 16, y: y, w: Math.max(72, cardW - 32), h: btnH });
       }
       return { items: items, page: null, dot: 0 };
     }
     if (screenId === "pick") {
       const choices = themesFor(level).slice();
       if (level === "shop" || level === "rush") choices.unshift("free");
-      const btnH = Math.max(64, Math.min(88, Math.floor((h - top - 24) / (choices.length + 1))));
-      const cardW = Math.min(480, w - 24);
+      const n = choices.length + 1;
+      const cols = n > 12 ? 3 : n > 6 ? 2 : 1;
+      const rows = Math.ceil(n / cols);
+      const gap = 8;
+      const btnH = Math.max(72, Math.min(88, Math.floor((h - top - 24 - gap * (rows - 1)) / rows)));
+      const cardW = Math.min(cols === 1 ? 480 : 720, w - 24);
+      const colW = Math.floor((cardW - gap * (cols - 1)) / cols);
       const x0 = Math.floor((w - cardW) / 2);
-      let y = top;
       for (let i = 0; i < choices.length; i++) {
         const id = choices[i] === "free" ? "mode-free" : "theme-" + choices[i];
-        items.push({ id: id, x: x0, y: y, w: cardW, h: btnH, choice: choices[i] });
-        y += btnH + 8;
+        const col = i % cols;
+        const row = Math.floor(i / cols);
+        items.push({ id: id, x: x0 + col * (colW + gap), y: top + row * (btnH + gap), w: colW, h: btnH, choice: choices[i] });
       }
-      items.push({ id: "pictures", x: x0, y: y, w: cardW, h: btnH });
+      const pi = choices.length;
+      items.push({
+        id: "pictures",
+        x: x0 + (pi % cols) * (colW + gap),
+        y: top + Math.floor(pi / cols) * (btnH + gap),
+        w: colW,
+        h: btnH
+      });
       return { items: items, page: null, dot: 0 };
     }
     if (screenId === "album") {
@@ -510,7 +943,7 @@
       const gap = 10;
       const availW = w - 24;
       const availH = h - top - 88;
-      const side = Math.max(48, Math.min(180, Math.floor(Math.min((availW - (cols - 1) * gap) / cols, (availH - (rows - 1) * gap) / rows))));
+      const side = Math.max(72, Math.min(180, Math.floor(Math.min((availW - (cols - 1) * gap) / cols, (availH - (rows - 1) * gap) / rows))));
       const usedW = cols * side + (cols - 1) * gap;
       const x0 = Math.floor((w - usedW) / 2);
       for (let i = 0; i < album.length; i++) {
@@ -623,7 +1056,7 @@
           sub.textContent = "A blank page.";
         } else {
           name.textContent = THEMES[item.choice].name;
-          sub.textContent = "Color inside the lines.";
+          sub.textContent = THEMES[item.choice].hint || "Color inside the lines.";
         }
         btn.appendChild(name);
         btn.appendChild(sub);
@@ -669,7 +1102,7 @@
     const staticIds = ["mute", "full", "back", "tiny", "little", "shop", "rush", "lets-go", "pictures", "keep", "new-picture", "put-away", "banner", "menu"];
     for (let i = 0; i < staticIds.length; i++) {
       const item = findItem(lay, staticIds[i]);
-      const el = document.getElementById(staticIds[i]);
+      const el = staticIds[i] === "menu" ? menuEl : document.getElementById(staticIds[i]);
       if (!el) continue;
       if (!item || item.banner || item.menu) {
         if (staticIds[i] === "banner" && item) place(bannerEl, item);
@@ -704,6 +1137,8 @@
       place(lookImg, lay.page);
     }
     eyesEl.hidden = !(gazeHold || (gazeSock && gazeSock.readyState === 1));
+    drawScene();
+    drawFx();
   }
   function selectBand(band) {
     if (band !== "tiny" && band !== "little" && band !== "shop" && band !== "rush") return;
@@ -736,6 +1171,7 @@
     if (!colorId || !colorById(colorId) || colors.indexOf(colorById(colorId)) < 0) colorId = colors[0].id;
     builtKey = "";
     lineKey = "";
+    sparks = [];
     render();
     clearPaint();
     drawLines();
@@ -802,6 +1238,7 @@
     if (screenId !== "page") { render(); return; }
     clearPaint();
     drawing = false;
+    sparks = [];
     drawLines();
     render();
   }
@@ -886,7 +1323,6 @@
       render();
       return;
     }
-    gazeEl.hidden = false;
     gazeEl.style.left = gazePoint.x + "px";
     gazeEl.style.top = gazePoint.y + "px";
     const btn = buttonAt(gazePoint.x, gazePoint.y);
@@ -925,6 +1361,9 @@
       strokeArm = 0;
       if (strokeOn && now - strokeOffAt > LEAVE_MS) strokeOn = false;
     }
+    const onsetAt = dwellKey ? dwellStart : strokeArm;
+    const silent = onsetAt && (now - onsetAt) < 200 && !dwellFired && !strokeOn;
+    gazeEl.hidden = !!silent;
     gazeEl.style.setProperty("--p", Math.round(dwellProgress * 100) + "%");
     render();
   }
@@ -1032,6 +1471,7 @@
   paintCanvas.addEventListener("pointerdown", function (e) {
     if (screenId !== "page" || !colorId) return;
     pointerPaint = true;
+    pointerActive = true;
     paintAt(e.offsetX, e.offsetY);
   });
   window.addEventListener("pointermove", function (e) {
@@ -1039,8 +1479,8 @@
     const r = paintCanvas.getBoundingClientRect();
     paintAt(e.clientX - r.left, e.clientY - r.top);
   });
-  window.addEventListener("pointerup", function () { pointerPaint = false; });
-  window.addEventListener("pointercancel", function () { pointerPaint = false; });
+  window.addEventListener("pointerup", function () { pointerPaint = false; pointerActive = false; });
+  window.addEventListener("pointercancel", function () { pointerPaint = false; pointerActive = false; });
   muteBtn.addEventListener("click", toggleMute);
   fullBtn.addEventListener("click", toggleFull);
   backBtn.addEventListener("click", back);
@@ -1244,6 +1684,15 @@
       const blank = paintCanvas.getContext("2d").getImageData(20, 20, 1, 1).data;
       if (blank[0] < 240) fail("clear", "New picture left the old color.");
       if (inkCount(lineCanvas) < 8) fail("clear", "New picture erased the lines.");
+      if (themesFor("tiny").length < 5) fail("variety", "Big Dots did not gain extra pictures.");
+      if (themesFor("little").length < 8) fail("variety", "Fat Crayons did not gain extra pictures.");
+      if (themesFor("shop").length < 12) fail("variety", "Color Box did not gain extra pictures.");
+      if (themesFor("rush").indexOf("castle") < 0 || themesFor("shop").indexOf("castle") >= 0) fail("variety", "the castle picture was on the wrong band.");
+      pick("apple");
+      if (state().theme !== "apple" || inkCount(lineCanvas) < 8) fail("variety", "the apple picture did not open.");
+      start("rush");
+      pick("train");
+      if (state().theme !== "train" || inkCount(lineCanvas) < 8) fail("variety", "the train picture did not open.");
       const banned = state();
       ["score", "miss", "wrongs", "rank", "clock", "lives"].forEach(function (key) {
         if (key in banned) fail("tally", "state has " + key + ".");

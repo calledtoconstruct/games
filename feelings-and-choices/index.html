@@ -147,8 +147,8 @@
   <div id="menu-card"></div>
   <div id="menu-copy">
     <h1>Feelings and Choices</h1>
-    <p>Look at a face or picture. Bo listens.</p>
-    <p>Ages 2 and up</p>
+    <p>Look at a face or picture. Bo always answers kindly.</p>
+    <p>Nothing you pick is saved.</p>
   </div>
   <button id="tiny" type="button" aria-pressed="true"><b>Faces</b><small>Ages 2 to 3. Two big faces.</small></button>
   <button id="little" type="button" aria-pressed="false"><b>Talk with Bo</b><small>Ages 4 to 5. Three choices.</small></button>
@@ -205,7 +205,8 @@
     hat: "Hat", boots: "Boots", scarf: "Scarf",
     park: "Park", beach: "Beach", library: "Library", farm: "Farm",
     drums: "Drums", bells: "Bells", dance: "Dance", quiet: "Quiet",
-    hug: "Hug", rest: "Rest", snack: "Snack", music: "Music"
+    hug: "Hug", rest: "Rest", snack: "Snack", music: "Music",
+    water: "Water", milk: "Milk", juice: "Juice", tea: "Tea"
   };
   const QUESTIONS = {
     feel: { ask: "How do you feel?", bubble: "face", kind: "feeling",
@@ -263,13 +264,20 @@
         drums: { pose: "listen", text: "Boom, boom! Bo taps along." },
         bells: { pose: "listen", text: "Soft bells. Lovely." },
         dance: { pose: "laugh", text: "Bo dances!" },
-        quiet: { pose: "relax", text: "Quiet is nice too." } } }
+        quiet: { pose: "relax", text: "Quiet is nice too." } } },
+    drink: { ask: "What drink would you like?", bubble: "water", kind: "choice",
+      answers: { tiny: ["water", "milk"], little: ["water", "milk", "juice"], shop: ["water", "milk", "juice", "tea"], rush: ["water", "milk", "juice", "tea"] },
+      reactions: {
+        water: { pose: "eat", text: "A cool cup of water. Bo drinks too." },
+        milk: { pose: "eat", text: "Milk! Bo pours a little cup." },
+        juice: { pose: "eat", text: "Juice is bright and sweet." },
+        tea: { pose: "eat", text: "Warm tea. Bo blows on it first." } } }
   };
   const VISITS = {
-    tiny: ["feel", "snack", "play"],
-    little: ["feel", "snack", "play", "wear"],
-    shop: ["feel", "snack", "play", "go", "music"],
-    rush: ["feel", "snack", "play", "go", "feelNow"]
+    tiny: ["feel", "snack", "play", "drink"],
+    little: ["feel", "snack", "play", "wear", "drink"],
+    shop: ["feel", "snack", "play", "go", "music", "drink"],
+    rush: ["feel", "snack", "play", "go", "feelNow", "drink"]
   };
   const MENU_BANNER = "Look at a face to answer.";
   const REST_BANNER = "Thanks for telling Bo.";
@@ -420,9 +428,9 @@
       const react = liveReaction();
       return react ? react.text : "Bo is with you.";
     }
-    if (level === "tiny") return "Look at a picture.";
+    if (level === "tiny") return "Look at a picture to tell Bo.";
     const q = currentQuestion();
-    return q ? q.ask : "Look at a picture.";
+    return q ? q.ask : "Look at a picture to tell Bo.";
   }
 
   function dealQuestion() {
@@ -857,7 +865,9 @@
   }
 
   function drawFace(svg, id) {
-    svg.appendChild(svgEl("circle", { cx: 50, cy: 50, r: 42, fill: CREAM, stroke: INK, "stroke-width": 4 }));
+    svg.appendChild(svgEl("circle", { cx: 50, cy: 50, r: 42, fill: "#ffe7b0", stroke: INK, "stroke-width": 4 }));
+    svg.appendChild(svgEl("ellipse", { cx: 32, cy: 58, rx: 7, ry: 4, fill: "#f4b4a0", opacity: 0.8 }));
+    svg.appendChild(svgEl("ellipse", { cx: 68, cy: 58, rx: 7, ry: 4, fill: "#f4b4a0", opacity: 0.8 }));
     function eye(x, y, r) {
       svg.appendChild(svgEl("circle", { cx: x, cy: y, r: r, fill: INK }));
     }
@@ -990,6 +1000,19 @@
       add("ellipse", { cx: 40, cy: 68, rx: 14, ry: 10, fill: INK });
       add("rect", { x: 50, y: 28, width: 6, height: 42, fill: INK });
       add("path", { d: "M56 28 Q78 34 74 50", fill: "none", stroke: INK, "stroke-width": 4 });
+    } else if (id === "water") {
+      add("path", { d: "M32 28 H68 L62 82 H38 Z", fill: "#d7f3fb", stroke: INK, "stroke-width": 4 });
+      add("path", { d: "M38 48 H62", fill: "none", stroke: "#56b4e9", "stroke-width": 4 });
+    } else if (id === "milk") {
+      add("path", { d: "M34 24 H66 L62 82 H38 Z", fill: "#fffdf6", stroke: INK, "stroke-width": 4 });
+      add("rect", { x: 34, y: 24, width: 32, height: 12, fill: "#d7e6f5", stroke: INK, "stroke-width": 3 });
+    } else if (id === "juice") {
+      add("path", { d: "M32 30 H68 L62 82 H38 Z", fill: "#f0a03a", stroke: INK, "stroke-width": 4 });
+      add("path", { d: "M50 18 V30", fill: "none", stroke: INK, "stroke-width": 4 });
+    } else if (id === "tea") {
+      add("path", { d: "M24 40 H64 V64 Q64 80 44 80 Q24 80 24 64 Z", fill: "#c4843a", stroke: INK, "stroke-width": 4 });
+      add("path", { d: "M64 48 H74 Q84 48 84 58 Q84 68 74 68 H64", fill: "none", stroke: INK, "stroke-width": 4 });
+      add("path", { d: "M36 28 Q40 16 44 28 M50 26 Q54 12 58 26", fill: "none", stroke: INK, "stroke-width": 3 });
     } else {
       add("polygon", { points: "50,16 84,50 50,84 16,50", fill: CREAM, stroke: INK, "stroke-width": 4 });
     }
@@ -1005,11 +1028,15 @@
       stroke: INK, "stroke-width": 3, "stroke-linecap": "round"
     }));
   }
-  function drawBo(svg, which, prop, puff) {
+  function drawBo(svg, which, prop, puff, blink, talk) {
     clearNode(svg);
     const sit = which === "sit";
     const cy = sit ? 132 : 104;
     const cx = 100;
+    svg.appendChild(svgEl("ellipse", { cx: 100, cy: 198, rx: 54, ry: 10, fill: "rgba(44,36,22,0.12)" }));
+    svg.appendChild(svgEl("rect", { x: 0, y: 0, width: 200, height: 220, fill: "#f7efd4" }));
+    svg.appendChild(svgEl("circle", { cx: 28, cy: 28, r: 16, fill: "#ffe08a" }));
+    svg.appendChild(svgEl("ellipse", { cx: 160, cy: 36, rx: 22, ry: 10, fill: "#fffdf6" }));
     if (which === "walk") {
       svg.appendChild(svgEl("ellipse", { cx: 78, cy: 176, rx: 16, ry: 10, fill: SUN, stroke: INK, "stroke-width": 4 }));
       svg.appendChild(svgEl("ellipse", { cx: 126, cy: 168, rx: 16, ry: 10, fill: SUN, stroke: INK, "stroke-width": 4 }));
@@ -1054,8 +1081,10 @@
       svg.appendChild(svgEl("ellipse", { cx: 78, cy: cy + 64, rx: 18, ry: 12, fill: "#4aa3c7", stroke: INK, "stroke-width": 4 }));
       svg.appendChild(svgEl("ellipse", { cx: 124, cy: cy + 64, rx: 18, ry: 12, fill: "#4aa3c7", stroke: INK, "stroke-width": 4 }));
     }
-    const blink = which === "relax" || which === "laugh" || which === "yawn";
-    if (blink) {
+    const shut = blink || which === "relax" || which === "laugh" || which === "yawn";
+    svg.appendChild(svgEl("ellipse", { cx: 78, cy: cy + 10, rx: 8, ry: 5, fill: "#f4b4a0" }));
+    svg.appendChild(svgEl("ellipse", { cx: 122, cy: cy + 10, rx: 8, ry: 5, fill: "#f4b4a0" }));
+    if (shut) {
       svg.appendChild(svgEl("path", { d: "M78 " + (cy - 8) + " Q88 " + (cy - 18) + " 98 " + (cy - 8), fill: "none", stroke: INK, "stroke-width": 4, "stroke-linecap": "round" }));
       svg.appendChild(svgEl("path", { d: "M102 " + (cy - 8) + " Q112 " + (cy - 18) + " 122 " + (cy - 8), fill: "none", stroke: INK, "stroke-width": 4, "stroke-linecap": "round" }));
     } else if (which === "gasp" || which === "scared") {
@@ -1064,8 +1093,12 @@
     } else {
       svg.appendChild(svgEl("circle", { cx: 86, cy: cy - 6, r: 5, fill: INK }));
       svg.appendChild(svgEl("circle", { cx: 114, cy: cy - 6, r: 5, fill: INK }));
+      svg.appendChild(svgEl("circle", { cx: 88, cy: cy - 8, r: 1.6, fill: CREAM }));
+      svg.appendChild(svgEl("circle", { cx: 116, cy: cy - 8, r: 1.6, fill: CREAM }));
     }
-    if (which === "yawn" || which === "gasp") {
+    if (talk && phase === "ask") {
+      svg.appendChild(svgEl("ellipse", { cx: cx, cy: cy + 20, rx: 9, ry: 7, fill: CREAM, stroke: INK, "stroke-width": 4 }));
+    } else if (which === "yawn" || which === "gasp") {
       svg.appendChild(svgEl("ellipse", { cx: cx, cy: cy + 22, rx: which === "gasp" ? 10 : 12, ry: which === "gasp" ? 12 : 16, fill: CREAM, stroke: INK, "stroke-width": 4 }));
     } else if (which === "sit" || which === "relax" || which === "close") {
       svg.appendChild(svgEl("path", { d: "M82 " + (cy + 16) + " Q100 " + (cy + 28) + " 118 " + (cy + 16), fill: "none", stroke: INK, "stroke-width": 4, "stroke-linecap": "round" }));
@@ -1119,10 +1152,12 @@
     const which = screen === "play" ? livePose() : "smile";
     const prop = (which === "eat" || which === "play" || which === "wear" || which === "walk" || which === "listen") ? picked : null;
     const puff = reducedMotion() || checking || phase !== "react" ? 1 : (Math.floor(clock / 400) % 2);
-    const key = screen + "|" + which + "|" + (prop || "") + "|" + puff;
+    const blink = !(reducedMotion() || checking) && (Math.floor(clock / 180) % 18 === 0);
+    const talk = !(reducedMotion() || checking) && phase === "ask" && (Math.floor(clock / 220) % 2 === 0);
+    const key = screen + "|" + which + "|" + (prop || "") + "|" + puff + "|" + blink + "|" + talk;
     if (key === boKey) return;
     boKey = key;
-    drawBo(boSvg, which, prop, puff);
+    drawBo(boSvg, which, prop, puff, blink, talk);
   }
   function syncBubble() {
     const q = currentQuestion();
@@ -2001,7 +2036,7 @@
         seed(1);
         start(band);
         let guard = 0;
-        while (state().screen === "play" && state().question !== qid && guard < 8) {
+        while (state().screen === "play" && state().question !== qid && guard < 12) {
           pickSafe();
           if (state().phase !== "react") fail("all-accepted", "A safe answer did not react.");
           endReact();
@@ -2056,7 +2091,7 @@
         start(band);
         const seen = [];
         let guard = 0;
-        while (state().screen === "play" && guard < 8) {
+        while (state().screen === "play" && guard < 12) {
           const q = state().question;
           seen.push(q);
           if (state().answers.length !== expectN[band]) fail("band-counts", band + " " + q + " showed " + state().answers.length + " answers.");
@@ -2102,7 +2137,7 @@
       start("little");
       let guard = 0;
       let last = "";
-      while (state().screen === "play" && guard < 8) {
+      while (state().screen === "play" && guard < 12) {
         last = pickSafe();
         endReact();
         guard += 1;

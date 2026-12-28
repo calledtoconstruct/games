@@ -20,10 +20,18 @@
     overflow: hidden;
     font-family: "Arial Rounded MT Bold", "Trebuchet MS", "Segoe UI", sans-serif;
     color: var(--ink);
-    background: var(--paper);
+    background: #7eb6e8;
     user-select: none;
     -webkit-user-select: none;
     touch-action: none;
+  }
+  #stage {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    display: block; z-index: 0; pointer-events: none;
+  }
+  #fx {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    display: block; z-index: 22; pointer-events: none;
   }
   button { font-family: inherit; cursor: pointer; margin: 0; touch-action: none; }
   button:focus-visible { outline: 3px solid #1d6fd4; outline-offset: 2px; }
@@ -61,8 +69,8 @@
   #dots i.on { background: var(--ink); }
   #menu-card, #rest-card {
     position: fixed; z-index: 2; pointer-events: none;
-    background: var(--card); border-radius: 28px;
-    box-shadow: 0 18px 50px rgba(50, 30, 10, 0.18);
+    background: rgba(255, 253, 246, 0.94); border-radius: 28px;
+    box-shadow: 0 18px 50px rgba(50, 30, 10, 0.22);
   }
   #screen-menu, #screen-rest, #play, #menu-copy, #rest-line, h1, p, b, small {
     pointer-events: none;
@@ -71,10 +79,28 @@
     position: fixed; z-index: 24; margin: 0; text-align: center; overflow: hidden;
   }
   #menu-copy h1 { margin: 0; font-size: 26px; line-height: 28px; }
-  #menu-copy p { margin: 0; font-size: 14px; line-height: 16px; }
+  #menu-copy p { margin: 0; font-size: 13px; line-height: 15px; }
   #rest-line { font-size: 28px; font-weight: 800; }
-  #mute, #full, #back, #lets-go, #tiny, #little, #shop, #rush, #another, #play button {
+  #hint {
+    position: fixed; z-index: 25; pointer-events: none; margin: 0;
+    background: rgba(255, 253, 246, 0.92); color: var(--ink);
+    border-radius: 16px; padding: 4px 10px;
+    font-size: 14px; font-weight: 800; text-align: center;
+    display: flex; align-items: center; justify-content: center;
+  }
+  #mute, #full, #back, #lets-go, #tiny, #little, #shop, #rush, #another,
+  #meadow, #night, #ocean, #candy, #play button {
     position: fixed; z-index: 30; pointer-events: auto;
+  }
+  #meadow, #night, #ocean, #candy {
+    border: 3px solid transparent; border-radius: 18px;
+    background: #fffdf6; color: var(--ink); font-weight: 800;
+    font-size: 14px; line-height: 1.1; padding: 4px;
+    box-shadow: 0 4px 0 #e2d0b4; overflow: hidden;
+  }
+  #meadow[aria-pressed="true"], #night[aria-pressed="true"],
+  #ocean[aria-pressed="true"], #candy[aria-pressed="true"] {
+    border-color: var(--ink); background: #fff6df;
   }
   #mute, #full, #back {
     z-index: 46; border: none; border-radius: 18px;
@@ -107,18 +133,25 @@
     background: var(--card); color: var(--ink);
     padding: 0; overflow: hidden;
     display: grid; place-items: center;
+    box-shadow: 0 8px 0 rgba(40, 24, 8, 0.18), inset 0 0 0 0 rgba(255,255,255,0);
   }
   #play button.lit {
     background: var(--pad, var(--sun));
     border-width: 8px;
+    box-shadow: 0 0 28px 8px var(--pad, var(--sun)), 0 8px 0 rgba(40, 24, 8, 0.12);
   }
-  #play button svg { width: 68%; height: 68%; display: block; pointer-events: none; }
+  #play button canvas.pad-art {
+    width: 86%; height: 86%; display: block; pointer-events: none;
+  }
+  #play button svg { width: 18%; height: 18%; display: block; pointer-events: none; position: absolute; opacity: 0.01; }
   @media (prefers-reduced-motion: reduce) {
     #play button.lit { transform: none; }
   }
 </style>
 </head>
 <body>
+<canvas id="stage" aria-hidden="true"></canvas>
+<canvas id="fx" aria-hidden="true"></canvas>
 <button id="mute" type="button" aria-label="Mute sound">
   <svg id="sound-on" viewBox="0 0 24 24" aria-hidden="true">
     <path fill="currentColor" d="M3 9h4l5-4v14l-5-4H3z"/>
@@ -129,24 +162,29 @@
     <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M16 8l6 8"/>
   </svg>
 </button>
-<button id="full" type="button">Fullscreen</button>
+<button id="full" type="button" aria-label="Fullscreen">Full</button>
 <button id="back" type="button" hidden>Back to Menu</button>
 <div id="eyes" hidden>Eyes</div>
 <div id="gaze" hidden></div>
 <p id="banner">Pick who is playing.</p>
+<p id="hint" hidden>Watch the glowing pads, then tap or look at them in the same order.</p>
 <div id="dots" hidden></div>
 <section id="screen-menu">
   <div id="menu-card"></div>
   <div id="menu-copy">
     <h1>Follow the Lights</h1>
-    <p>Watch the lights, then look at them in the same order.</p>
-    <p>Ages 2 and up</p>
+    <p>Watch the lights. Then look or tap the same pads in that order.</p>
+    <p>A slip just shows the lights again. Pick a scene. Ages 2 and up.</p>
   </div>
   <button id="tiny" type="button" aria-pressed="true"><b>One Light</b><small>Ages 2 to 3. Two big pads.</small></button>
   <button id="little" type="button" aria-pressed="false"><b>Light Show</b><small>Ages 4 to 5. Three pads.</small></button>
   <button id="shop" type="button" aria-pressed="false"><b>Light Chain</b><small>Ages 6 to 8. Four pads.</small></button>
   <button id="rush" type="button" aria-pressed="false"><b>Long Chain</b><small>Ages 9 and up. Four pads, longer chains.</small></button>
   <button id="lets-go" type="button">Let's go</button>
+  <button id="meadow" type="button" aria-pressed="true">Meadow</button>
+  <button id="night" type="button" aria-pressed="false">Night</button>
+  <button id="ocean" type="button" aria-pressed="false">Ocean</button>
+  <button id="candy" type="button" aria-pressed="false">Candy</button>
 </section>
 <div id="play" hidden></div>
 <section id="screen-rest" hidden>
@@ -163,12 +201,51 @@
   const GAZE_FRESH_MS = 500;
   const LEAVE_MS = 280;
   const BAND_IDS = ["tiny", "little", "shop", "rush"];
+  const SCENE_IDS = ["meadow", "night", "ocean", "candy"];
   const PADS = [
     { id: "sun", shape: "circle", color: "#E69F00", tone: 262, label: "Sun" },
     { id: "sea", shape: "square", color: "#56B4E9", tone: 330, label: "Sea" },
     { id: "leaf", shape: "triangle", color: "#009E73", tone: 392, label: "Leaf" },
     { id: "flower", shape: "star", color: "#CC79A7", tone: 523, label: "Flower" }
   ];
+  const SCENES = {
+    meadow: {
+      sky: ["#8ec8f0", "#d8f0b0"], hill: "#5aa24a", hill2: "#3d7a38", ground: "#7cbc4a",
+      pads: [
+        { color: "#F0B429", glow: "#ffe08a", label: "Sun" },
+        { color: "#3aa0d8", glow: "#9ad8f4", label: "Pond" },
+        { color: "#2f9a62", glow: "#8ee0b0", label: "Leaf" },
+        { color: "#d46aa8", glow: "#f4b4d4", label: "Flower" }
+      ]
+    },
+    night: {
+      sky: ["#0d1b3a", "#243868"], hill: "#1a2748", hill2: "#121c36", ground: "#1c2a4a",
+      pads: [
+        { color: "#f2e6a8", glow: "#fff6c8", label: "Moon" },
+        { color: "#7aa2ff", glow: "#c4d6ff", label: "Star" },
+        { color: "#c084fc", glow: "#e4c4ff", label: "Comet" },
+        { color: "#fb7185", glow: "#fecdd3", label: "Planet" }
+      ]
+    },
+    ocean: {
+      sky: ["#4aa3d8", "#b8e4f4"], hill: "#2a7aaa", hill2: "#1d5e88", ground: "#1f6f9a",
+      pads: [
+        { color: "#f4c56a", glow: "#ffe2a8", label: "Shell" },
+        { color: "#38bdf8", glow: "#bae6fd", label: "Wave" },
+        { color: "#34d399", glow: "#a7f3d0", label: "Fish" },
+        { color: "#f9a8d4", glow: "#fce7f3", label: "Pearl" }
+      ]
+    },
+    candy: {
+      sky: ["#f9a8d4", "#fde68a"], hill: "#f472b6", hill2: "#db2777", ground: "#fb7185",
+      pads: [
+        { color: "#fb7185", glow: "#fecdd3", label: "Lolly" },
+        { color: "#60a5fa", glow: "#bfdbfe", label: "Drop" },
+        { color: "#a78bfa", glow: "#ddd6fe", label: "Swirl" },
+        { color: "#fbbf24", glow: "#fde68a", label: "Heart" }
+      ]
+    }
+  };
   const BANDS = {
     tiny: { pads: 2, start: 1, longest: 3, on: 900, gap: 450 },
     little: { pads: 3, start: 2, longest: 5, on: 800, gap: 400 },
@@ -203,10 +280,18 @@
   const soundOn = document.getElementById("sound-on");
   const soundOff = document.getElementById("sound-off");
   const anotherBtn = document.getElementById("another");
+  const hintEl = document.getElementById("hint");
+  const stageEl = document.getElementById("stage");
+  const fxEl = document.getElementById("fx");
+  const stageCtx = stageEl.getContext("2d");
+  const fxCtx = fxEl.getContext("2d");
 
   let screen = "menu";
   let level = "tiny";
+  let scene = "meadow";
   let phase = "menu";
+  let sparkles = [];
+  let artTime = 0;
   let pattern = [];
   let matched = 0;
   let misses = 0;
@@ -264,6 +349,12 @@
     return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   }
   function knownBand(band) { return BAND_IDS.indexOf(band) >= 0; }
+  function knownScene(id) { return SCENE_IDS.indexOf(id) >= 0; }
+  function sceneSpec() { return SCENES[scene] || SCENES.meadow; }
+  function padSkin(i) {
+    const spec = sceneSpec();
+    return spec.pads[i] || spec.pads[0];
+  }
   function padById(id) {
     for (let i = 0; i < PADS.length; i++) if (PADS[i].id === id) return PADS[i];
     return null;
@@ -298,8 +389,15 @@
     if (screen === "menu") return "Pick who is playing.";
     if (screen === "rest") return "You followed every light.";
     if (phase === "again") return "Watch again.";
-    if (phase === "turn" || phase === "flash") return "Your turn.";
-    return "Watch.";
+    if (phase === "turn" || phase === "flash") return "Your turn: copy the order.";
+    return "Watch the lights.";
+  }
+  function hintText() {
+    if (screen === "menu") return "Watch the glowing pads, then tap or look at them in the same order.";
+    if (screen === "rest") return "Tap Another for a new chain, or Back to Menu to pick again.";
+    if (phase === "again") return "Watch the same lights again, then try the order once more.";
+    if (phase === "turn" || phase === "flash") return "Look or tap the pads in the order they lit.";
+    return "Watch each pad glow. Your turn comes next.";
   }
   function state() {
     const spec = BANDS[level];
@@ -312,7 +410,8 @@
       pattern: pattern.slice(),
       matched: matched,
       lit: lit,
-      pads: spec ? spec.pads : 0
+      pads: spec ? spec.pads : 0,
+      scene: scene
     };
   }
   function go(next) {
@@ -339,8 +438,14 @@
       const ms = beat.kind === "again" ? 300 : beat.ms;
       toneFor(beat.lit, ms);
     }
-    if (beat.chime === "happy") playChime([262, 330, 392, 523], 80);
-    if (beat.chime === "win") playChime([523, 659, 784, 1047], 80);
+    if (beat.chime === "happy") {
+      playChime([262, 330, 392, 523], 80);
+      burstSparkle();
+    }
+    if (beat.chime === "win") {
+      playChime([523, 659, 784, 1047], 80);
+      burstSparkle();
+    }
   }
   function enqueueShow() {
     const spec = BANDS[level];
@@ -438,8 +543,10 @@
     go("play");
   }
   function highlight(id) {
-    if (!knownBand(id) || screen !== "menu") return;
-    level = id;
+    if (screen !== "menu") return;
+    if (knownBand(id)) level = id;
+    else if (knownScene(id)) scene = id;
+    else return;
     render();
   }
   function pressPad(pid) {
@@ -500,14 +607,16 @@
   function menuLayout(w, h) {
     const btnH = 72;
     const gap = 8;
-    const titleH = 64;
+    const titleH = 72;
     const ids = ["tiny", "little", "shop", "rush", "lets-go"];
-    const columnH = titleH + gap + ids.length * btnH + (ids.length - 1) * gap;
+    const sceneRowH = btnH;
+    const columnH = titleH + gap + ids.length * btnH + (ids.length - 1) * gap + gap + sceneRowH;
     let top = 128;
     if (top + columnH > h - 8) top = 92;
-    if (top + columnH <= h - 8) {
-      const cardW = w < 480 ? w - 16 : Math.min(460, w - 24);
-      const cardX = Math.floor((w - cardW) / 2);
+    const cardW = w < 480 ? w - 16 : Math.min(460, w - 24);
+    const cardX = Math.floor((w - cardW) / 2);
+    const sceneW = Math.floor((cardW - gap * 3) / 4);
+    if (top + columnH <= h - 8 && sceneW >= 72) {
       const title = { x: cardX, y: top, w: cardW, h: titleH };
       const buttons = [];
       let y = top + titleH + gap;
@@ -515,12 +624,20 @@
         buttons.push({ id: ids[i], x: cardX, y: y, w: cardW, h: btnH });
         y += btnH + gap;
       }
-      const card = { x: cardX, y: top, w: cardW, h: y - gap - top };
+      for (let i = 0; i < SCENE_IDS.length; i++) {
+        buttons.push({
+          id: SCENE_IDS[i],
+          x: cardX + i * (sceneW + gap),
+          y: y,
+          w: sceneW,
+          h: btnH
+        });
+      }
+      y += btnH;
+      const card = { x: cardX, y: top, w: cardW, h: y - top };
       if (clearsEyes([card, title].concat(buttons), w)) return { title: title, buttons: buttons, card: card };
     }
     const gridTitle = 48;
-    const cardW = w < 480 ? w - 16 : Math.min(460, w - 24);
-    const cardX = Math.floor((w - cardW) / 2);
     top = 92;
     const colW = Math.floor((cardW - gap) / 2);
     if (colW < 72) return null;
@@ -540,7 +657,21 @@
     const letsY = top + gridTitle + gap + 2 * (btnH + gap);
     if (letsY + btnH > h - 8) return null;
     buttons.push({ id: "lets-go", x: cardX, y: letsY, w: cardW, h: btnH });
-    const card = { x: cardX, y: top, w: cardW, h: letsY + btnH - top };
+    let bottom = letsY + btnH;
+    const sceneY = letsY + btnH + gap;
+    if (sceneW >= 72 && sceneY + btnH <= h - 8) {
+      for (let i = 0; i < SCENE_IDS.length; i++) {
+        buttons.push({
+          id: SCENE_IDS[i],
+          x: cardX + i * (sceneW + gap),
+          y: sceneY,
+          w: sceneW,
+          h: btnH
+        });
+      }
+      bottom = sceneY + btnH;
+    }
+    const card = { x: cardX, y: top, w: cardW, h: bottom - top };
     if (!clearsEyes([card, title].concat(buttons), w)) return null;
     return { title: title, buttons: buttons, card: card };
   }
@@ -637,6 +768,19 @@
     }
     return { x: 16, y: 84, w: width, h: 36 };
   }
+  function hintBox(w, h) {
+    const ban = bannerBox(w, h);
+    if (screen === "play") {
+      const spec = BANDS[level];
+      const frame = spec ? padFrame(w, h, spec.pads) : null;
+      const padTop = frame ? frame.top : 128;
+      const y = ban.y + ban.h + 4;
+      const room = padTop - y - 4;
+      if (room >= 22) return { x: 16, y: y, w: Math.max(72, w - 32), h: Math.min(28, room) };
+      return { x: 16, y: y, w: Math.max(72, w - 32), h: 0 };
+    }
+    return { x: 16, y: ban.y + ban.h + 4, w: Math.max(72, w - 32), h: 28 };
+  }
   function dotsBox(w, h) {
     const spec = BANDS[level];
     const frame = spec ? padFrame(w, h, spec.pads) : null;
@@ -731,18 +875,209 @@
     svg.appendChild(node);
     return svg;
   }
+  function sizeCanvas(el, ctx) {
+    const dpr = Math.max(1, window.devicePixelRatio || 1);
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    if (el.width !== Math.floor(w * dpr) || el.height !== Math.floor(h * dpr)) {
+      el.width = Math.floor(w * dpr);
+      el.height = Math.floor(h * dpr);
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { w: w, h: h };
+  }
+  function drawHill(ctx, w, h, y, amp, color) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(0, h);
+    ctx.lineTo(0, y);
+    for (let x = 0; x <= w; x += 24) {
+      ctx.lineTo(x, y + Math.sin(x * 0.012 + artTime * 0.0004) * amp);
+    }
+    ctx.lineTo(w, h);
+    ctx.closePath();
+    ctx.fill();
+  }
+  function drawStage() {
+    const size = sizeCanvas(stageEl, stageCtx);
+    const w = size.w;
+    const h = size.h;
+    const spec = sceneSpec();
+    const g = stageCtx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, spec.sky[0]);
+    g.addColorStop(1, spec.sky[1]);
+    stageCtx.fillStyle = g;
+    stageCtx.fillRect(0, 0, w, h);
+    if (scene === "night") {
+      stageCtx.fillStyle = "#f8f1c8";
+      for (let i = 0; i < 28; i++) {
+        const sx = ((i * 97) % w) + Math.sin(artTime * 0.001 + i) * 2;
+        const sy = 18 + ((i * 53) % Math.floor(h * 0.45));
+        stageCtx.globalAlpha = 0.45 + 0.4 * Math.sin(artTime * 0.003 + i);
+        stageCtx.beginPath();
+        stageCtx.arc(sx, sy, 1.6 + (i % 3), 0, Math.PI * 2);
+        stageCtx.fill();
+      }
+      stageCtx.globalAlpha = 1;
+      stageCtx.fillStyle = "#f4e7b0";
+      stageCtx.beginPath();
+      stageCtx.arc(Math.min(w * 0.70, w - 8 - 72 - 8 - 72 - 48), 56, 28, 0, Math.PI * 2);
+      stageCtx.fill();
+    } else if (scene === "ocean") {
+      stageCtx.fillStyle = "rgba(255,255,255,0.35)";
+      for (let i = 0; i < 8; i++) {
+        const cx = ((i * 140 + artTime * 0.02) % (w + 80)) - 40;
+        stageCtx.beginPath();
+        stageCtx.ellipse(cx, 70 + (i % 3) * 18, 46, 16, 0, 0, Math.PI * 2);
+        stageCtx.fill();
+      }
+    } else if (scene === "candy") {
+      for (let i = 0; i < 10; i++) {
+        stageCtx.fillStyle = i % 2 ? "rgba(255,255,255,0.28)" : "rgba(255, 180, 210, 0.35)";
+        const cx = (i * 90 + Math.sin(artTime * 0.001 + i) * 12) % w;
+        stageCtx.beginPath();
+        stageCtx.arc(cx, 60 + (i % 4) * 22, 16 + (i % 3) * 6, 0, Math.PI * 2);
+        stageCtx.fill();
+      }
+    } else {
+      stageCtx.fillStyle = "#ffe08a";
+      stageCtx.beginPath();
+      stageCtx.arc(Math.min(w * 0.70, w - 8 - 72 - 8 - 72 - 52), 52, 30, 0, Math.PI * 2);
+      stageCtx.fill();
+      stageCtx.fillStyle = "rgba(255,255,255,0.55)";
+      stageCtx.beginPath();
+      stageCtx.ellipse(w * 0.22, 64, 50, 18, 0, 0, Math.PI * 2);
+      stageCtx.ellipse(w * 0.28, 58, 28, 14, 0, 0, Math.PI * 2);
+      stageCtx.fill();
+    }
+    drawHill(stageCtx, w, h, h * 0.62, 10, spec.hill2);
+    drawHill(stageCtx, w, h, h * 0.72, 8, spec.hill);
+    stageCtx.fillStyle = spec.ground;
+    stageCtx.fillRect(0, h * 0.84, w, h * 0.16);
+  }
+  function burstSparkle() {
+    if (reducedMotion()) return;
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    for (let i = 0; i < 18; i++) {
+      sparkles.push({
+        x: w * 0.5 + (Math.random() - 0.5) * 180,
+        y: h * 0.42 + (Math.random() - 0.5) * 80,
+        vx: (Math.random() - 0.5) * 2.4,
+        vy: -1.2 - Math.random() * 2,
+        life: 1,
+        hue: 40 + Math.random() * 40
+      });
+    }
+  }
+  function drawFx() {
+    const size = sizeCanvas(fxEl, fxCtx);
+    fxCtx.clearRect(0, 0, size.w, size.h);
+    for (let i = sparkles.length - 1; i >= 0; i--) {
+      const p = sparkles[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      p.life -= 0.03;
+      if (p.life <= 0) {
+        sparkles.splice(i, 1);
+        continue;
+      }
+      fxCtx.globalAlpha = p.life;
+      fxCtx.fillStyle = "hsl(" + p.hue + ", 90%, 62%)";
+      fxCtx.beginPath();
+      fxCtx.arc(p.x, p.y, 3.2, 0, Math.PI * 2);
+      fxCtx.fill();
+    }
+    fxCtx.globalAlpha = 1;
+  }
+  function drawPadArt(canvas, index, on) {
+    const ctx = canvas.getContext("2d");
+    const dpr = Math.max(1, window.devicePixelRatio || 1);
+    const css = Math.max(48, Math.floor(canvas.clientWidth || 80));
+    if (canvas.width !== Math.floor(css * dpr)) {
+      canvas.width = Math.floor(css * dpr);
+      canvas.height = Math.floor(css * dpr);
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const s = css;
+    ctx.clearRect(0, 0, s, s);
+    const skin = padSkin(index);
+    const pulse = reducedMotion() ? 0 : Math.sin(artTime * 0.006 + index) * (on ? 0.08 : 0.03);
+    const r = s * (0.34 + pulse);
+    const cx = s / 2;
+    const cy = s / 2;
+    const glow = ctx.createRadialGradient(cx, cy, r * 0.2, cx, cy, r * 1.35);
+    glow.addColorStop(0, on ? skin.glow : "rgba(255,255,255,0.7)");
+    glow.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r * 1.35, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = on ? skin.glow : skin.color;
+    ctx.strokeStyle = "#2c2416";
+    ctx.lineWidth = Math.max(3, s * 0.04);
+    ctx.beginPath();
+    if (scene === "night" && index === 1) {
+      for (let i = 0; i < 10; i++) {
+        const rad = i % 2 === 0 ? r : r * 0.42;
+        const a = -Math.PI / 2 + i * Math.PI / 5;
+        const x = cx + rad * Math.cos(a);
+        const y = cy + rad * Math.sin(a);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+    } else if (scene === "ocean" && index === 0) {
+      ctx.ellipse(cx, cy + r * 0.1, r * 0.9, r * 0.7, 0, 0, Math.PI * 2);
+    } else if (scene === "candy" && index === 3) {
+      ctx.moveTo(cx, cy + r * 0.7);
+      ctx.bezierCurveTo(cx - r * 1.1, cy + r * 0.1, cx - r * 0.7, cy - r * 0.8, cx, cy - r * 0.2);
+      ctx.bezierCurveTo(cx + r * 0.7, cy - r * 0.8, cx + r * 1.1, cy + r * 0.1, cx, cy + r * 0.7);
+    } else if (index === 0) {
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    } else if (index === 1) {
+      ctx.rect(cx - r * 0.85, cy - r * 0.85, r * 1.7, r * 1.7);
+    } else if (index === 2) {
+      ctx.moveTo(cx, cy - r);
+      ctx.lineTo(cx + r, cy + r * 0.8);
+      ctx.lineTo(cx - r, cy + r * 0.8);
+      ctx.closePath();
+    } else {
+      for (let i = 0; i < 10; i++) {
+        const rad = i % 2 === 0 ? r : r * 0.42;
+        const a = -Math.PI / 2 + i * Math.PI / 5;
+        const x = cx + rad * Math.cos(a);
+        const y = cy + rad * Math.sin(a);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+    }
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = on ? "#2c2416" : "#fffdf6";
+    ctx.beginPath();
+    ctx.arc(cx - r * 0.22, cy - r * 0.18, r * 0.1, 0, Math.PI * 2);
+    ctx.arc(cx + r * 0.22, cy - r * 0.18, r * 0.1, 0, Math.PI * 2);
+    ctx.fill();
+  }
   function syncPads(boxes) {
     const list = boxes || [];
-    const key = list.map(function (b) { return b.id; }).join("|");
+    const key = list.map(function (b) { return b.id; }).join("|") + "|" + scene;
     if (key !== padKey) {
       while (playEl.firstChild) playEl.removeChild(playEl.firstChild);
       for (let i = 0; i < list.length; i++) {
         const pad = PADS[i];
+        const skin = padSkin(i);
         const btn = document.createElement("button");
         btn.type = "button";
         btn.id = "pad-" + pad.id;
-        btn.setAttribute("aria-label", pad.label);
-        btn.style.setProperty("--pad", pad.color);
+        btn.setAttribute("aria-label", skin.label);
+        btn.style.setProperty("--pad", skin.color);
+        const art = document.createElement("canvas");
+        art.className = "pad-art";
+        art.setAttribute("aria-hidden", "true");
+        btn.appendChild(art);
         btn.appendChild(shapeNode(pad, false));
         playEl.appendChild(btn);
       }
@@ -750,18 +1085,22 @@
     }
     for (let i = 0; i < list.length; i++) {
       const pad = PADS[i];
+      const skin = padSkin(i);
       const btn = document.getElementById("pad-" + pad.id);
       if (!btn) continue;
       const on = !!(lit && lit === pad.id && screen === "play");
-      btn.setAttribute("aria-label", pad.label);
+      btn.setAttribute("aria-label", skin.label);
+      btn.style.setProperty("--pad", skin.color);
       if (screen === "play" && phase === "turn") btn.setAttribute("data-play", "true");
       else btn.removeAttribute("data-play");
       btn.className = on ? "lit" : "";
       btn.style.transform = "none";
       const shape = btn.querySelector("svg");
       const mark = shape && shape.firstChild;
-      if (mark) mark.setAttribute("fill", on ? "#fffdf6" : pad.color);
+      if (mark) mark.setAttribute("fill", on ? "#fffdf6" : skin.color);
       place(btn, list[i]);
+      const art = btn.querySelector("canvas.pad-art");
+      if (art) drawPadArt(art, i, on);
     }
   }
   function syncDots() {
@@ -790,10 +1129,27 @@
     playEl.hidden = screen !== "play";
     bannerEl.textContent = bannerText();
     place(bannerEl, bannerBox(w, h));
+    const hint = hintBox(w, h);
+    hintEl.textContent = hintText();
+    hintEl.hidden = screen !== "play" || !(hint && hint.h >= 20);
+    if (!hintEl.hidden) place(hintEl, hint);
     for (let i = 0; i < BAND_IDS.length; i++) {
       const btn = document.getElementById(BAND_IDS[i]);
       if (btn) btn.setAttribute("aria-pressed", BAND_IDS[i] === level ? "true" : "false");
     }
+    const menuNow = menuLayout(w, h);
+    const shownScenes = {};
+    if (menuNow) {
+      for (let i = 0; i < menuNow.buttons.length; i++) shownScenes[menuNow.buttons[i].id] = true;
+    }
+    for (let i = 0; i < SCENE_IDS.length; i++) {
+      const btn = document.getElementById(SCENE_IDS[i]);
+      if (!btn) continue;
+      btn.hidden = screen !== "menu" || !shownScenes[SCENE_IDS[i]];
+      btn.setAttribute("aria-pressed", SCENE_IDS[i] === scene ? "true" : "false");
+    }
+    drawStage();
+    drawFx();
     muteBtn.setAttribute("aria-label", muted ? "Turn sound on" : "Mute sound");
     soundOn.hidden = muted;
     soundOff.hidden = !muted;
@@ -936,10 +1292,14 @@
     }
     if (id === "lets-go") start(level);
     else if (id === "back") go("menu");
-    else if (id === "another") start(level);
+    else if (id === "another") {
+      const at = SCENE_IDS.indexOf(scene);
+      scene = SCENE_IDS[(at + 1) % SCENE_IDS.length];
+      start(level);
+    }
     else if (id === "mute") toggleMute();
     else if (id === "full") toggleFull();
-    else if (knownBand(id)) highlight(id);
+    else if (knownBand(id) || knownScene(id)) highlight(id);
     else render();
   }
   function clearDwell() {
@@ -1051,6 +1411,8 @@
     }
     const gap = prev ? now - prev : 0;
     if (gap > 0 && gap < 120000) advance(gap);
+    if (!checking) artTime = now;
+    else artTime = now;
     stepGaze(now);
     render();
   }
@@ -1790,6 +2152,7 @@
         if (state().screen !== "play" || state().level !== "tiny" || state().pattern.length !== spec.start) {
           fail("longest-rest", "Another did not start the same band.");
         }
+        if (!knownScene(state().scene)) fail("longest-rest", "Another left the scene unset.");
       }
     });
     run("pad-count", function () {
@@ -1903,6 +2266,37 @@
         if (plain[2].phase !== "turn" || reduced[2].phase !== "turn") fail("reduced-motion", "The gap timing did not reach Your turn.");
         const litBg = reduced[0].bg.replace(/\s/g, "");
         if (litBg === "rgb(255,253,246)" || litBg === "rgba(255,253,246,1)") fail("reduced-motion", "The lit pad stayed cream.");
+      }
+    });
+    run("scene-variety", function () {
+      resetInput();
+      go("menu");
+      if (SCENE_IDS.length < 4) fail("scene-variety", "Fewer than four scenes were listed.");
+      for (let i = 0; i < SCENE_IDS.length; i++) {
+        const id = SCENE_IDS[i];
+        const btn = document.getElementById(id);
+        if (!btn) fail("scene-variety", "The " + id + " scene button was missing.");
+        highlight(id);
+        if (state().scene !== id) fail("scene-variety", "Picking " + id + " did not set the scene.");
+        seed(1);
+        start("tiny");
+        if (state().scene !== id || state().screen !== "play") fail("scene-variety", "Start dropped the " + id + " scene.");
+        const pad = document.getElementById("pad-sun");
+        if (!pad || !pad.querySelector("canvas.pad-art") || !pad.querySelector("polygon, circle, rect")) {
+          fail("scene-variety", "The " + id + " pad missed canvas art or a shape.");
+        }
+        go("menu");
+      }
+      const meadow = document.getElementById("meadow");
+      if (meadow) {
+        const box = targetById(centers().targets, "night");
+        if (box) {
+          tap(box.nx, box.ny);
+          if (state().scene !== "night" || state().screen !== "menu") fail("scene-variety", "A tap did not pick Night.");
+        } else {
+          highlight("night");
+          if (state().scene !== "night") fail("scene-variety", "Night could not be chosen.");
+        }
       }
     });
     run("family-plain-state", function () {

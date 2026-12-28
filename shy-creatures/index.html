@@ -64,7 +64,7 @@
     position: fixed; z-index: 24; margin: 0; text-align: center; overflow: hidden;
   }
   #menu-copy h1 { margin: 0; font-size: 26px; line-height: 28px; }
-  #menu-copy p { margin: 0; font-size: 14px; line-height: 16px; }
+  #menu-copy p { margin: 0; font-size: 13px; line-height: 15px; }
   #rest-line { font-size: 22px; font-weight: 800; line-height: 28px; }
   #mute, #full, #back, #lets-go, #tiny, #little, #shop, #rush, #another, #play button {
     position: fixed; z-index: 30; pointer-events: auto;
@@ -98,7 +98,7 @@
   #creature {
     border: 3px solid var(--ink); border-radius: 28px; padding: 0;
     background: transparent;
-    box-shadow: 0 4px 0 #d5c4a1;
+    box-shadow: 0 0 22px 8px rgba(255, 214, 90, 0.55), 0 4px 0 #d5c4a1;
   }
 </style>
 </head>
@@ -123,7 +123,8 @@
   <div id="menu-card"></div>
   <div id="menu-copy">
     <h1>Shy Creatures</h1>
-    <p>Look away and wait. A friend will peek, then step out.</p>
+    <p>Look away from the hiding place and wait.</p>
+    <p>When a friend steps out, look gently. Tap, touch, or eyes.</p>
     <p>Ages 2 and up</p>
   </div>
   <button id="tiny" type="button" aria-pressed="true"><b>Peekaboo</b><small>Ages 2 to 3. Two friends. Quick to come out.</small></button>
@@ -152,12 +153,22 @@
   const REST_WAIT_MS = 1500;
   const BAND_IDS = ["tiny", "little", "shop", "rush"];
   const SPOTS = {
-    burrow: { center: [0.2, 0.75], shapes: [{ e: [0.5, 0.7, 0.45, 0.2], f: "#6b4a2b" }, { e: [0.5, 0.72, 0.3, 0.12], f: "#2c2416" }] },
-    log: { center: [0.8, 0.75], shapes: [{ r: [0.05, 0.5, 0.9, 0.35, 0.15], f: "#8C5A2B" }, { e: [0.9, 0.675, 0.08, 0.17], f: "#C89B5B" }] },
-    flowers: { center: [0.2, 0.35], shapes: [{ c: [0.3, 0.6, 0.12], f: "#CC79A7" }, { c: [0.55, 0.5, 0.12], f: "#F0E442" }, { c: [0.75, 0.65, 0.12], f: "#56B4E9" }, { r: [0.1, 0.7, 0.8, 0.25, 0.1], f: "#009E73" }] },
-    bush: { center: [0.8, 0.35], shapes: [{ c: [0.3, 0.6, 0.28], f: "#2f7d4a" }, { c: [0.6, 0.5, 0.32], f: "#2f7d4a" }, { c: [0.75, 0.7, 0.22], f: "#2f7d4a" }] },
-    grass: { center: [0.5, 0.55], shapes: [{ p: [[0.1, 0.95], [0.2, 0.3], [0.3, 0.95], [0.4, 0.2], [0.5, 0.95], [0.6, 0.25], [0.7, 0.95], [0.8, 0.35], [0.9, 0.95]], f: "#5a9a3a" }] }
+    burrow: { center: [0.2, 0.75] },
+    log: { center: [0.8, 0.75] },
+    flowers: { center: [0.2, 0.35] },
+    bush: { center: [0.8, 0.35] },
+    grass: { center: [0.5, 0.55] },
+    hollow: { center: [0.5, 0.28] },
+    pond: { center: [0.5, 0.78] },
+    stump: { center: [0.35, 0.48] },
+    reeds: { center: [0.65, 0.48] }
   };
+  const MEADOWS = [
+    { id: "sunny", sky0: "#7ec8ea", sky1: "#c8ebf6", grass0: "#6eae52", grass1: "#8dcc6a", hill: "#5d9a48", sun: true },
+    { id: "golden", sky0: "#f0b46a", sky1: "#f6d7a0", grass0: "#8aaa48", grass1: "#b8c45a", hill: "#7a9a3e", sun: true },
+    { id: "cloudy", sky0: "#9bb8c8", sky1: "#d5e4ea", grass0: "#5f9a4e", grass1: "#7cb86a", hill: "#4e8a42", sun: false },
+    { id: "mist", sky0: "#b7c9c4", sky1: "#e4eee8", grass0: "#6a9a62", grass1: "#8fb888", hill: "#5a8a58", sun: false }
+  ];
   const CREATURES = [
     { id: "rabbit", name: "rabbit", spot: "burrow",
       peek: [{ e: [0.38, 0.4, 0.08, 0.3], f: "#BBBBBB" }, { e: [0.62, 0.4, 0.08, 0.3], f: "#BBBBBB" }, { c: [0.5, 0.8, 0.2], f: "#BBBBBB" }, { c: [0.43, 0.78, 0.03], f: "#2c2416" }, { c: [0.57, 0.78, 0.03], f: "#2c2416" }],
@@ -173,7 +184,11 @@
       out: [{ e: [0.5, 0.65, 0.3, 0.2], f: "#D55E00" }, { c: [0.25, 0.45, 0.16], f: "#D55E00" }, { p: [[0.12, 0.35], [0.16, 0.15], [0.24, 0.32]], f: "#D55E00" }, { p: [[0.26, 0.3], [0.34, 0.13], [0.38, 0.33]], f: "#D55E00" }, { e: [0.88, 0.55, 0.12, 0.2], f: "#D55E00" }, { e: [0.92, 0.42, 0.06, 0.08], f: "#fffdf6" }, { c: [0.22, 0.43, 0.025], f: "#2c2416" }] },
     { id: "fawn", name: "fawn", spot: "grass",
       peek: [{ e: [0.38, 0.45, 0.06, 0.12], f: "#C89B5B" }, { e: [0.62, 0.45, 0.06, 0.12], f: "#C89B5B" }, { c: [0.5, 0.7, 0.18], f: "#C89B5B" }, { c: [0.44, 0.68, 0.03], f: "#2c2416" }, { c: [0.56, 0.68, 0.03], f: "#2c2416" }],
-      out: [{ e: [0.5, 0.55, 0.3, 0.16], f: "#C89B5B" }, { r: [0.28, 0.62, 0.05, 0.3, 0.02], f: "#C89B5B" }, { r: [0.67, 0.62, 0.05, 0.3, 0.02], f: "#C89B5B" }, { c: [0.2, 0.35, 0.12], f: "#C89B5B" }, { c: [0.45, 0.5, 0.03], f: "#fffdf6" }, { c: [0.6, 0.55, 0.03], f: "#fffdf6" }, { c: [0.17, 0.33, 0.02], f: "#2c2416" }] }
+      out: [{ e: [0.5, 0.55, 0.3, 0.16], f: "#C89B5B" }, { r: [0.28, 0.62, 0.05, 0.3, 0.02], f: "#C89B5B" }, { r: [0.67, 0.62, 0.05, 0.3, 0.02], f: "#C89B5B" }, { c: [0.2, 0.35, 0.12], f: "#C89B5B" }, { c: [0.45, 0.5, 0.03], f: "#fffdf6" }, { c: [0.6, 0.55, 0.03], f: "#fffdf6" }, { c: [0.17, 0.33, 0.02], f: "#2c2416" }] },
+    { id: "owl", name: "owl", spot: "hollow", peek: [], out: [] },
+    { id: "frog", name: "frog", spot: "pond", peek: [], out: [] },
+    { id: "squirrel", name: "squirrel", spot: "stump", peek: [], out: [] },
+    { id: "turtle", name: "turtle", spot: "reeds", peek: [], out: [] }
   ];
   const BANDS = {
     tiny: { count: 2, peekMs: 1500, outMs: 1000, duck: false },
@@ -182,7 +197,7 @@
     rush: { count: 5, peekMs: 4000, outMs: 2500, duck: true }
   };
   const SHY_RADIUS = { fraction: 0.3, minPx: 150 };
-  const SPOT_LABEL = { burrow: "burrow", log: "log", flowers: "flowers", bush: "bush", grass: "tall grass" };
+  const SPOT_LABEL = { burrow: "burrow", log: "log", flowers: "flowers", bush: "bush", grass: "tall grass", hollow: "tree hollow", pond: "pond", stump: "stump", reeds: "reeds" };
 
   const canvas = document.getElementById("view");
   const ctx = canvas.getContext("2d");
@@ -244,9 +259,309 @@
   let mouseAt = 0;
   let touchDown = false;
   let touchPoint = null;
+  let roster = null;
+  let meadowLook = null;
+  let counter = 1;
+  let peekAt = 0;
+  let outAt = 0;
 
   function reducedMotion() {
     return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }
+  function pal() {
+    return roster && roster.length ? roster : CREATURES.slice(0, 5);
+  }
+  function makeRng(seed) {
+    let state = seed >>> 0;
+    return {
+      uint() {
+        state = (state + 0x6D2B79F5) >>> 0;
+        let t = Math.imul(state ^ (state >>> 15), state | 1);
+        t = t ^ (t + Math.imul(t ^ (t >>> 7), t | 61));
+        return (t ^ (t >>> 14)) >>> 0;
+      }
+    };
+  }
+  function rngInt(rng, lo, hi) {
+    return lo + (rng.uint() % (hi - lo + 1));
+  }
+  function rngShuffle(rng, items) {
+    const a = items.slice();
+    for (let i = a.length - 1; i >= 1; i--) {
+      const j = rngInt(rng, 0, i);
+      const tmp = a[i];
+      a[i] = a[j];
+      a[j] = tmp;
+    }
+    return a;
+  }
+  function dealMeadow() {
+    const keep = checking || pin === 1;
+    const seed = pin !== null ? (pin >>> 0) : ((Date.now() >>> 0) ^ ((counter += 1) * 2654435761)) >>> 0;
+    pin = null;
+    if (keep) {
+      roster = CREATURES.slice(0, 5);
+      meadowLook = MEADOWS[0];
+      return;
+    }
+    const rng = makeRng(seed);
+    roster = rngShuffle(rng, CREATURES).slice(0, 5);
+    meadowLook = MEADOWS[rngInt(rng, 0, MEADOWS.length - 1)];
+  }
+  function easeOut(t) {
+    if (t <= 0) return 0;
+    if (t >= 1) return 1;
+    return 1 - Math.pow(1 - t, 3);
+  }
+  function easeIn(t) {
+    if (t <= 0) return 0;
+    if (t >= 1) return 1;
+    return t * t * t;
+  }
+  function oval(x, y, rx, ry, fill) {
+    ctx.fillStyle = fill;
+    ctx.beginPath();
+    ctx.ellipse(x, y, Math.max(0.4, rx), Math.max(0.4, ry), 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  function circ(x, y, r, fill) { oval(x, y, r, r, fill); }
+  function paintSpot(scene, spotId, spin) {
+    const g = spotGraphic(scene, spotId);
+    ctx.save();
+    ctx.translate(g.cx, g.cy);
+    if (spin) ctx.rotate(spin);
+    const s = g.w;
+    if (spotId === "burrow") {
+      oval(0, s * 0.18, s * 0.42, s * 0.16, "#6b4a2b");
+      oval(0, s * 0.2, s * 0.28, s * 0.1, "#2a1a10");
+      oval(-s * 0.08, s * 0.16, s * 0.08, s * 0.04, "rgba(255,220,160,0.18)");
+    } else if (spotId === "log") {
+      ctx.fillStyle = "#8C5A2B";
+      roundFill(-s * 0.46, -s * 0.08, s * 0.92, s * 0.32, s * 0.14);
+      oval(s * 0.4, s * 0.08, s * 0.08, s * 0.14, "#C89B5B");
+      ctx.strokeStyle = "rgba(60,30,10,0.35)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-s * 0.3, s * 0.02);
+      ctx.lineTo(s * 0.28, s * 0.02);
+      ctx.stroke();
+    } else if (spotId === "flowers") {
+      circ(-s * 0.18, s * 0.02, s * 0.1, "#d46aaa");
+      circ(s * 0.02, -s * 0.06, s * 0.1, "#f0d84a");
+      circ(s * 0.2, s * 0.04, s * 0.1, "#56B4E9");
+      ctx.fillStyle = "#2f8a45";
+      roundFill(-s * 0.38, s * 0.12, s * 0.76, s * 0.22, s * 0.08);
+    } else if (spotId === "bush") {
+      circ(-s * 0.16, s * 0.04, s * 0.22, "#2f7d4a");
+      circ(s * 0.1, -s * 0.06, s * 0.26, "#3d9a52");
+      circ(s * 0.22, s * 0.1, s * 0.18, "#267a3c");
+      circ(-s * 0.04, -s * 0.12, s * 0.08, "#4aaa5c");
+    } else if (spotId === "grass") {
+      ctx.fillStyle = "#5a9a3a";
+      ctx.beginPath();
+      ctx.moveTo(-s * 0.4, s * 0.4);
+      ctx.lineTo(-s * 0.28, -s * 0.2);
+      ctx.lineTo(-s * 0.16, s * 0.4);
+      ctx.lineTo(-s * 0.04, -s * 0.28);
+      ctx.lineTo(s * 0.08, s * 0.4);
+      ctx.lineTo(s * 0.2, -s * 0.22);
+      ctx.lineTo(s * 0.32, s * 0.4);
+      ctx.lineTo(s * 0.42, -s * 0.12);
+      ctx.lineTo(s * 0.46, s * 0.4);
+      ctx.closePath();
+      ctx.fill();
+    } else if (spotId === "hollow") {
+      ctx.fillStyle = "#6b4a2b";
+      ctx.fillRect(-s * 0.08, -s * 0.1, s * 0.16, s * 0.5);
+      circ(0, -s * 0.18, s * 0.28, "#2f7d4a");
+      oval(0, s * 0.02, s * 0.12, s * 0.1, "#1a120c");
+    } else if (spotId === "pond") {
+      oval(0, s * 0.1, s * 0.4, s * 0.18, "#3aa0c8");
+      oval(-s * 0.08, s * 0.06, s * 0.16, s * 0.06, "rgba(255,255,255,0.35)");
+      oval(s * 0.22, s * 0.16, s * 0.1, s * 0.05, "#2f8a45");
+    } else if (spotId === "stump") {
+      ctx.fillStyle = "#8C5A2B";
+      roundFill(-s * 0.22, -s * 0.05, s * 0.44, s * 0.38, 8);
+      oval(0, -s * 0.06, s * 0.22, s * 0.1, "#C89B5B");
+      oval(0, -s * 0.06, s * 0.1, s * 0.04, "#8C5A2B");
+    } else if (spotId === "reeds") {
+      ctx.strokeStyle = "#3d7a3a";
+      ctx.lineWidth = 3;
+      for (let i = -2; i <= 2; i++) {
+        ctx.beginPath();
+        ctx.moveTo(i * s * 0.1, s * 0.38);
+        ctx.quadraticCurveTo(i * s * 0.1 + 6, 0, i * s * 0.08, -s * 0.32);
+        ctx.stroke();
+        oval(i * s * 0.08, -s * 0.34, s * 0.04, s * 0.08, "#c4a05a");
+      }
+    }
+    ctx.restore();
+  }
+  function paintFriend(kind, box, pose, t) {
+    const x = box.x;
+    const y = box.y;
+    const w = box.w;
+    const h = box.h;
+    const blink = !reducedMotion() && ((t / 1700) % 1) > 0.92;
+    ctx.save();
+    ctx.translate(x, y);
+    if (kind === "rabbit") {
+      oval(w * 0.5, h * 0.72, w * 0.26, h * 0.18, "#d8d4cc");
+      circ(w * 0.5, h * 0.46, w * 0.16, "#e6e2da");
+      oval(w * 0.42, h * 0.2, w * 0.05, h * 0.18, "#e6e2da");
+      oval(w * 0.58, h * 0.2, w * 0.05, h * 0.18, "#e6e2da");
+      oval(w * 0.42, h * 0.22, w * 0.025, h * 0.12, "#f0b8c4");
+      oval(w * 0.58, h * 0.22, w * 0.025, h * 0.12, "#f0b8c4");
+      if (blink) {
+        ctx.strokeStyle = "#2c2416"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(w * 0.42, h * 0.44); ctx.lineTo(w * 0.48, h * 0.44); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(w * 0.52, h * 0.44); ctx.lineTo(w * 0.58, h * 0.44); ctx.stroke();
+      } else {
+        circ(w * 0.44, h * 0.44, w * 0.025, "#2c2416");
+        circ(w * 0.56, h * 0.44, w * 0.025, "#2c2416");
+      }
+      circ(w * 0.74, h * 0.74, w * 0.06, "#fffdf6");
+    } else if (kind === "hedgehog") {
+      oval(w * 0.5, h * 0.64, w * 0.34, h * 0.22, "#6b4a2b");
+      ctx.fillStyle = "#4a3220";
+      ctx.beginPath();
+      ctx.moveTo(w * 0.18, h * 0.6);
+      ctx.lineTo(w * 0.28, h * 0.32);
+      ctx.lineTo(w * 0.38, h * 0.5);
+      ctx.lineTo(w * 0.48, h * 0.26);
+      ctx.lineTo(w * 0.58, h * 0.48);
+      ctx.lineTo(w * 0.68, h * 0.28);
+      ctx.lineTo(w * 0.8, h * 0.52);
+      ctx.lineTo(w * 0.84, h * 0.64);
+      ctx.closePath();
+      ctx.fill();
+      oval(w * 0.82, h * 0.68, w * 0.1, h * 0.07, "#C89B5B");
+      circ(w * 0.8, h * 0.64, w * 0.025, "#2c2416");
+    } else if (kind === "mouse") {
+      oval(w * 0.52, h * 0.68, w * 0.24, h * 0.14, "#9a9a9a");
+      circ(w * 0.32, h * 0.58, w * 0.12, "#9a9a9a");
+      circ(w * 0.26, h * 0.46, w * 0.07, "#d46aaa");
+      circ(w * 0.28, h * 0.56, w * 0.02, "#2c2416");
+      ctx.strokeStyle = "#9a9a9a";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(w * 0.74, h * 0.7);
+      ctx.quadraticCurveTo(w * 0.9, h * 0.62, w * 0.94, h * 0.52);
+      ctx.stroke();
+    } else if (kind === "fox") {
+      oval(w * 0.52, h * 0.64, w * 0.28, h * 0.18, "#d4542a");
+      circ(w * 0.28, h * 0.46, w * 0.15, "#d4542a");
+      ctx.fillStyle = "#d4542a";
+      ctx.beginPath(); ctx.moveTo(w * 0.14, h * 0.36); ctx.lineTo(w * 0.18, h * 0.16); ctx.lineTo(w * 0.26, h * 0.34); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(w * 0.28, h * 0.32); ctx.lineTo(w * 0.36, h * 0.14); ctx.lineTo(w * 0.4, h * 0.34); ctx.fill();
+      oval(w * 0.86, h * 0.54, w * 0.12, h * 0.18, "#d4542a");
+      oval(w * 0.9, h * 0.42, w * 0.06, h * 0.08, "#fffdf6");
+      circ(w * 0.24, h * 0.44, w * 0.025, "#2c2416");
+      oval(w * 0.22, h * 0.52, w * 0.08, h * 0.05, "#fff6e8");
+    } else if (kind === "fawn") {
+      oval(w * 0.52, h * 0.56, w * 0.28, h * 0.14, "#C89B5B");
+      ctx.fillStyle = "#C89B5B";
+      ctx.fillRect(w * 0.3, h * 0.62, w * 0.05, h * 0.28);
+      ctx.fillRect(w * 0.66, h * 0.62, w * 0.05, h * 0.28);
+      circ(w * 0.22, h * 0.36, w * 0.12, "#C89B5B");
+      oval(w * 0.16, h * 0.26, w * 0.04, h * 0.08, "#C89B5B");
+      oval(w * 0.28, h * 0.26, w * 0.04, h * 0.08, "#C89B5B");
+      circ(w * 0.46, h * 0.52, w * 0.03, "#fffdf6");
+      circ(w * 0.6, h * 0.56, w * 0.03, "#fffdf6");
+      circ(w * 0.18, h * 0.34, w * 0.02, "#2c2416");
+    } else if (kind === "owl") {
+      oval(w * 0.5, h * 0.58, w * 0.26, h * 0.28, "#8a6a3a");
+      circ(w * 0.5, h * 0.36, w * 0.2, "#a07a42");
+      circ(w * 0.4, h * 0.36, w * 0.08, "#fffdf6");
+      circ(w * 0.6, h * 0.36, w * 0.08, "#fffdf6");
+      circ(w * 0.4, h * 0.36, w * 0.035, "#2c2416");
+      circ(w * 0.6, h * 0.36, w * 0.035, "#2c2416");
+      ctx.fillStyle = "#e09a2b";
+      ctx.beginPath(); ctx.moveTo(w * 0.5, h * 0.42); ctx.lineTo(w * 0.46, h * 0.5); ctx.lineTo(w * 0.54, h * 0.5); ctx.fill();
+    } else if (kind === "frog") {
+      oval(w * 0.5, h * 0.64, w * 0.28, h * 0.16, "#3d9a52");
+      circ(w * 0.36, h * 0.42, w * 0.1, "#4aaa5c");
+      circ(w * 0.64, h * 0.42, w * 0.1, "#4aaa5c");
+      circ(w * 0.36, h * 0.42, w * 0.04, "#2c2416");
+      circ(w * 0.64, h * 0.42, w * 0.04, "#2c2416");
+      oval(w * 0.5, h * 0.7, w * 0.1, h * 0.04, "#2f7d4a");
+    } else if (kind === "squirrel") {
+      oval(w * 0.46, h * 0.64, w * 0.2, h * 0.16, "#c47a3a");
+      circ(w * 0.34, h * 0.46, w * 0.12, "#c47a3a");
+      oval(w * 0.72, h * 0.5, w * 0.14, h * 0.22, "#a05a28");
+      circ(w * 0.3, h * 0.44, w * 0.025, "#2c2416");
+      oval(w * 0.28, h * 0.34, w * 0.04, h * 0.08, "#c47a3a");
+    } else if (kind === "turtle") {
+      oval(w * 0.5, h * 0.6, w * 0.3, h * 0.18, "#3d7a4a");
+      oval(w * 0.5, h * 0.58, w * 0.22, h * 0.12, "#6aaa48");
+      circ(w * 0.22, h * 0.58, w * 0.08, "#c4b06a");
+      circ(w * 0.18, h * 0.56, w * 0.02, "#2c2416");
+    }
+    if (pose === "peek") {
+      ctx.fillStyle = "rgba(44,36,22,0.12)";
+      ctx.fillRect(0, h * 0.72, w, h * 0.28);
+    }
+    ctx.restore();
+  }
+  function paintMeadow(scene, t) {
+    const s = scene.size;
+    const look = meadowLook || MEADOWS[0];
+    const sky = ctx.createLinearGradient(scene.x, scene.y, scene.x, scene.y + s * 0.5);
+    sky.addColorStop(0, look.sky0);
+    sky.addColorStop(1, look.sky1);
+    ctx.fillStyle = sky;
+    ctx.fillRect(scene.x, scene.y, s, s * 0.5);
+    if (look.sun) {
+      const sunX = scene.x + s * 0.78;
+      const sunY = scene.y + s * 0.16;
+      const sunR = s * 0.065;
+      const glow = ctx.createRadialGradient(sunX, sunY, sunR * 0.2, sunX, sunY, sunR * 3);
+      glow.addColorStop(0, "rgba(255, 230, 140, 0.9)");
+      glow.addColorStop(1, "rgba(255, 200, 80, 0)");
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, sunR * 3, 0, Math.PI * 2);
+      ctx.fill();
+      circ(sunX, sunY, sunR, "#ffe08a");
+    }
+    const drift = reducedMotion() ? 0 : Math.sin(t / 4200) * s * 0.03;
+    oval(scene.x + s * 0.22 + drift, scene.y + s * 0.16, s * 0.1, s * 0.04, "rgba(255,255,255,0.82)");
+    oval(scene.x + s * 0.3 + drift, scene.y + s * 0.17, s * 0.07, s * 0.035, "rgba(255,255,255,0.75)");
+    ctx.fillStyle = look.hill;
+    ctx.beginPath();
+    ctx.moveTo(scene.x, scene.y + s * 0.46);
+    ctx.quadraticCurveTo(scene.x + s * 0.3, scene.y + s * 0.38, scene.x + s * 0.55, scene.y + s * 0.46);
+    ctx.quadraticCurveTo(scene.x + s * 0.8, scene.y + s * 0.54, scene.x + s, scene.y + s * 0.44);
+    ctx.lineTo(scene.x + s, scene.y + s);
+    ctx.lineTo(scene.x, scene.y + s);
+    ctx.fill();
+    const grass = ctx.createLinearGradient(scene.x, scene.y + s * 0.5, scene.x, scene.y + s);
+    grass.addColorStop(0, look.grass0);
+    grass.addColorStop(1, look.grass1);
+    ctx.fillStyle = grass;
+    ctx.fillRect(scene.x, scene.y + s * 0.5, s, s * 0.5);
+    if (!reducedMotion()) {
+      ctx.strokeStyle = "rgba(40, 90, 30, 0.28)";
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 18; i++) {
+        const gx = scene.x + s * (0.04 + (i % 9) * 0.11);
+        const gy = scene.y + s * (0.62 + Math.floor(i / 9) * 0.16);
+        const sway = Math.sin(t / 700 + i) * 4;
+        ctx.beginPath();
+        ctx.moveTo(gx, gy + 10);
+        ctx.quadraticCurveTo(gx + sway, gy, gx + sway * 0.4, gy - 8);
+        ctx.stroke();
+      }
+      const bx = scene.x + s * (0.35 + 0.2 * Math.sin(t / 2600));
+      const by = scene.y + s * (0.28 + 0.04 * Math.sin(t / 900));
+      oval(bx, by, 6, 3, "#f0d84a");
+      oval(bx + 5, by - 2, 4, 2, "#fff6d0");
+    }
+    const vignette = ctx.createRadialGradient(scene.x + s / 2, scene.y + s / 2, s * 0.2, scene.x + s / 2, scene.y + s / 2, s * 0.72);
+    vignette.addColorStop(0, "rgba(0,0,0,0)");
+    vignette.addColorStop(1, "rgba(30, 50, 20, 0.16)");
+    ctx.fillStyle = vignette;
+    ctx.fillRect(scene.x, scene.y, s, s);
   }
   function knownBand(band) { return BAND_IDS.indexOf(band) >= 0; }
   function bandSpec() { return BANDS[level] || BANDS.tiny; }
@@ -261,8 +576,8 @@
     if (screen !== "play" || active >= bandCount()) return "Your meadow friends feel safe with you.";
     if (bannerMode === "duck") return "Look away and wait.";
     if (shown === "peek") return "Someone is peeking.";
-    if (shown === "out") return "Look at the " + CREATURES[active].name + ", gently.";
-    const spot = CREATURES[active] ? CREATURES[active].spot : "burrow";
+    if (shown === "out") return "Look at the " + pal()[active].name + ", gently.";
+    const spot = pal()[active] ? pal()[active].spot : "burrow";
     return "Look away from the " + SPOT_LABEL[spot] + " and wait.";
   }
 
@@ -288,6 +603,7 @@
       return;
     }
     level = band;
+    dealMeadow();
     active = 0;
     shown = "hidden";
     awayMs = 0;
@@ -295,6 +611,8 @@
     bannerMode = "away";
     duckAnim = null;
     heart = null;
+    peekAt = 0;
+    outAt = 0;
     epoch += 1;
     go("play");
   }
@@ -382,7 +700,7 @@
   function menuLayout(w, h, banner) {
     const btnH = 72;
     const gap = 8;
-    const titleH = 64;
+    const titleH = 88;
     const ids = ["tiny", "little", "shop", "rush", "lets-go"];
     const columnH = titleH + gap + ids.length * btnH + (ids.length - 1) * gap;
     const belowTop = contentTop(banner);
@@ -417,7 +735,7 @@
       }
       return { title: title, buttons: buttons, card: { x: cardX, y: top, w: cardW, h: y - gap - top } };
     }
-    const gridTitle = 48;
+    const gridTitle = 72;
     title = { x: cardX, y: top, w: cardW, h: gridTitle };
     const colW = Math.max(72, Math.floor((cardW - gap) / 2));
     const gridW = colW * 2 + gap;
@@ -501,7 +819,7 @@
     const scene = sceneBox(w, h, banner);
     let creature = null;
     if (screen === "play" && shown === "out" && active < bandCount() && scene) {
-      creature = creatureBox(scene, CREATURES[active].spot, w, h);
+      creature = creatureBox(scene, pal()[active].spot, w, h);
     }
     return { chrome: chrome, banner: banner, eye: eye, menu: menu, rest: rest, scene: scene, creature: creature };
   }
@@ -671,52 +989,44 @@
     resizeCanvas();
     const w = window.innerWidth;
     const h = window.innerHeight;
+    const t = reducedMotion() ? 0 : clock;
     ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = "#f4f0d8";
+    const bg = ctx.createLinearGradient(0, 0, 0, h);
+    bg.addColorStop(0, "#f7edd4");
+    bg.addColorStop(1, "#e4d2a4");
+    ctx.fillStyle = bg;
     ctx.fillRect(0, 0, w, h);
-    if (screen !== "play" || !pack.scene) return;
+    if (screen !== "play" || !pack.scene) {
+      ctx.save();
+      ctx.globalAlpha = 0.22;
+      paintMeadow({ x: 0, y: 0, size: Math.max(w, h) }, t);
+      ctx.restore();
+      return;
+    }
     const scene = pack.scene;
     const s = scene.size;
     ctx.save();
     ctx.beginPath();
     ctx.rect(scene.x, scene.y, s, s);
     ctx.clip();
-    ctx.fillStyle = "#8ecae6";
-    ctx.fillRect(scene.x, scene.y, s, s * 0.48);
-    const sunX = scene.x + s * 0.78;
-    const sunY = scene.y + s * 0.16;
-    const sunR = s * 0.065;
-    ctx.strokeStyle = "#e2a62e";
-    ctx.lineWidth = Math.max(2, s * 0.012);
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * Math.PI * 2;
-      ctx.beginPath();
-      ctx.moveTo(sunX + Math.cos(a) * sunR * 1.45, sunY + Math.sin(a) * sunR * 1.45);
-      ctx.lineTo(sunX + Math.cos(a) * sunR * 2.15, sunY + Math.sin(a) * sunR * 2.15);
-      ctx.stroke();
-    }
-    ctx.fillStyle = "#ffc857";
-    ctx.beginPath();
-    ctx.arc(sunX, sunY, sunR, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = "#7fbf6a";
-    ctx.fillRect(scene.x, scene.y + s * 0.48, s, s * 0.52);
-    ctx.strokeStyle = "#2f7d4a";
-    ctx.beginPath();
-    ctx.moveTo(scene.x, scene.y + s * 0.48);
-    ctx.lineTo(scene.x + s, scene.y + s * 0.48);
-    ctx.stroke();
+    paintMeadow(scene, t);
+    const friends = pal();
     const count = bandCount();
     const rustle = !reducedMotion() && shown === "hidden" && active < count;
     const ang = rustle ? Math.sin((clock / 1500) * Math.PI * 2) * (5 * Math.PI / 180) : 0;
-    for (let i = 0; i < CREATURES.length; i++) {
-      const spotId = CREATURES[i].spot;
-      const g = spotGraphic(scene, spotId);
+    const drawn = {};
+    for (let i = 0; i < friends.length; i++) {
+      const spotId = friends[i].spot;
+      drawn[spotId] = true;
       const spin = rustle && i === active ? ang : 0;
-      drawShapes(SPOTS[spotId].shapes, g, spin);
+      paintSpot(scene, spotId, spin);
+    }
+    const extraSpots = ["burrow", "log", "flowers", "bush", "grass", "hollow", "pond", "stump", "reeds"];
+    for (let i = 0; i < extraSpots.length; i++) {
+      if (!drawn[extraSpots[i]]) paintSpot(scene, extraSpots[i], 0);
     }
     if (reducedMotion() && shown === "hidden" && active < count) {
-      const g = spotGraphic(scene, CREATURES[active].spot);
+      const g = spotGraphic(scene, friends[active].spot);
       ctx.fillStyle = "#2c2416";
       ctx.font = "700 " + Math.max(18, Math.round(s * 0.06)) + "px Trebuchet MS, Segoe UI, sans-serif";
       ctx.textAlign = "center";
@@ -724,29 +1034,35 @@
     }
     for (let i = 0; i < count; i++) {
       if (i !== active || shown !== "peek") continue;
-      drawShapes(CREATURES[i].peek, peekGraphic(scene, CREATURES[i].spot), 0);
+      const box = peekGraphic(scene, friends[i].spot);
+      const rise = reducedMotion() ? 1 : easeOut(Math.min(1, (clock - peekAt) / 420));
+      box.y += box.h * (1 - rise);
+      paintFriend(friends[i].id, box, "peek", t);
     }
     if (duckAnim && active < count && duckAnim.index === active) {
       const age = clock - duckAnim.t0;
       if (duckAnim.ms > 0 && age >= 0 && age < duckAnim.ms) {
-        const box = peekGraphic(scene, CREATURES[active].spot);
-        box.y += box.h * (age / duckAnim.ms);
-        drawShapes(CREATURES[active].peek, box, 0);
+        const box = peekGraphic(scene, friends[active].spot);
+        box.y += box.h * easeIn(age / duckAnim.ms);
+        paintFriend(friends[active].id, box, "peek", t);
       }
     }
     if (shown === "out" && active < count && pack.creature) {
       const b = pack.creature;
-      drawShapes(CREATURES[active].out, { x: b.x + 8, y: b.y + 8, w: b.w - 16, h: b.h - 16 }, 0);
+      const grow = reducedMotion() ? 1 : 0.86 + 0.14 * easeOut(Math.min(1, (clock - outAt) / 380));
+      const dw = (b.w - 16) * grow;
+      const dh = (b.h - 16) * grow;
+      paintFriend(friends[active].id, { x: b.x + (b.w - dw) / 2, y: b.y + (b.h - dh) / 2, w: dw, h: dh }, "out", t);
     }
     const trusted = Math.min(active, count);
     if (trusted > 0) {
       const seats = friendBoxes(scene, trusted);
-      for (let i = 0; i < trusted; i++) drawShapes(CREATURES[i].out, seats[i], 0);
+      for (let i = 0; i < trusted; i++) paintFriend(friends[i].id, seats[i], "out", t);
       if (heart && heart.index < trusted) {
         const seat = seats[heart.index];
         let rise = 0;
         const age = clock - heart.t0;
-        if (heart.float && age >= 0 && age <= 1200) rise = -22 * (age / 1200);
+        if (heart.float && age >= 0 && age <= 1200) rise = -22 * easeOut(age / 1200);
         else if (!heart.float && (age < 0 || age > 1600)) rise = null;
         if (rise !== null) drawHeart(seat.x + seat.w / 2, seat.y - 8 + rise, Math.max(10, seat.w * 0.18));
       }
@@ -795,7 +1111,7 @@
     creatureBtn.hidden = !outNow;
     if (outNow) {
       creatureBtn.setAttribute("data-play", "true");
-      creatureBtn.setAttribute("aria-label", "Look at the " + CREATURES[active].name + ", gently");
+      creatureBtn.setAttribute("aria-label", "Look at the " + pal()[active].name + ", gently");
       place(creatureBtn, pack.creature);
     } else {
       creatureBtn.removeAttribute("data-play");
@@ -1041,7 +1357,7 @@
     const scene = liveScene();
     const point = lookPoint(now);
     if (!scene || !point) return false;
-    const spot = SPOTS[CREATURES[active].spot];
+    const spot = SPOTS[pal()[active].spot];
     const cx = scene.x + spot.center[0] * scene.size;
     const cy = scene.y + spot.center[1] * scene.size;
     return Math.hypot(point.x - cx, point.y - cy) <= shyRadius(scene.size);
@@ -1060,6 +1376,7 @@
       awayMs = 0;
       shown = "out";
       bannerMode = "out";
+      outAt = now;
       playStepOut();
     }
   }
@@ -1076,6 +1393,7 @@
         shown = "peek";
         bannerMode = "peek";
         duckAnim = null;
+        peekAt = now;
         playPeek();
         advancePeek(extra, inside, spec, now);
       }
@@ -1182,9 +1500,9 @@
         if (i < active) creaturePhase = "trusted";
         else if (i === active && screen === "play") creaturePhase = shown;
         list.push({
-          id: CREATURES[i].id,
-          name: CREATURES[i].name,
-          spot: CREATURES[i].spot,
+          id: pal()[i].id,
+          name: pal()[i].name,
+          spot: pal()[i].spot,
           phase: creaturePhase
         });
       }
@@ -1192,7 +1510,7 @@
         if (active >= n) phase = "wait";
         else {
           phase = shown;
-          who = CREATURES[active].id;
+          who = pal()[active].id;
         }
       }
     }

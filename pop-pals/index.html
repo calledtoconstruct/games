@@ -41,10 +41,16 @@
     display: grid; place-items: center; padding: 0;
   }
   .iconbtn:active { transform: translateY(2px); box-shadow: 0 2px 0 #e2d0b4; }
-  #mute {
+  #mute, #full {
     position: fixed; z-index: 40;
     top: calc(10px + env(safe-area-inset-top));
-    right: 10px;
+    width: 72px; height: 72px;
+  }
+  #mute { right: 10px; }
+  #full {
+    left: 10px; border: none; border-radius: 18px;
+    background: var(--cream); color: var(--ink); font-weight: 800; font-size: 16px;
+    box-shadow: 0 4px 0 #e2d0b4;
   }
   #mute svg { width: 28px; height: 28px; display: block; }
   #mute svg[hidden] { display: none; }
@@ -109,13 +115,13 @@
 
   #hud {
     position: absolute; z-index: 20; left: 0; right: 0; top: 0;
-    padding: calc(8px + env(safe-area-inset-top)) 74px 8px 10px;
+    padding: calc(8px + env(safe-area-inset-top)) 92px 8px 92px;
     display: flex; flex-direction: column; gap: 6px;
     pointer-events: none;
   }
   #hud[hidden] { display: none !important; }
   .hud-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-  .hud-row .iconbtn { pointer-events: auto; width: 48px; height: 48px; }
+  .hud-row .iconbtn { pointer-events: auto; width: 72px; height: 72px; }
   .pill {
     background: rgba(255,248,236,0.94); color: var(--ink);
     border-radius: 999px; padding: 7px 12px; font-weight: 800; font-size: 16px;
@@ -173,6 +179,7 @@
 <body>
 <div id="app">
   <canvas id="view"></canvas>
+  <button id="full" type="button" aria-label="Fullscreen">Full</button>
   <button id="mute" class="iconbtn" type="button" aria-label="Mute sound" aria-pressed="false">
     <svg id="icon-on" viewBox="0 0 24 24" aria-hidden="true">
       <path fill="currentColor" d="M3 9h4l5-4v14l-5-4H3z"/>
@@ -189,7 +196,7 @@
 
   <section id="screen-start" class="panel">
     <h1>Pop Pals</h1>
-    <p class="tag">Tap the animals. Learn their sounds.</p>
+    <p class="tag">Tap the animals. Learn their sounds. Look until the ring closes.</p>
     <p class="ages">Ages 2 and up</p>
     <div class="stack">
       <button id="btn-play" class="big" type="button">Play</button>
@@ -202,10 +209,10 @@
     <h2>Pick a round</h2>
     <p class="section-label">Place</p>
     <div class="grid" id="theme-choices">
-      <button class="choice" type="button" data-theme="safari" aria-pressed="true"><b>Safari</b><small>Lion, elephant, giraffe, zebra, hippo</small></button>
-      <button class="choice" type="button" data-theme="ocean" aria-pressed="false"><b>Ocean</b><small>Dolphin, whale, turtle, clownfish, octopus</small></button>
-      <button class="choice" type="button" data-theme="pets" aria-pressed="false"><b>Pets</b><small>Dog, cat, rabbit, hamster, parrot</small></button>
-      <button class="choice" type="button" data-theme="forest" aria-pressed="false"><b>Forest</b><small>Fox, owl, deer, bear, squirrel</small></button>
+      <button class="choice" type="button" data-theme="safari" aria-pressed="true"><b>Safari</b><small>Lion, elephant, giraffe, zebra, hippo, rhino</small></button>
+      <button class="choice" type="button" data-theme="ocean" aria-pressed="false"><b>Ocean</b><small>Dolphin, whale, turtle, clownfish, octopus, seal</small></button>
+      <button class="choice" type="button" data-theme="pets" aria-pressed="false"><b>Pets</b><small>Dog, cat, rabbit, hamster, parrot, guinea pig</small></button>
+      <button class="choice" type="button" data-theme="forest" aria-pressed="false"><b>Forest</b><small>Fox, owl, deer, bear, squirrel, hedgehog</small></button>
     </div>
     <p class="section-label">Speed</p>
     <div class="levels" id="level-choices">
@@ -260,7 +267,9 @@
       <li>On Burrow and Meadow, green means the one to choose and red means leave it.</li>
       <li>Other animals, and people, add an oops. Fill the oops dots and the burrow goes boing. Everyone flies out.</li>
       <li>Send home the number of pals on the counter before the timer ends.</li>
+      <li>Each place has an extra pal: rhino, seal, guinea pig, or hedgehog.</li>
       <li>On Ranger Rush, a safari bus, submarine, bubble, pet van, or forest jeep rolls past and hides the holes. Wait, then tap.</li>
+      <li>Touch still works while Eyes is showing. Full fills a calibrated panel.</li>
     </ol>
     <button id="how-close" class="mid" type="button" style="width:100%">Got it</button>
   </div>
@@ -287,10 +296,10 @@
   };
 
   const THEMES = {
-    safari: { id: "safari", name: "Safari", adj: "safari", sky: ["#8fd4ff", "#ffe29a"], ground: ["#efd089", "#d7a84a"], hole: "#5c3b22", rim: "#8d6240", lip: "#e4c06a", hill: "#e0b15a", tree: "#6d943c", animals: ["lion", "elephant", "giraffe", "zebra", "hippo"], vehicle: "bus", hat: "pith" },
-    ocean: { id: "ocean", name: "Ocean", adj: "ocean", sky: ["#c8f1ff", "#7ec8f0"], ground: ["#f3ddb0", "#e4c48a"], hole: "#1f6d86", rim: "#3d8eaa", lip: "#f0d7a4", hill: "#2f8fba", tree: "#1d6e8a", animals: ["dolphin", "whale", "turtle", "clownfish", "octopus"], vehicle: "sub", hat: "diver" },
-    pets: { id: "pets", name: "Pets", adj: "pet", sky: ["#b9e6ff", "#fff1c9"], ground: ["#8ed56f", "#5cb450"], hole: "#3e2a1e", rim: "#6a4632", lip: "#74c462", hill: "#7eaf68", tree: "#3f8f4c", animals: ["dog", "cat", "rabbit", "hamster", "parrot"], vehicle: "van", hat: "cap" },
-    forest: { id: "forest", name: "Forest", adj: "forest", sky: ["#d7f0e4", "#9dceb4"], ground: ["#79b864", "#4e9444"], hole: "#2c241c", rim: "#4e3b2c", lip: "#62a854", hill: "#2f6a3c", tree: "#1f5a30", animals: ["fox", "owl", "deer", "bear", "squirrel"], vehicle: "jeep", hat: "ranger" }
+    safari: { id: "safari", name: "Safari", adj: "safari", sky: ["#8fd4ff", "#ffe29a"], ground: ["#efd089", "#d7a84a"], hole: "#5c3b22", rim: "#8d6240", lip: "#e4c06a", hill: "#e0b15a", tree: "#6d943c", animals: ["lion", "elephant", "giraffe", "zebra", "hippo", "rhino"], vehicle: "bus", hat: "pith" },
+    ocean: { id: "ocean", name: "Ocean", adj: "ocean", sky: ["#c8f1ff", "#7ec8f0"], ground: ["#f3ddb0", "#e4c48a"], hole: "#1f6d86", rim: "#3d8eaa", lip: "#f0d7a4", hill: "#2f8fba", tree: "#1d6e8a", animals: ["dolphin", "whale", "turtle", "clownfish", "octopus", "seal"], vehicle: "sub", hat: "diver" },
+    pets: { id: "pets", name: "Pets", adj: "pet", sky: ["#b9e6ff", "#fff1c9"], ground: ["#8ed56f", "#5cb450"], hole: "#3e2a1e", rim: "#6a4632", lip: "#74c462", hill: "#7eaf68", tree: "#3f8f4c", animals: ["dog", "cat", "rabbit", "hamster", "parrot", "guineapig"], vehicle: "van", hat: "cap" },
+    forest: { id: "forest", name: "Forest", adj: "forest", sky: ["#d7f0e4", "#9dceb4"], ground: ["#79b864", "#4e9444"], hole: "#2c241c", rim: "#4e3b2c", lip: "#62a854", hill: "#2f6a3c", tree: "#1f5a30", animals: ["fox", "owl", "deer", "bear", "squirrel", "hedgehog"], vehicle: "jeep", hat: "ranger" }
   };
 
   const DECOYS = {
@@ -323,6 +332,8 @@
   let bannerIsLeave = false;
   let savedThisRound = false;
   let sceneryKey = "", scenery = null;
+  let checking = false;
+  let suppressReconnect = false;
   const demo = { occ: { id: "lion", phase: "hold", t: 0, age: 0, tapped: false, good: true }, n: 0 };
 
   const canvas = document.getElementById("view");
@@ -797,6 +808,65 @@
       ell(c, 0, -82, 20, 14, "#f3b7c4");
       dot(c, -8, -84, 4, "#7a4450"); dot(c, 8, -84, 4, "#7a4450");
       eye(c, -16, -108, 5, t, 0.3); eye(c, 16, -108, 5, t, 0.9);
+    }
+  });
+  add({ id: "rhino", name: "Rhino", top: -168, headY: -100, headR: 46, lives: "on the savanna", line: "Rhinos snort.",
+    cry(t) { noise(t, 0.18, 0.12, 180); osc(t, 0.2, "sawtooth", 120, 70, 0.05); },
+    draw(c, t) {
+      ell(c, 0, -72, 52, 34, "#9aa3ad");
+      circ(c, 0, -104, 38, "#a8b1ba");
+      shp(c, "#d9c7a2", () => { c.moveTo(-6, -118); c.lineTo(0, -158); c.lineTo(8, -118); c.closePath(); });
+      shp(c, "#cbb892", () => { c.moveTo(10, -112); c.lineTo(18, -132); c.lineTo(16, -110); c.closePath(); });
+      ell(c, -28, -128, 10, 14, "#9aa3ad", -0.4); ell(c, 22, -130, 10, 14, "#9aa3ad", 0.35);
+      eye(c, -12, -108, 5, t, 0.2); eye(c, 12, -108, 5, t, 0.8);
+      ell(c, 0, -86, 16, 10, "#c5ced6");
+      dot(c, -6, -88, 2.4, "#5c5348"); dot(c, 6, -88, 2.4, "#5c5348");
+      smile(c, 0, -80, 8);
+    }
+  });
+  add({ id: "seal", name: "Seal", top: -150, headY: -108, headR: 34, lives: "in the ocean", line: "Seals bark.",
+    cry(t) { osc(t, 0.1, "square", 280, 180, 0.05); osc(t + 0.12, 0.1, "square", 260, 170, 0.04); },
+    draw(c, t) {
+      ell(c, 0, -58, 46, 28, "#6d7f8c");
+      circ(c, 0, -108, 30, "#7d8f9c");
+      ell(c, 0, -96, 16, 12, "#d5dee6");
+      ell(c, -34, -48, 16, 8, "#6d7f8c", -0.4); ell(c, 34, -48, 16, 8, "#6d7f8c", 0.4);
+      eye(c, -10, -112, 5, t, 0.1); eye(c, 10, -112, 5, t, 0.6);
+      dot(c, 0, -98, 4, "#3a2a22");
+      c.strokeStyle = INK; c.lineWidth = 2;
+      c.beginPath(); c.moveTo(-8, -94); c.lineTo(-22, -90); c.moveTo(8, -94); c.lineTo(22, -90); c.stroke();
+      smile(c, 0, -90, 6);
+    }
+  });
+  add({ id: "guineapig", name: "Guinea pig", top: -138, headY: -88, headR: 40, lives: "in a cozy home", line: "Guinea pigs wheek.",
+    cry(t) { osc(t, 0.18, "sine", 900, 1400, 0.05); osc(t + 0.16, 0.12, "sine", 1400, 700, 0.04); },
+    draw(c, t) {
+      ell(c, 0, -70, 48, 32, "#e8c48a");
+      circ(c, 0, -96, 34, "#f0d2a0");
+      circ(c, -22, -118, 10, "#d7a45c"); circ(c, 22, -118, 10, "#d7a45c");
+      ell(c, -16, -78, 12, 10, "#fff6ea"); ell(c, 16, -78, 12, 10, "#fff6ea");
+      eye(c, -12, -100, 5, t, 0.3); eye(c, 12, -100, 5, t, 0.9);
+      dot(c, 0, -88, 4, "#c47a8a");
+      smile(c, 0, -80, 7);
+    }
+  });
+  add({ id: "hedgehog", name: "Hedgehog", top: -148, headY: -96, headR: 32, lives: "in the forest", line: "Hedgehogs snuffle.",
+    cry(t) { noise(t, 0.08, 0.05, 900); noise(t + 0.1, 0.08, 0.04, 1100); },
+    draw(c, t) {
+      for (let i = 0; i < 11; i++) {
+        const a = -Math.PI + (i / 10) * Math.PI;
+        shp(c, i % 2 ? "#6b4a32" : "#8a6244", () => {
+          c.moveTo(Math.cos(a) * 18, -78 + Math.sin(a) * 10);
+          c.lineTo(Math.cos(a) * 46, -86 + Math.sin(a) * 28);
+          c.lineTo(Math.cos(a + 0.18) * 20, -74 + Math.sin(a + 0.18) * 10);
+          c.closePath();
+        });
+      }
+      ell(c, 8, -78, 34, 24, "#c4a07a");
+      circ(c, 22, -96, 20, "#e0c2a0");
+      eye(c, 16, -100, 4, t, 0.2); eye(c, 28, -100, 4, t, 0.7);
+      dot(c, 34, -90, 3.5, "#3a2a22");
+      smile(c, 26, -84, 5);
     }
   });
   add({ id: "friend", name: "Friend", top: -176, headY: -112, headR: 34, lives: "here", line: "People are friends.",
@@ -1310,6 +1380,13 @@
     ctx.fillStyle = ground; ctx.fillRect(0, horizon, w, h - horizon);
     ctx.fillStyle = "#fff6d4";
     ctx.beginPath(); ctx.arc(w * 0.82, top + 36, 26, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,0.72)";
+    [[0.18, 28, 34], [0.42, 18, 26], [0.64, 34, 30]].forEach((cloud) => {
+      const cx = w * cloud[0], cy = top + cloud[1], r = cloud[2];
+      ctx.beginPath(); ctx.arc(cx, cy, r * 0.55, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(cx + r * 0.45, cy + 4, r * 0.42, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(cx - r * 0.4, cy + 6, r * 0.38, 0, Math.PI * 2); ctx.fill();
+    });
     ctx.fillStyle = th.hill;
     ctx.beginPath();
     ctx.moveTo(0, horizon + 20);
@@ -1423,9 +1500,10 @@
       ctx.scale(s, s);
       ctx.translate(0, (1 - g.pop) * bury + 22);
       const bob = occ.phase === "hold" ? Math.sin(performance.now() / 220) * 3 : 0;
+      const popKick = occ.phase === "rise" && !reduceMotion ? Math.sin(Math.min(1, occ.t / Math.max(1, level().rise)) * Math.PI) * 0.08 : 0;
       ctx.translate(0, -bob);
       ctx.translate(0, -70);
-      ctx.scale(1 + (1 - g.squash) * 0.28, g.squash);
+      ctx.scale(1 + (1 - g.squash) * 0.28 + popKick, g.squash - popKick * 0.4);
       ctx.translate(0, 70);
       CATS[occ.id].draw(ctx, performance.now(), th.hat);
       ctx.restore();
@@ -1607,10 +1685,12 @@
     return !!(gazePoint && performance.now() - gazeAt < GAZE_FRESH_MS && eyesOn());
   }
   function scheduleGaze() {
-    if (gazeTimer) return;
+    if (gazeTimer || suppressReconnect || checking) return;
     gazeTimer = setTimeout(() => { gazeTimer = 0; connectGaze(); }, 2000);
   }
   function connectGaze() {
+    if (suppressReconnect || checking) return;
+    if (location.protocol === "https:") return;
     if (gazeSock && gazeSock.readyState <= 1) return;
     let sock;
     try { sock = new WebSocket(GAZE_URL); }
@@ -1627,8 +1707,8 @@
     sock.onerror = () => {};
     sock.onclose = () => {
       if (gazeSock === sock) gazeSock = null;
-      if (!gazeHold) { gazePoint = null; gazeAt = 0; }
-      scheduleGaze();
+      if (!gazeHold && !checking) { gazePoint = null; gazeAt = 0; }
+      if (!suppressReconnect && !checking) scheduleGaze();
     };
   }
   function takeGaze(chunk) {
@@ -1829,6 +1909,12 @@
     if (master) master.gain.value = store.mute ? 0 : 0.65;
   }
 
+  document.getElementById("full").addEventListener("click", () => {
+    if (!document.fullscreenElement) {
+      const req = document.documentElement.requestFullscreen;
+      if (req) req.call(document.documentElement).catch(() => {});
+    } else if (document.exitFullscreen) document.exitFullscreen();
+  });
   document.getElementById("mute").addEventListener("click", () => {
     ensureAudio();
     store.mute = !store.mute;
@@ -1972,9 +2058,58 @@
     }
   };
 
+  function selfCheck() {
+    const failures = [];
+    checking = true;
+    suppressReconnect = true;
+    if (gazeTimer) { clearTimeout(gazeTimer); gazeTimer = 0; }
+    if (gazeSock) {
+      try { gazeSock.close(); } catch (e) { /* ignore */ }
+      gazeSock = null;
+    }
+    function fail(name, detail) { failures.push(name + ": " + detail); }
+    try {
+      if (!LEVELS.rush || LEVELS.rush.name !== "Ranger Rush") fail("bands", "Ranger Rush missing");
+      if (!THEMES.safari || !THEMES.ocean || !THEMES.pets || !THEMES.forest) fail("places", "a place is missing");
+      ["safari", "ocean", "pets", "forest"].forEach((id) => {
+        if (!THEMES[id].animals || THEMES[id].animals.length < 6) fail("variety", id + " has too few pals");
+        THEMES[id].animals.forEach((animal) => { if (!CATS[animal]) fail("variety", animal + " has no drawing"); });
+      });
+      if (location.protocol === "https:" && gazeSock) fail("https", "socket opened on https");
+      const play = document.getElementById("btn-play");
+      const box = play.getBoundingClientRect();
+      if (Math.min(box.width, box.height) < 64) fail("target", "Play is small");
+      window.popPals.start("safari", "tots", true);
+      window.popPals.spawn("lion", 0);
+      const before = window.popPals.get().correct;
+      window.popPals.tap(0);
+      if (window.popPals.get().correct !== before + 1) fail("tap", "lion tap did not count");
+      window.popPals.start("safari", "rush", true);
+      if (window.popPals.get().levelId !== "rush") fail("rush", "Ranger Rush did not start");
+    } catch (err) {
+      fail("throw", String(err && err.stack || err));
+    }
+    checking = false;
+    suppressReconnect = false;
+    goStart();
+    return { ok: failures.length === 0, failures: failures };
+  }
+
   applyMute();
   showScreen("start");
-  connectGaze();
+  const params = new URLSearchParams(location.search);
+  if (params.has("selfcheck")) {
+    checking = true;
+    suppressReconnect = true;
+    const result = selfCheck();
+    const pre = document.createElement("pre");
+    pre.id = "selfcheck-result";
+    pre.textContent = JSON.stringify(result);
+    document.body.appendChild(pre);
+    document.title = result.ok ? "SELFCHECK_OK" : "SELFCHECK_FAIL";
+  } else {
+    connectGaze();
+  }
   requestAnimationFrame(frame);
 })();
 </script>

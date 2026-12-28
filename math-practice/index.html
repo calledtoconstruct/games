@@ -130,16 +130,16 @@
 <button id="back" type="button" hidden>Back to Menu</button>
 <div id="eyes" hidden>Eyes</div>
 <div id="gaze" hidden></div>
-<p id="banner">Look at the card that fills the hole.</p>
+<p id="banner">Look at a card. It fills the hole.</p>
 <section id="screen-menu">
   <div id="menu-copy">
     <h1>Math Practice</h1>
-    <p>Look at the card that fills the hole.</p>
-    <p>Ages 2 and up</p>
+    <p>Look at a card. It fills the hole.</p>
+    <p>Mouse, touch, or eyes. No clock.</p>
   </div>
-  <button id="tiny" type="button" aria-pressed="true"><b>Apple Count</b><small>Ages 2 to 3. Apples, one or two or three. No clock.</small></button>
+  <button id="tiny" type="button" aria-pressed="true"><b>Apple Count</b><small>Ages 2 to 3. Count apples, oranges, berries, or stars.</small></button>
   <button id="little" type="button" aria-pressed="false"><b>Add and Take</b><small>Ages 4 to 5. Adding and taking away, up to 5. No clock.</small></button>
-  <button id="shop" type="button" aria-pressed="false"><b>Bigger Sums</b><small>Ages 6 to 8. Plus and minus, up to 20.</small></button>
+  <button id="shop" type="button" aria-pressed="false"><b>Bigger Sums</b><small>Ages 6 to 8. Plus and minus, up to 20. One hole.</small></button>
   <button id="rush" type="button" aria-pressed="false"><b>Times Table</b><small>Ages 9 and up. Times and divide, still one hole.</small></button>
   <button id="lets-go" type="button">Let's go</button>
 </section>
@@ -173,7 +173,15 @@
   const LEAF = "#2f8a3e";
   const DOT = "#3d8fd4";
   const APPLE_R = 16;
-  const APPLE_NAME = ["", "One apple", "Two apples", "Three apples"];
+  const COUNT_NAMES = [
+    ["", "One apple", "Two apples", "Three apples"],
+    ["", "One orange", "Two oranges", "Three oranges"],
+    ["", "One berry", "Two berries", "Three berries"],
+    ["", "One star", "Two stars", "Three stars"]
+  ];
+  const ORANGE_FRUIT = "#e07a2f";
+  const BERRY = "#7a2f6a";
+  const STAR = "#e2a62e";
   const BANDS = ["tiny", "little", "shop", "rush"];
   const SET_A = [1, 2, 5, 10];
   const SET_B = [1, 2, 3, 4, 5, 10];
@@ -543,13 +551,31 @@
   let dwellMs = PLAY_DWELL_MS;
   let dwellOffAt = 0;
   let clock = 0;
+  let settleAt = 0;
+  let fillAt = 0;
 
   function bannerText() {
-    if (screenId === "menu") return "Look at the card that fills the hole.";
+    if (screenId === "menu") return "Look at a card. It fills the hole.";
     if (screenId === "rest") return "That is enough for now.";
     if (phase === "show") return "There it is.";
-    if (problem && problem.kind === "quantity") return "How many apples?";
-    return "Fill the hole.";
+    if (problem && problem.kind === "quantity") return "How many? Look at the matching card.";
+    return "Look at the card that fills the hole.";
+  }
+  function easeOut(t) {
+    if (t <= 0) return 0;
+    if (t >= 1) return 1;
+    return 1 - Math.pow(1 - t, 3);
+  }
+  function animT(start, dur) {
+    if (checking || !start) return 1;
+    return easeOut((clock - start) / dur);
+  }
+  function countKind() {
+    return ((sittingSeed >>> 0) + (index >>> 0)) % 4;
+  }
+  function countLabel(n) {
+    const row = COUNT_NAMES[countKind()] || COUNT_NAMES[0];
+    return row[n] || "Count";
   }
   function dropSitting() {
     problem = null;
@@ -583,6 +609,8 @@
     phase = "ask";
     cooledValue = null;
     showUntil = 0;
+    settleAt = clock;
+    fillAt = 0;
     let s;
     if (hasPin) {
       s = pin >>> 0;
@@ -622,6 +650,7 @@
       phase = "show";
       history.push({ blank: problem.blank });
       showUntil = clock + SHOW_MS;
+      fillAt = clock;
       cooledValue = null;
       playCorrect();
     } else {
@@ -649,6 +678,8 @@
     phase = "ask";
     filled = null;
     cooledValue = null;
+    settleAt = clock;
+    fillAt = 0;
     render();
   }
   function layoutFor(w, h) {
@@ -779,18 +810,27 @@
     ctx.arcTo(x, y, x + w, y, rad);
     ctx.closePath();
   }
-  function drawApple(x, y, empty) {
+  function drawEmptyMark(x, y) {
     ctx.beginPath();
     ctx.arc(x, y, APPLE_R, 0, Math.PI * 2);
-    if (empty) {
-      ctx.fillStyle = CREAM;
-      ctx.fill();
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = INK;
-      ctx.stroke();
-      return;
-    }
+    ctx.fillStyle = CREAM;
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = INK;
+    ctx.stroke();
+  }
+  function drawApple(x, y) {
+    ctx.beginPath();
+    ctx.arc(x, y, APPLE_R + 1, 0, Math.PI * 2);
+    ctx.fillStyle = INK;
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(x, y, APPLE_R, 0, Math.PI * 2);
     ctx.fillStyle = APPLE;
+    ctx.fill();
+    ctx.fillStyle = "#f08a78";
+    ctx.beginPath();
+    ctx.ellipse(x - 5, y - 5, 5, 4, -0.5, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = STEM;
     ctx.lineWidth = 3;
@@ -803,12 +843,78 @@
     ctx.ellipse(x + 7, y - APPLE_R - 2, 7, 4, -0.7, 0, Math.PI * 2);
     ctx.fill();
   }
-  function drawApples(x, y, n, emptyLast) {
-    const step = APPLE_R * 2 + 10;
-    for (let i = 0; i < n; i++) {
-      const last = emptyLast && i === n - 1;
-      drawApple(x + i * step, y, last);
+  function drawOrange(x, y) {
+    ctx.beginPath();
+    ctx.arc(x, y, APPLE_R + 1, 0, Math.PI * 2);
+    ctx.fillStyle = INK;
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(x, y, APPLE_R, 0, Math.PI * 2);
+    ctx.fillStyle = ORANGE_FRUIT;
+    ctx.fill();
+    ctx.fillStyle = "#f3b56a";
+    ctx.beginPath();
+    ctx.ellipse(x - 5, y - 5, 5, 4, -0.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = LEAF;
+    ctx.beginPath();
+    ctx.ellipse(x + 2, y - APPLE_R - 1, 6, 3.5, -0.4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  function drawBerry(x, y) {
+    ctx.beginPath();
+    ctx.arc(x, y + 1, APPLE_R + 1, 0, Math.PI * 2);
+    ctx.fillStyle = INK;
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(x, y + 1, APPLE_R - 1, 0, Math.PI * 2);
+    ctx.fillStyle = BERRY;
+    ctx.fill();
+    ctx.fillStyle = "#c46aa8";
+    ctx.beginPath();
+    ctx.arc(x - 4, y - 3, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = LEAF;
+    ctx.beginPath();
+    ctx.ellipse(x, y - APPLE_R + 1, 8, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  function drawStar(x, y) {
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const ang = -Math.PI / 2 + i * Math.PI / 5;
+      const rad = i % 2 === 0 ? APPLE_R + 2 : APPLE_R * 0.46;
+      const px = x + Math.cos(ang) * rad;
+      const py = y + Math.sin(ang) * rad;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
     }
+    ctx.closePath();
+    ctx.fillStyle = INK;
+    ctx.fill();
+    ctx.beginPath();
+    for (let j = 0; j < 10; j++) {
+      const ang2 = -Math.PI / 2 + j * Math.PI / 5;
+      const rad2 = j % 2 === 0 ? APPLE_R : APPLE_R * 0.42;
+      const qx = x + Math.cos(ang2) * rad2;
+      const qy = y + Math.sin(ang2) * rad2;
+      if (j === 0) ctx.moveTo(qx, qy);
+      else ctx.lineTo(qx, qy);
+    }
+    ctx.closePath();
+    ctx.fillStyle = STAR;
+    ctx.fill();
+  }
+  function drawCount(x, y, empty) {
+    if (empty) {
+      drawEmptyMark(x, y);
+      return;
+    }
+    const kind = countKind();
+    if (kind === 1) drawOrange(x, y);
+    else if (kind === 2) drawBerry(x, y);
+    else if (kind === 3) drawStar(x, y);
+    else drawApple(x, y);
   }
   function paintTray(x, y, w, h, count, emptyPlaces) {
     roundRect(x, y, w, h, 16);
@@ -822,14 +928,15 @@
     const rowW = count * step - 8;
     let ax = x + (w - rowW) / 2 + APPLE_R;
     const ay = y + h / 2 + 4;
-    for (let i = 0; i < count; i++) drawApple(ax + i * step, ay, false);
+    for (let i = 0; i < count; i++) drawCount(ax + i * step, ay, false);
     if (emptyPlaces) {
-      /* tray stays empty of outline apples; the tray itself is the blank */
+      /* tray stays empty of outline marks; the tray itself is the blank */
     }
   }
   function paintQuantity(rect) {
     if (!problem) return;
     const show = phase === "show";
+    const fill = show ? animT(fillAt, 280) : 0;
     if (problem.blank === "set") {
       const trayW = Math.min(180, rect.w * 0.42);
       const trayH = Math.min(150, rect.h * 0.86);
@@ -837,16 +944,25 @@
       const y = rect.top + (rect.h - trayH) / 2;
       const x0 = rect.left + (rect.w - trayW * 2 - gap) / 2;
       paintTray(x0, y, trayW, trayH, problem.a, false);
-      paintTray(x0 + trayW + gap, y, trayW, trayH, show ? problem.a : 0, false);
+      paintTray(x0 + trayW + gap, y, trayW, trayH, show && fill > 0.08 ? problem.a : 0, false);
       return;
     }
-    const n = show ? problem.a + 1 : problem.a + 1;
+    const n = problem.a + 1;
     const step = APPLE_R * 2 + 10;
     const rowW = n * step - 10;
     const x = rect.left + (rect.w - rowW) / 2 + APPLE_R;
     const y = rect.top + rect.h / 2 + 4;
-    for (let i = 0; i < problem.a; i++) drawApple(x + i * step, y, false);
-    drawApple(x + problem.a * step, y, !show);
+    for (let i = 0; i < problem.a; i++) drawCount(x + i * step, y, false);
+    if (!show || fill < 0.12) drawCount(x + problem.a * step, y, true);
+    else {
+      ctx.save();
+      ctx.globalAlpha = fill;
+      const s = 0.72 + 0.28 * fill;
+      ctx.translate(x + problem.a * step, y);
+      ctx.scale(s, s);
+      drawCount(0, 0, false);
+      ctx.restore();
+    }
   }
   function glyph(op) {
     if (op === "-") return "\u2212";
@@ -916,12 +1032,21 @@
       if (piece.tok === "\u25A1") {
         const bw = piece.w;
         const bh = fontPx * 0.86;
+        const fill = phase === "show" ? animT(fillAt, 280) : 0;
         roundRect(x, y - bh / 2, bw, bh, 8);
         ctx.fillStyle = CREAM;
         ctx.fill();
         ctx.lineWidth = 3;
         ctx.strokeStyle = INK;
         ctx.stroke();
+        if (phase === "show" && filled !== null && fill > 0.08) {
+          ctx.save();
+          ctx.globalAlpha = fill;
+          ctx.fillStyle = INK;
+          ctx.font = fontPx + "px " + FONT;
+          ctx.fillText(String(filled), x + bw / 2, y);
+          ctx.restore();
+        }
       } else {
         ctx.fillStyle = INK;
         ctx.fillText(piece.tok, x + piece.w / 2, y);
@@ -957,7 +1082,7 @@
       const rowW = n * step - 8;
       const x = box.left + (box.w - rowW) / 2 + APPLE_R;
       const y = box.top + box.h / 2 + 4;
-      for (let i = 0; i < n; i++) drawApple(x + i * step, y, false);
+      for (let i = 0; i < n; i++) drawCount(x + i * step, y, false);
       return;
     }
     if (level === "little") {
@@ -967,10 +1092,14 @@
       const dx = box.left + box.w - 14 - dotW;
       const y = box.top + box.h / 2;
       if (dots > 0) {
-        ctx.fillStyle = DOT;
         for (let d = 0; d < dots; d++) {
           ctx.beginPath();
+          ctx.arc(dx + dotR + d * (dotR * 2 + 4), y, dotR + 1, 0, Math.PI * 2);
+          ctx.fillStyle = INK;
+          ctx.fill();
+          ctx.beginPath();
           ctx.arc(dx + dotR + d * (dotR * 2 + 4), y, dotR, 0, Math.PI * 2);
+          ctx.fillStyle = DOT;
           ctx.fill();
         }
       }
@@ -979,16 +1108,28 @@
   function paint() {
     const view = resizeCanvas();
     ctx.clearRect(0, 0, view.w, view.h);
+    ctx.fillStyle = CREAM;
+    ctx.fillRect(0, 0, view.w, view.h);
     const lay = layoutFor(view.w, view.h);
     if ((screenId === "ask" || screenId === "rest") && lay.stem && problem) {
       if (problem.kind === "quantity") paintQuantity(lay.stem);
-      else paintTokens(lay.stem, stemTokens(problem, phase === "show" ? filled : null), level === "little");
+      else {
+        const shown = (phase === "show" && (checking || animT(fillAt, 280) >= 1)) ? filled : null;
+        paintTokens(lay.stem, stemTokens(problem, shown), level === "little");
+      }
       if (screenId === "ask") {
+        const settle = animT(settleAt, 280);
         for (let i = 0; i < lay.targets.length; i++) {
           const box = lay.targets[i];
           if (box.id.indexOf("card-") !== 0) continue;
           const n = Number(box.id.slice(5));
-          if (problem.cards && n < problem.cards.length) paintCardFace(box, problem.cards[n]);
+          if (problem.cards && n < problem.cards.length) {
+            ctx.save();
+            ctx.globalAlpha = 0.35 + 0.65 * settle;
+            ctx.translate(0, (1 - settle) * 16);
+            paintCardFace(box, problem.cards[n]);
+            ctx.restore();
+          }
         }
       }
     }
@@ -1040,12 +1181,17 @@
       if (!onAsk || i >= problem.cards.length) {
         btn.textContent = "";
         btn.removeAttribute("aria-label");
+        btn.style.transform = "";
+        btn.style.opacity = "";
         continue;
       }
       const value = problem.cards[i];
+      const settle = animT(settleAt, 280);
+      btn.style.transform = "translateY(" + ((1 - settle) * 12) + "px)";
+      btn.style.opacity = String(0.4 + 0.6 * settle);
       if (problem.kind === "quantity") {
         btn.textContent = "";
-        btn.setAttribute("aria-label", APPLE_NAME[value] || "Apples");
+        btn.setAttribute("aria-label", countLabel(value));
         btn.style.textAlign = "center";
         btn.style.paddingLeft = "0px";
       } else {

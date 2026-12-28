@@ -52,7 +52,7 @@
     display: flex; align-items: center; justify-content: center;
     background: var(--paper); color: var(--ink);
     border: 3px solid var(--ink); border-radius: 999px;
-    padding: 4px 14px; font-size: clamp(13px, 1.6vw, 20px); font-weight: 800;
+    margin: 0; padding: 4px 14px; font-size: clamp(13px, 1.6vw, 20px); font-weight: 800;
     text-align: center; overflow: hidden; line-height: 1.15; min-width: 0;
   }
   #gaze {
@@ -144,15 +144,15 @@
 <div id="eyes" hidden>Eyes</div>
 <div id="gaze" hidden></div>
 <div id="dead" aria-hidden="true"></div>
-<p id="banner" role="status">Look at the first letter and the last letter.</p>
+<p id="banner" role="status">Look at the first letter. Then look at the last letter.</p>
 <section id="screen-menu" class="card">
   <h1>Word Search</h1>
-  <p class="line">Look at the first letter and the last letter.</p>
-  <p class="line">Ages 2 and up.</p>
-  <button id="tiny" class="band on" type="button" aria-pressed="true"><b>First Words</b><small>Ages 2 to 3. Three words, across.</small></button>
+  <p class="line">Look at the first letter. Then look at the last letter.</p>
+  <p class="line">Mouse, touch, or eyes. Ages 2 and up.</p>
+  <button id="tiny" class="band on" type="button" aria-pressed="true"><b>First Words</b><small>Ages 2 to 3. Three words, across. Pictures say the word.</small></button>
   <button id="little" class="band" type="button" aria-pressed="false"><b>Word Row</b><small>Ages 4 to 5. A few more words, still across.</small></button>
-  <button id="shop" class="band" type="button" aria-pressed="false"><b>Crossword</b><small>Ages 6 to 8. Across and down.</small></button>
-  <button id="rush" class="band" type="button" aria-pressed="false"><b>Every Way</b><small>Ages 9 and up. Across, down, and slanted.</small></button>
+  <button id="shop" class="band" type="button" aria-pressed="false"><b>Crossword</b><small>Ages 6 to 8. Across and down. Two looks find a word.</small></button>
+  <button id="rush" class="band" type="button" aria-pressed="false"><b>Every Way</b><small>Ages 9 and up. Across, down, and slanted. Backward is optional.</small></button>
   <button id="go" type="button">Let's go</button>
 </section>
 <div id="play" hidden></div>
@@ -445,7 +445,8 @@
       makeGroup("tiny", "body", "Body", ["EAR", "ARM", "EYE"], ["EARME", "STRMX", "EYEDH"]),
       makeGroup("tiny", "farm", "Farm", ["COW", "OWL", "HEN"], ["COWLE", "STRMX", "HENDH"]),
       makeGroup("tiny", "small-animals", "Small animals", ["BEE", "EEL", "CUB"], ["BEELE", "STRMX", "CUBDH"]),
-      makeGroup("tiny", "play", "Play", ["CAP", "APE", "BOX"], ["CAPEE", "STRMX", "BOXDH"])
+      makeGroup("tiny", "play", "Play", ["CAP", "APE", "BOX"], ["CAPEE", "STRMX", "BOXDH"]),
+      makeGroup("tiny", "food", "Food", ["JAM", "EGG", "PIE"], ["PIEGG", "EIYRJ", "EHJAM"])
     ],
     little: [
       makeGroup("little", "snack", "Snack", ["BUN", "NUT", "PIE", "CAKE"], ["SPIE", "CAKE", "FIRB", "NUTM", "BUNR"]),
@@ -453,7 +454,8 @@
       makeGroup("little", "animals", "Animals", ["PUP", "PIG", "CALF", "LAMB"], ["KHYK", "CALF", "LAMB", "BPIG", "HPUP"]),
       makeGroup("little", "clothes", "Clothes", ["HAT", "TIE", "SHOE", "SOCK"], ["KHYK", "SHOE", "SOCK", "BTIE", "HHAT"]),
       makeGroup("little", "home", "Home", ["TUB", "BED", "RUG", "CRIB"], ["SRUG", "CRIB", "FIRB", "BEDM", "TUBR"]),
-      makeGroup("little", "outside", "Outside", ["BUD", "DEW", "LOG", "SUN", "HAY"], ["PDEW", "HHAY", "LOGG", "XSUN", "BUDZ"])
+      makeGroup("little", "outside", "Outside", ["BUD", "DEW", "LOG", "SUN", "HAY"], ["PDEW", "HHAY", "LOGG", "XSUN", "BUDZ"]),
+      makeGroup("little", "fruit", "Fruit", ["FIG", "PEAR", "PLUM", "DATE"], ["DATE", "PEAR", "PLUM", "GVEQ", "HFIG"])
     ],
     shop: [
       makeGroup("shop", "kitchen", "Kitchen", ["FORK", "BOWL", "OVEN", "SINK", "TRAY", "SPOON"], ["FVSYPS", "OJPHYI", "RWOVEN", "KBOWLK", "LJNKXI", "TVTRAY"]),
@@ -463,7 +465,8 @@
       makeGroup("shop", "home", "Home", ["LAMP", "DOOR", "SOFA", "DESK", "ROOF", "GATE", "WALL"], ["BRLAMP", "OOSTMO", "DOORTG", "EFFZDA", "SWALLT", "KKWDEE"]),
       makeGroup("shop", "ocean", "Ocean", ["FISH", "CRAB", "SAND", "WAVE", "REEF", "BOAT"], ["YFFISH", "PNCRAB", "WAVENO", "MKBEDA", "GHJFQT", "FFFYJG"]),
       makeGroup("shop", "school", "School", ["BOOK", "GLUE", "RULER", "PAPER", "CHALK", "PAINT"], ["RCPSDB", "RHABOH", "UAIOGZ", "LLNOLG", "EKTKUR", "RPAPER"]),
-      makeGroup("shop", "roads", "Roads", ["ROAD", "CART", "PATH", "LANE", "RAIL", "PORT"], ["KQPORT", "RGCART", "HOPKAL", "ROADIA", "BITULN", "UGHRFE"])
+      makeGroup("shop", "roads", "Roads", ["ROAD", "CART", "PATH", "LANE", "RAIL", "PORT"], ["KQPORT", "RGCART", "HOPKAL", "ROADIA", "BITULN", "UGHRFE"]),
+      makeGroup("shop", "fruit", "Fruit", ["PEAR", "PLUM", "LIME", "DATE", "KIWI", "PEACH"], ["IJPLUM", "DHEIPK", "AKAMEI", "TLCEAW", "EVHYRI", "VYPWJT"])
     ],
     rush: [
       makeGroup("rush", "orchard", "Orchard", ["PEAR", "PLUM", "BEET", "CORN", "BEAN", "MINT", "OLIVE", "GRAPE"], ["NMCDBO", "CEIEEL", "OPANEI", "RNEYTV", "NGRAPE", "PLUMRN"]),
@@ -473,7 +476,8 @@
       makeGroup("rush", "tools", "Tools", ["PEEL", "MITT", "ZEST", "TONGS", "WHISK", "LADLE", "SCOOP", "SIEVE"], ["WZESTL", "HPEELA", "IMITTD", "SCOOPL", "KSIEVE", "TONGST"]),
       makeGroup("rush", "wild-animals", "Wild animals", ["DOLPHIN", "SEAL", "HARE", "TOAD", "NEWT", "MOTH", "CRANE", "HERON"], ["DHHNCM", "ODEERV", "LMRWAN", "POOTNS", "HTNOEE", "IHHARE", "NPLDGO"]),
       makeGroup("rush", "places", "Places", ["PARK", "FARM", "POND", "CAVE", "HILL", "LAKE", "BEACH", "ISLAND"], ["ICAVEI", "KSPOND", "HILLFQ", "FBEACH", "PARKNQ", "HMJEJD"]),
-      makeGroup("rush", "workshop", "Workshop", ["NAIL", "BOLT", "GEAR", "WOOD", "BRICK", "PLANK", "CLAMP", "SCREW"], ["CCLAMP", "EBSNBL", "GRCAOA", "EIRILN", "ACELTK", "RKWOOD"])
+      makeGroup("rush", "workshop", "Workshop", ["NAIL", "BOLT", "GEAR", "WOOD", "BRICK", "PLANK", "CLAMP", "SCREW"], ["CCLAMP", "EBSNBL", "GRCAOA", "EIRILN", "ACELTK", "RKWOOD"]),
+      makeGroup("rush", "music", "Music", ["DRUM", "BELL", "HORN", "SONG", "TUNE", "NOTE", "BEAT", "BAND"], ["QLSHNJ", "VNDOOH", "BBTRNT", "BEANUG", "CLANDM", "BLETDN"])
     ]
   };
   var FIXTURES = [
@@ -528,7 +532,14 @@
     DEW: [["#7d9a4a", "e", 0.48, 0.55, 0.22, 0.12], ["#3d7ea6", "e", 0.32, 0.36, 0.05, 0.07], ["#3d7ea6", "e", 0.5, 0.28, 0.05, 0.07], ["#3d7ea6", "e", 0.66, 0.4, 0.05, 0.07]],
     LOG: [["#8a5a32", "e", 0.48, 0.55, 0.34, 0.16], ["#e2c08a", "e", 0.78, 0.55, 0.1, 0.1]],
     SUN: [["#f4e07a", "e", 0.5, 0.5, 0.16, 0.16], ["#e07a20", "l", 0.5, 0.5, 0.5, 0.16], ["#e07a20", "l", 0.5, 0.5, 0.74, 0.26], ["#e07a20", "l", 0.5, 0.5, 0.84, 0.5], ["#e07a20", "l", 0.5, 0.5, 0.74, 0.74], ["#e07a20", "l", 0.5, 0.5, 0.5, 0.84], ["#e07a20", "l", 0.5, 0.5, 0.26, 0.74], ["#e07a20", "l", 0.5, 0.5, 0.16, 0.5], ["#e07a20", "l", 0.5, 0.5, 0.26, 0.26]],
-    HAY: [["#e2c04a", "r", 0.18, 0.32, 0.64, 0.36], ["#c8a030", "r", 0.18, 0.42, 0.64, 0.06], ["#c8a030", "r", 0.18, 0.54, 0.64, 0.06]]
+    HAY: [["#e2c04a", "r", 0.18, 0.32, 0.64, 0.36], ["#c8a030", "r", 0.18, 0.42, 0.64, 0.06], ["#c8a030", "r", 0.18, 0.54, 0.64, 0.06]],
+    JAM: [["#2c2416", "r", 0.28, 0.22, 0.44, 0.58], ["#c0392b", "r", 0.32, 0.34, 0.36, 0.4], ["#8a2030", "r", 0.32, 0.22, 0.36, 0.12]],
+    EGG: [["#2c2416", "e", 0.5, 0.52, 0.22, 0.3], ["#fffaf0", "e", 0.5, 0.52, 0.18, 0.26], ["#f4e8c8", "e", 0.44, 0.42, 0.06, 0.08]],
+    PIE: [["#2c2416", "e", 0.5, 0.56, 0.34, 0.2], ["#e2a62e", "e", 0.5, 0.55, 0.3, 0.18], ["#f3d48a", "e", 0.5, 0.5, 0.2, 0.1]],
+    FIG: [["#2c2416", "e", 0.5, 0.56, 0.2, 0.26], ["#7a2f6a", "e", 0.5, 0.56, 0.16, 0.22], ["#7d9a4a", "e", 0.5, 0.3, 0.08, 0.06]],
+    PEAR: [["#2c2416", "e", 0.5, 0.6, 0.2, 0.24], ["#c6d46a", "e", 0.5, 0.6, 0.16, 0.2], ["#c6d46a", "e", 0.5, 0.38, 0.12, 0.14], ["#6b3a22", "r", 0.48, 0.16, 0.04, 0.12]],
+    PLUM: [["#2c2416", "e", 0.5, 0.54, 0.22, 0.24], ["#7a2f6a", "e", 0.5, 0.54, 0.18, 0.2], ["#c46aa8", "e", 0.42, 0.44, 0.05, 0.05]],
+    DATE: [["#2c2416", "e", 0.5, 0.52, 0.16, 0.28], ["#8a5a32", "e", 0.5, 0.52, 0.12, 0.24], ["#6b3a22", "e", 0.5, 0.28, 0.05, 0.05]]
   };
   function drawCmd(ctx, w, h, cmd) {
     ctx.fillStyle = cmd[0];
@@ -558,6 +569,11 @@
     var ctx = canvas.getContext("2d");
     var w = canvas.width, h = canvas.height;
     ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = "#fffaf0";
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = "#2c2416";
+    ctx.lineWidth = Math.max(2, w * 0.04);
+    ctx.strokeRect(1, 1, w - 2, h - 2);
     var list = PICS[word] || [];
     for (var i = 0; i < list.length; i++) drawCmd(ctx, w, h, list[i]);
   }
@@ -582,6 +598,7 @@
   var directions = [];
   var words = [];
   var found = [];
+  var foundAt = Object.create(null);
   var anchorId = null;
   var revealed = null;
   var picture = false;
@@ -915,12 +932,12 @@
     };
   }
   function bannerText() {
-    if (screen === "menu") return "Look at the first letter and the last letter.";
-    if (screen === "group") return "Pick a group.";
+    if (screen === "menu") return "Look at the first letter. Then look at the last letter.";
+    if (screen === "group") return "Look at a group.";
     if (screen === "rest") return "All the words.";
     if (revealed) return revealed;
-    if (anchorId) return "Look at the last letter.";
-    return "Look at the first letter.";
+    if (anchorId) return "Look at the last letter of the word.";
+    return "Look at the first letter of a word.";
   }
   function clearNode(node) {
     while (node.firstChild) node.removeChild(node.firstChild);
@@ -1017,6 +1034,7 @@
     directions = res.directions.slice();
     words = group.words.slice();
     found = [];
+    foundAt = Object.create(null);
     anchorId = null;
     revealed = null;
     picture = false;
@@ -1111,6 +1129,7 @@
     }
     if (hit) {
       found.push(hit.word);
+      foundAt[hit.word] = clock;
       anchorId = null;
       playTone();
       if (found.length === words.length) {
@@ -1278,7 +1297,19 @@
       y: m.pad + row * (m.side + m.gap) + m.side / 2
     };
   }
-  function addBand(svg, x1, y1, x2, y2, thick) {
+  function bandSweep(word) {
+    if (checking || screen === "rest") return 1;
+    var t0 = foundAt[word];
+    if (!t0) return 1;
+    var t = (clock - t0) / 420;
+    if (t >= 1) return 1;
+    if (t <= 0) return 0.08;
+    return 0.08 + 0.92 * (1 - Math.pow(1 - t, 3));
+  }
+  function addBand(svg, x1, y1, x2, y2, thick, sweep) {
+    var t = sweep == null ? 1 : sweep;
+    var x2s = x1 + (x2 - x1) * t;
+    var y2s = y1 + (y2 - y1) * t;
     var rim = Math.max(2, Math.round(thick * 0.08));
     var edge = document.createElementNS("http://www.w3.org/2000/svg", "line");
     var line = document.createElementNS("http://www.w3.org/2000/svg", "line");
@@ -1286,8 +1317,8 @@
     for (var i = 0; i < nodes.length; i++) {
       nodes[i].setAttribute("x1", String(x1));
       nodes[i].setAttribute("y1", String(y1));
-      nodes[i].setAttribute("x2", String(x2));
-      nodes[i].setAttribute("y2", String(y2));
+      nodes[i].setAttribute("x2", String(x2s));
+      nodes[i].setAttribute("y2", String(y2s));
       nodes[i].setAttribute("stroke-linecap", "round");
     }
     edge.setAttribute("stroke", "#6b4e16");
@@ -1317,7 +1348,7 @@
       var b = cells[cells.length - 1].split("-");
       var p1 = bandPoint(m, Number(a[0]), Number(a[1]));
       var p2 = bandPoint(m, Number(b[0]), Number(b[1]));
-      addBand(svg, p1.x, p1.y, p2.x, p2.y, thick);
+      addBand(svg, p1.x, p1.y, p2.x, p2.y, thick, bandSweep(placements[i].word));
     }
   }
   function letterDrift() {
@@ -2337,7 +2368,7 @@
     });
     runCase("seed1-groups", function () {
       var bands = ["tiny", "little", "shop", "rush"];
-      var littleFree = { snack: 1, toys: 1, animals: 1, clothes: 1, home: 1, outside: 1 };
+      var littleFree = { snack: 1, toys: 1, animals: 1, clothes: 1, home: 1, outside: 1, fruit: 1 };
       for (var b = 0; b < bands.length; b++) {
         var list = PLAY[bands[b]];
         for (var i = 0; i < list.length; i++) {
@@ -2643,7 +2674,7 @@
       start("shop");
       for (var i = 0; i < views.length; i++) sceneFits(targetsAt(views[i][0], views[i][1]), views[i][0], views[i][1], "fit-no-scroll shop groups");
       var shopGroups = columnCount(targetsAt(2000, 1125), "group-");
-      if (shopGroups.n !== 8 || shopGroups.side > 160) fail("fit-no-scroll grew the Shopkeeper groups.");
+      if (shopGroups.n !== 9 || shopGroups.side > 160) fail("fit-no-scroll grew the Shopkeeper groups.");
       start("rush");
       for (var r = 0; r < views.length; r++) sceneFits(targetsAt(views[r][0], views[r][1]), views[r][0], views[r][1], "fit-no-scroll rush groups");
       if (!targetsAt(390, 844).targets.some(function (t) { return t.id === "backward"; })) fail("fit-no-scroll hid Backward.");

@@ -119,10 +119,18 @@
   .cell, .sym {
     display: grid; place-items: center; text-align: center; line-height: 1;
   }
-  .hole { background: var(--card); box-shadow: inset 0 0 0 3px #e4d3b0; }
-  .given { background: var(--card); }
-  .placed { background: var(--child); }
   .latched { outline: 4px solid var(--ink); outline-offset: -4px; }
+  @media (prefers-reduced-motion: no-preference) {
+    .latched { animation: latchhold 700ms ease-in-out infinite; }
+  }
+  @keyframes latchhold {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.035); }
+  }
+  .cell, .sym, .boxbtn { background-clip: padding-box; }
+  .hole { background: #fff8ea; box-shadow: inset 0 0 0 3px #c4a06a, inset 0 8px 12px rgba(90, 50, 16, 0.08); }
+  .given { background: #fffdf6; box-shadow: inset 0 0 0 2px #d8c49a; }
+  .placed { background: #fff6df; box-shadow: inset 0 0 0 2px #e2a62e; }
   .sym { background: var(--card); box-shadow: 0 4px 0 #e2d0b4; }
   .sym.live { background: var(--sun); box-shadow: 0 4px 0 var(--sun-d); }
   .dim { background: #efe6cf; opacity: 0.45; box-shadow: none; }
@@ -163,7 +171,8 @@
 <section id="screen-menu">
   <h1>Sudoku</h1>
   <p class="tag">Look at an empty square, then at the symbol that belongs there.</p>
-  <p class="tag">Ages 2 and up</p>
+  <p class="tag">The first look only holds the square. It does not fill it.</p>
+  <p class="tag">Ages 2 and up. No clock. A miss does nothing.</p>
   <div class="stack">
     <button id="tiny" class="choice" type="button" aria-pressed="true"><b>Picture Squares</b><small>Ages 2 to 3. Four pictures, and a very full board.</small></button>
     <button id="little" class="choice" type="button" aria-pressed="false"><b>Open Board</b><small>Ages 4 to 5. Four pictures, and more empty squares.</small></button>
@@ -620,6 +629,12 @@
   let viewMode = null;
   let fallbackUsed = false;
   let pictureOrder = ["sun", "moon", "star", "heart"];
+  const PICTURE_SETS = [
+    ["sun", "moon", "star", "heart"],
+    ["apple", "leaf", "flower", "berry"],
+    ["circle", "square", "triangle", "diamond"]
+  ];
+  let restAt = 0;
   let pinnedSeed = null;
   let genCounter = 1;
   let checking = false;
@@ -1372,12 +1387,126 @@
     ctx.bezierCurveTo(cx + s * 0.42, cy - s * 0.32, cx + s * 0.52, cy + s * 0.02, cx, cy + s * 0.32);
     ctx.fill();
   }
+  function drawApple(ctx, w, h) {
+    const s = Math.min(w, h);
+    const cx = w / 2;
+    const cy = h / 2 + s * 0.04;
+    ctx.fillStyle = "#c42828";
+    ctx.beginPath();
+    ctx.arc(cx - s * 0.12, cy, s * 0.26, 0, Math.PI * 2);
+    ctx.arc(cx + s * 0.12, cy, s * 0.26, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#2f7a32";
+    ctx.beginPath();
+    ctx.ellipse(cx + s * 0.1, cy - s * 0.28, s * 0.12, s * 0.06, -0.6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#5a3210";
+    ctx.lineWidth = Math.max(2, s * 0.04);
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - s * 0.18);
+    ctx.lineTo(cx, cy - s * 0.34);
+    ctx.stroke();
+  }
+  function drawLeaf(ctx, w, h) {
+    const s = Math.min(w, h);
+    const cx = w / 2;
+    const cy = h / 2;
+    ctx.fillStyle = "#2f8a3e";
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - s * 0.36);
+    ctx.quadraticCurveTo(cx + s * 0.38, cy - s * 0.04, cx, cy + s * 0.36);
+    ctx.quadraticCurveTo(cx - s * 0.38, cy - s * 0.04, cx, cy - s * 0.36);
+    ctx.fill();
+    ctx.strokeStyle = "#1d5a28";
+    ctx.lineWidth = Math.max(2, s * 0.035);
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - s * 0.28);
+    ctx.lineTo(cx, cy + s * 0.28);
+    ctx.stroke();
+  }
+  function drawFlower(ctx, w, h) {
+    const s = Math.min(w, h);
+    const cx = w / 2;
+    const cy = h / 2;
+    ctx.fillStyle = "#e85a9a";
+    for (let i = 0; i < 5; i++) {
+      const a = -Math.PI / 2 + i * Math.PI * 2 / 5;
+      ctx.beginPath();
+      ctx.arc(cx + Math.cos(a) * s * 0.18, cy + Math.sin(a) * s * 0.18, s * 0.14, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = "#f5c518";
+    ctx.beginPath();
+    ctx.arc(cx, cy, s * 0.1, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  function drawBerry(ctx, w, h) {
+    const s = Math.min(w, h);
+    const cx = w / 2;
+    const cy = h / 2 + s * 0.04;
+    ctx.fillStyle = "#6a2a8a";
+    ctx.beginPath();
+    ctx.arc(cx - s * 0.12, cy + s * 0.04, s * 0.16, 0, Math.PI * 2);
+    ctx.arc(cx + s * 0.12, cy + s * 0.04, s * 0.16, 0, Math.PI * 2);
+    ctx.arc(cx, cy - s * 0.1, s * 0.16, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#2f7a32";
+    ctx.beginPath();
+    ctx.ellipse(cx, cy - s * 0.28, s * 0.14, s * 0.06, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  function drawCircle(ctx, w, h) {
+    const s = Math.min(w, h);
+    ctx.fillStyle = "#d35400";
+    ctx.beginPath();
+    ctx.arc(w / 2, h / 2, s * 0.32, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  function drawSquare(ctx, w, h) {
+    const s = Math.min(w, h);
+    const side = s * 0.52;
+    ctx.fillStyle = "#1d6fd4";
+    ctx.fillRect(w / 2 - side / 2, h / 2 - side / 2, side, side);
+  }
+  function drawTriangle(ctx, w, h) {
+    const s = Math.min(w, h);
+    const cx = w / 2;
+    const cy = h / 2;
+    ctx.fillStyle = "#1f8a4c";
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - s * 0.34);
+    ctx.lineTo(cx + s * 0.34, cy + s * 0.28);
+    ctx.lineTo(cx - s * 0.34, cy + s * 0.28);
+    ctx.closePath();
+    ctx.fill();
+  }
+  function drawDiamond(ctx, w, h) {
+    const s = Math.min(w, h);
+    const cx = w / 2;
+    const cy = h / 2;
+    ctx.fillStyle = "#8a3a9a";
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - s * 0.36);
+    ctx.lineTo(cx + s * 0.28, cy);
+    ctx.lineTo(cx, cy + s * 0.36);
+    ctx.lineTo(cx - s * 0.28, cy);
+    ctx.closePath();
+    ctx.fill();
+  }
   function drawName(ctx, name, w, h) {
     ctx.clearRect(0, 0, w, h);
     if (name === "sun") drawSun(ctx, w, h);
     else if (name === "moon") drawMoon(ctx, w, h);
     else if (name === "star") drawStar(ctx, w, h);
     else if (name === "heart") drawHeart(ctx, w, h);
+    else if (name === "apple") drawApple(ctx, w, h);
+    else if (name === "leaf") drawLeaf(ctx, w, h);
+    else if (name === "flower") drawFlower(ctx, w, h);
+    else if (name === "berry") drawBerry(ctx, w, h);
+    else if (name === "circle") drawCircle(ctx, w, h);
+    else if (name === "square") drawSquare(ctx, w, h);
+    else if (name === "triangle") drawTriangle(ctx, w, h);
+    else if (name === "diamond") drawDiamond(ctx, w, h);
   }
   function paintSymbol(el, value, w, h) {
     if (picturesOn()) {
@@ -1585,6 +1714,68 @@
     placeEyes(bannerItem);
     syncPieces(lay);
     syncAnother(lay);
+    paintBoard(lay);
+  }
+  function paintBoard(lay) {
+    const canvas = document.getElementById("view");
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const bw = Math.max(1, Math.round(w * dpr));
+    const bh = Math.max(1, Math.round(h * dpr));
+    if (canvas.width !== bw || canvas.height !== bh) {
+      canvas.width = bw;
+      canvas.height = bh;
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = "#6b3e1f";
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = "#2f5a32";
+    ctx.fillRect(8, 8, w - 16, h - 16);
+    ctx.fillStyle = "rgba(255, 248, 220, 0.05)";
+    for (let y = 8; y < h - 8; y += 8) ctx.fillRect(8, y, w - 16, 1);
+    if ((screenId !== "board" && screenId !== "rest") || !sizeN || !lay) return;
+    let minX = w;
+    let minY = h;
+    let maxX = 0;
+    let maxY = 0;
+    let found = false;
+    for (let i = 0; i < lay.items.length; i++) {
+      const item = lay.items[i];
+      if (item.role !== "cell" && item.role !== "given" && item.role !== "placed" && item.role !== "box") continue;
+      found = true;
+      if (item.x < minX) minX = item.x;
+      if (item.y < minY) minY = item.y;
+      if (item.x + item.w > maxX) maxX = item.x + item.w;
+      if (item.y + item.h > maxY) maxY = item.y + item.h;
+    }
+    if (!found) return;
+    ctx.fillStyle = "#8a5428";
+    ctx.fillRect(minX - 10, minY - 10, maxX - minX + 20, maxY - minY + 20);
+    ctx.strokeStyle = "rgba(70, 36, 12, 0.35)";
+    ctx.lineWidth = 1;
+    for (let gx = minX - 8; gx < maxX + 8; gx += 10) {
+      ctx.beginPath();
+      ctx.moveTo(gx, minY - 10);
+      ctx.lineTo(gx + 3, maxY + 10);
+      ctx.stroke();
+    }
+    if (screenId === "rest" && solved && !checking && !reduceMotion) {
+      const age = Math.max(0, clock - restAt);
+      const cx = (minX + maxX) / 2;
+      const cy = (minY + maxY) / 2;
+      for (let i = 0; i < 16; i++) {
+        const a = (i / 16) * Math.PI * 2 + age / 280;
+        const dist = 18 + (age % 900) / 16;
+        ctx.fillStyle = i % 2 ? "#ffe08a" : "#fffdf6";
+        ctx.beginPath();
+        ctx.arc(cx + Math.cos(a) * dist, cy + Math.sin(a) * dist - age / 45, 2.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
   }
   function drawBox(canvas, b, w, h) {
     const ctx = canvas.getContext("2d");
@@ -1639,7 +1830,7 @@
     clue = puzzle.map(function (v) { return v !== 0; });
     clueCount = gen.givens;
     fallbackUsed = gen.fallbackUsed;
-    pictureOrder = rngShuffle(makeRng(seed), ["sun", "moon", "star", "heart"]);
+    pictureOrder = rngShuffle(makeRng(seed), PICTURE_SETS[seed % PICTURE_SETS.length]);
     placed = [];
     latched = null;
     hintInfo = null;
@@ -1690,6 +1881,7 @@
       solved = true;
       latched = null;
       hintInfo = null;
+      restAt = clock;
       beep(659, 90);
       go("rest");
       return;
@@ -1874,25 +2066,17 @@
     const target = gazeTarget();
     const key = target ? target.key : null;
     if (dwellKey && !key) {
-      if (!leaveAt) leaveAt = now;
-      if (now - leaveAt >= LEAVE_MS) {
-        dwellKey = null;
-        dwellFired = false;
-        leaveAt = 0;
-        dwellProgress = 0;
-        gazeEl.style.setProperty("--p", "0%");
-        return;
-      }
-      gazeEl.style.setProperty("--p", Math.round(dwellProgress * 100) + "%");
+      dwellKey = null;
+      dwellFired = false;
+      leaveAt = 0;
+      dwellProgress = 0;
+      gazeEl.style.setProperty("--p", "0%");
       return;
     }
     if (key && key !== dwellKey) {
       dwellKey = key;
       dwellStart = now;
       dwellFired = false;
-      leaveAt = 0;
-    } else if (key && leaveAt) {
-      dwellStart += now - leaveAt;
       leaveAt = 0;
     }
     let p = 0;

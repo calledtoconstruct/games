@@ -34,7 +34,7 @@ Joseph Woolley made these games. The license is [MIT](LICENSE).
 
 ## Pop Pals
 
-A touchscreen whack-a-mole for ages 2 and up. Pick a place (safari, ocean, pets, or forest), tap the animals that live there, and hear their sounds. The speeds are Burrow, Meadow, Explorer, Ranger, and Ranger Rush.
+A touchscreen whack-a-mole for ages 2 and up. Pick a place (safari, ocean, pets, or forest), tap the animals that live there, and hear their sounds. Each place has six pals, including rhino, seal, guinea pig, or hedgehog. The speeds are Burrow, Meadow, Explorer, Ranger, and Ranger Rush.
 
 Open `pop-pals/index.html` in a browser, or play [Pop Pals](https://calledtoconstruct.github.io/games/pop-pals/).
 
@@ -42,7 +42,7 @@ If a gaze daemon is listening at `ws://127.0.0.1:7081` (start it with `--ws 127.
 
 ## Sugar Counter
 
-A bakery and ice cream counter for ages 2 and up. Pick a level, then decorate. Sprinkle gets donuts and cupcakes, with no clock. Birthday adds cakes and picture orders, still with no clock. Each visit shuffles the order deck, and the same card does not come back as the very next one when the deck starts over. Scooper adds scooped cones and soft serve, plus a four-minute wait that ends with "Take your time" and does not send the customer away. Lunch Rush packs a box of two or three treats. The customer stays calm, then patient, then a little worried, and leaves kindly if the box is not finished. A finished box brings the next customer. A short press leaves one icing splat, one scoop, or one swirl. A longer drag draws a stripe of splats. Sprinkles scatter in a little cloud. Drag a scoop off the cone to put it back. Hold a soft-serve press to make the swirl taller. When a customer leaves, the treat stays on the counter. Item ready sits beside the treat. Back to Menu returns to the level picker and keeps the level you picked. On Lunch Rush the customer starts happy and grows impatient as the clock runs down.
+A bakery and ice cream counter for ages 2 and up. Pick a level, then decorate. Sprinkle gets donuts and cupcakes, with no clock. Birthday adds cakes, cookies, and picture orders, still with no clock. Each visit shuffles the order deck, and the same card does not come back as the very next one when the deck starts over. Scooper adds scooped cones and soft serve, plus a four-minute wait that ends with "Take your time" and does not send the customer away. Lunch Rush packs a box of two or three treats. The customer stays calm, then patient, then a little worried, and leaves kindly if the box is not finished. A finished box brings the next customer. A short press leaves one icing splat, one scoop, or one swirl. A longer drag draws a stripe of splats. Sprinkles scatter in a little cloud. Drag a scoop off the cone to put it back. Hold a soft-serve press to make the swirl taller. When a customer leaves, the treat stays on the counter. Item ready sits beside the treat. Back to Menu returns to the level picker and keeps the level you picked. On Lunch Rush the customer starts happy and grows impatient as the clock runs down.
 
 Open `sugar-counter/index.html` in a browser, or play [Sugar Counter](https://calledtoconstruct.github.io/games/sugar-counter/).
 
@@ -50,7 +50,7 @@ If a gaze daemon is listening at `ws://127.0.0.1:7081` (start it with `--ws 127.
 
 ## Sun Garden
 
-A garden for ages 2 and up. Flowers is a flower garden. Market grows food for the town. Sprout waters two big flowers while the sun moves. Sunbeam can park the sun. Orchard adds trees and a shade cloth that lasts half a day. Market Day uses the sun's trip across the sky as the clock. A cart comes for every ripe crop and leaves anything still growing. Food the town asked for cheers them up. Other ripe food makes them tired of that food. Banana and coconut trees stay standing: the cart takes the fruit, and only every second or third crop does it take the whole tree. On Market Day the town can ask for two foods at once, or more when every one of them is a fast grower. The town only asks for a food that is growing in the garden. A face on the market card shows how the town feels: enough of the food they want makes them happy, and the same unwanted food twice makes them tired of it. Each visit shuffles which plant is in which plot. After a harvest of any other crop, or when a tree is finally taken, that plot sprouts a different plant. The town only asks for a plant that is still in the garden.
+A garden for ages 2 and up. Flowers is a flower garden. Market grows food for the town. Sprout waters two big flowers while the sun moves. Sunbeam can park the sun. Later flower beds add tulips, and the bigger market adds corn. Orchard adds trees and a shade cloth that lasts half a day. Market Day uses the sun's trip across the sky as the clock. A cart comes for every ripe crop and leaves anything still growing. Food the town asked for cheers them up. Other ripe food makes them tired of that food. Banana and coconut trees stay standing: the cart takes the fruit, and only every second or third crop does it take the whole tree. On Market Day the town can ask for two foods at once, or more when every one of them is a fast grower. The town only asks for a food that is growing in the garden. A face on the market card shows how the town feels: enough of the food they want makes them happy, and the same unwanted food twice makes them tired of it. Each visit shuffles which plant is in which plot. After a harvest of any other crop, or when a tree is finally taken, that plot sprouts a different plant. The town only asks for a plant that is still in the garden.
 
 Open `sun-garden/index.html` in a browser, or play [Sun Garden](https://calledtoconstruct.github.io/games/sun-garden/).
 
@@ -58,7 +58,7 @@ Mouse, touch, and gaze do the same work. Holding Water puts a can on the pointer
 
 ## Saddle Up!
 
-A horse farm for ages 2 and up. Pick Sunny, Patches, Cloud, or Buddy. Brush the coat, fill the trough, put the saddle on, clean the hoof, and feed an apple or a carrot. When that care is done, the banner says the horse is ready. Pony Walk then takes a short walk, with no clock. Trail Ride adds a ride and a gentle race, still with no clock. Barn Day adds jumps, a race, cattle, and a long barn day. Cross Country is faster jumps from the saddle, cattle, and a shorter barn day. Any band can call the vet.
+A horse farm for ages 2 and up. Pick Sunny, Patches, Cloud, Buddy, or Maple. Brush the coat, fill the trough, put the saddle on, clean the hoof, and feed an apple or a carrot. When that care is done, the banner says the horse is ready. Pony Walk then takes a short walk, with no clock. Trail Ride adds a ride and a gentle race, still with no clock. Barn Day adds jumps, a race, cattle, and a long barn day. Cross Country is faster jumps from the saddle, cattle, and a shorter barn day. Any band can call the vet.
 
 Open `saddle-up/index.html` in a browser, or play [Saddle Up!](https://calledtoconstruct.github.io/games/saddle-up/).
 
@@ -134,7 +134,7 @@ If a gaze daemon is listening at `ws://127.0.0.1:7081` (start it with `--ws 127.
 
 ## Memory Match
 
-A matching game for ages 2 and up. Turn over two cards to find a pair of animals, foods, or shapes. Peek Pairs has two pairs. Pair Party has three. Card Table has six, and Big Deck has eight. Nothing is timed, and nothing counts turns.
+A matching game for ages 2 and up. Turn over two cards to find a pair. The decks are animals, food, shapes, weather, toys, and bugs. Peek Pairs has two pairs. Pair Party has three. Card Table has six, and Big Deck has eight. Nothing is timed, and nothing counts turns.
 
 Open `memory-match/index.html` in a browser, or play [Memory Match](https://calledtoconstruct.github.io/games/memory-match/).
 
@@ -166,7 +166,7 @@ If a gaze daemon is listening at `ws://127.0.0.1:7081` (start it with `--ws 127.
 
 ## Follow the Lights
 
-A memory game for ages 2 and up. Watch the pads light up, then look at them in the same order. Each time the chain gets one longer. One Light has two pads. Light Show has three. Light Chain and Long Chain have four. A slip just shows the lights again. Nothing is timed while you repeat.
+A memory game for ages 2 and up. Watch the pads light up, then look at them in the same order. Each time the chain gets one longer. One Light has two pads. Light Show has three. Light Chain and Long Chain have four. The scenes are Meadow, Night, Ocean, and Candy. A slip just shows the lights again. Nothing is timed while you repeat.
 
 Open `follow-the-lights/index.html` in a browser, or play [Follow the Lights](https://calledtoconstruct.github.io/games/follow-the-lights/).
 
@@ -230,7 +230,7 @@ If a gaze daemon is listening at `ws://127.0.0.1:7081` (start it with `--ws 127.
 
 ## Two Pairs of Eyes
 
-A team game for two. The guide looks at the map with an eye tracker, and the helper walks the explorer through a dark cave with a mouse or the arrow keys. The helper sees a soft light wherever the guide is looking. Little Cave has one gem. Cozy Cave, Deep Cave, and Giant Cave have more gems and puddles. It works best on one computer with two screens, and there is a one-screen and a solo way to play. The helper's window is the same page with `?cave`, and that window does not open the gaze socket. Nothing is timed.
+A team game for two. The guide looks at the map with an eye tracker, and the helper walks the explorer through a dark cave with a mouse or the arrow keys. The helper sees a soft light wherever the guide is looking. Little Cave has one gem. Cozy Cave, Deep Cave, and Giant Cave have more gems and puddles. Each cave can open a second room of the same size. It works best on one computer with two screens, and there is a one-screen and a solo way to play. The helper's window is the same page with `?cave`, and that window does not open the gaze socket. Nothing is timed.
 
 Open `two-pairs-of-eyes/index.html` in a browser, or play [Two Pairs of Eyes](https://calledtoconstruct.github.io/games/two-pairs-of-eyes/).
 

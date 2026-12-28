@@ -126,8 +126,8 @@
   <div id="menu-card"></div>
   <div id="menu-copy">
     <h1>Maze</h1>
-    <p>Look at the next dot. The meeple walks there.</p>
-    <p>Ages 2 and up</p>
+    <p>Look at the next stone. The meeple walks.</p>
+    <p>A wrong turn walks back. No clock.</p>
   </div>
   <button id="tiny" type="button" aria-pressed="true"><b>First Steps</b><small>Ages 2 to 3. A short path. Sometimes a wrong turn.</small></button>
   <button id="little" type="button" aria-pressed="false"><b>Hedge Row</b><small>Ages 4 to 5. The next dots light. Up to three.</small></button>
@@ -154,6 +154,13 @@
     maze: "Look at the next stone.",
     rest: "You made it."
   };
+  const CLEARINGS = [
+    { hedge: "#2f6a32", hedgeD: "#1d4520", hedgeL: "#4e8a48", floor: "#efe2c4", floorD: "#e2d0a8", grass: "#6a9a4a" },
+    { hedge: "#3a5c28", hedgeD: "#243818", hedgeL: "#5a7a38", floor: "#e8d8b0", floorD: "#d4c090", grass: "#7aa050" },
+    { hedge: "#2a5a48", hedgeD: "#18382c", hedgeL: "#3e7a62", floor: "#f0e6cc", floorD: "#ddd0b0", grass: "#5e8a58" }
+  ];
+  let clearing = CLEARINGS[0];
+  let restAt = 0;
 
   function makeRng(seed) {
     let state = seed >>> 0;
@@ -1212,6 +1219,8 @@
     slide = null;
     trailOn = false;
     stoneKey = "";
+    clearing = CLEARINGS[s % CLEARINGS.length];
+    restAt = 0;
   }
 
   function bannerText() { return BANNERS[screen] || BANNERS.menu; }
@@ -1296,11 +1305,12 @@
     token = stoneId;
     moves += 1;
     trailOn = false;
-    if (!checking && !reducedMotion()) slide = { ids: walk.slice(), t0: clock, ms: 400 };
+    if (!checking && !reducedMotion()) slide = { ids: walk.slice(), t0: clock, ms: 480 };
     else slide = null;
     blip();
     if (stoneId === maze.goal) {
       finished += 1;
+      restAt = clock;
       go("rest");
     } else {
       render();
@@ -1627,11 +1637,17 @@
   function hasEdge(a, b, cols, edgeSet) {
     return edgeSet.has(edgeKey(a, b, cols));
   }
+  function walkEase(t) {
+    if (t <= 0) return 0;
+    if (t >= 1) return 1;
+    return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+  }
   function pointAlong(ids, t, m) {
     const pts = ids.map(function (id) { return cellCenter(id, m); });
     if (!pts.length) return { x: 0, y: 0 };
     if (pts.length === 1 || t <= 0) return pts[0];
     if (t >= 1) return pts[pts.length - 1];
+    t = walkEase(t);
     const seg = [];
     let total = 0;
     for (let i = 1; i < pts.length; i++) {
@@ -1658,13 +1674,36 @@
     const w = window.innerWidth;
     const h = window.innerHeight;
     ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = "#f4f0d8";
+    ctx.fillStyle = clearing.grass;
     ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = "rgba(255, 248, 220, 0.08)";
+    for (let gy = 0; gy < h; gy += 10) ctx.fillRect(0, gy, w, 2);
     if ((screen !== "maze" && screen !== "rest") || !maze) return;
     const m = gridMetrics();
     const edgeSet = new Set(maze.edges);
-    ctx.fillStyle = "#4a2c14";
+    const open = {};
+    for (let i = 0; i < maze.cells.length; i++) open[maze.cells[i]] = true;
+    ctx.fillStyle = clearing.hedgeD;
+    ctx.fillRect(m.ox - 6, m.oy - 6, m.pitch * m.cols + 12, m.pitch * m.rows + 12);
+    ctx.fillStyle = clearing.hedge;
     ctx.fillRect(m.ox, m.oy, m.pitch * m.cols, m.pitch * m.rows);
+    for (let r = 0; r < m.rows; r++) {
+      for (let c = 0; c < m.cols; c++) {
+        const id = idOf(r, c);
+        if (open[id]) continue;
+        const x = m.ox + c * m.pitch;
+        const y = m.oy + r * m.pitch;
+        ctx.fillStyle = clearing.grass;
+        ctx.beginPath();
+        ctx.ellipse(x + m.pitch * 0.5, y + m.pitch * 0.55, m.pitch * 0.28, m.pitch * 0.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = clearing.hedgeL;
+        ctx.beginPath();
+        ctx.arc(x + m.pitch * 0.32, y + m.pitch * 0.38, m.pitch * 0.16, 0, Math.PI * 2);
+        ctx.arc(x + m.pitch * 0.62, y + m.pitch * 0.42, m.pitch * 0.18, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
     const lit = mazeLit(maze, token);
     for (let i = 0; i < maze.cells.length; i++) {
       const id = maze.cells[i];
@@ -1679,8 +1718,29 @@
       if (rc[0] > 0 && hasEdge(id, idOf(rc[0] - 1, rc[1]), m.cols, edgeSet)) T = 0;
       if (rc[1] + 1 < m.cols && hasEdge(id, idOf(rc[0], rc[1] + 1), m.cols, edgeSet)) R = 0;
       if (rc[0] + 1 < m.rows && hasEdge(id, idOf(rc[0] + 1, rc[1]), m.cols, edgeSet)) B = 0;
-      ctx.fillStyle = "#fff8e8";
+      ctx.fillStyle = clearing.hedgeD;
+      ctx.fillRect(x, y, m.pitch, m.pitch);
+      ctx.fillStyle = clearing.floor;
       ctx.fillRect(x + L, y + T, Math.max(0, m.pitch - L - R), Math.max(0, m.pitch - T - B));
+      ctx.fillStyle = clearing.floorD;
+      ctx.fillRect(x + L, y + T, Math.max(0, m.pitch - L - R), Math.max(2, m.pitch * 0.06));
+    }
+    for (let i = 0; i < maze.stones.length; i++) {
+      const id = maze.stones[i];
+      if (lit.indexOf(id) >= 0 && screen === "maze") continue;
+      const p = cellCenter(id, m);
+      const rad = Math.max(4, m.pitch * 0.12);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, rad, 0, Math.PI * 2);
+      ctx.fillStyle = "#c4a15a";
+      ctx.fill();
+      if (id === maze.goal) {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, rad + 4, 0, Math.PI * 2);
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = "#1f8a4c";
+        ctx.stroke();
+      }
     }
     if (trailOn && !reducedMotion() && dwellKey && dwellProgress > 0 && !dwellFired && !dwellOffAt) {
       const btn = document.getElementById(dwellKey);
@@ -1703,16 +1763,35 @@
       }
     }
     let pos = cellCenter(token, m);
+    let bob = 0;
     if (slide && !checking && !reducedMotion()) {
       const t = slide.ms > 0 ? (clock - slide.t0) / slide.ms : 1;
-      pos = pointAlong(slide.ids, Math.max(0, Math.min(1, t)), m);
+      const u = Math.max(0, Math.min(1, t));
+      pos = pointAlong(slide.ids, u, m);
+      bob = Math.sin(u * Math.PI * 4) * m.pitch * 0.04;
     }
-    drawMeeple(pos.x, pos.y, m.pitch * 0.62);
+    drawMeeple(pos.x, pos.y - bob, m.pitch * 0.62);
+    if (screen === "rest" && !checking && !reducedMotion()) {
+      const age = Math.max(0, clock - restAt);
+      const gp = cellCenter(maze.goal, m);
+      for (let i = 0; i < 14; i++) {
+        const a = (i / 14) * Math.PI * 2 + age / 260;
+        const dist = 12 + (age % 800) / 20;
+        ctx.fillStyle = i % 2 ? "#ffe08a" : "#fffdf6";
+        ctx.beginPath();
+        ctx.arc(gp.x + Math.cos(a) * dist, gp.y + Math.sin(a) * dist - age / 50, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
   }
 
   function drawMeeple(x, y, s) {
     ctx.save();
     ctx.translate(x, y);
+    ctx.fillStyle = "rgba(20, 30, 50, 0.28)";
+    ctx.beginPath();
+    ctx.ellipse(0, s * 0.38, s * 0.28, s * 0.08, 0, 0, Math.PI * 2);
+    ctx.fill();
     ctx.fillStyle = "#2458a8";
     ctx.strokeStyle = "#fffdf6";
     ctx.lineWidth = Math.max(2, s * 0.08);
@@ -1727,6 +1806,12 @@
     ctx.lineTo(s * 0.15, -s * 0.04);
     ctx.closePath();
     ctx.fill();
+    ctx.fillStyle = "#1a3f7a";
+    ctx.beginPath();
+    ctx.arc(-s * 0.06, -s * 0.18, s * 0.035, 0, Math.PI * 2);
+    ctx.arc(s * 0.06, -s * 0.18, s * 0.035, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#2458a8";
     ctx.beginPath();
     ctx.arc(0, -s * 0.16, s * 0.18, 0, Math.PI * 2);
     ctx.moveTo(-s * 0.15, -s * 0.02);

@@ -148,6 +148,23 @@
   @media (prefers-reduced-motion: reduce) {
     .big, .mid, .choice { transition: none; }
   }
+  #how-open, #how-close {
+    border: none; border-radius: 18px; min-height: 72px;
+    font-weight: 800; font-size: 22px; color: var(--ink);
+    background: #fff; box-shadow: 0 5px 0 #d5c4a1; width: 100%; margin-top: 10px;
+  }
+  #how {
+    position: fixed; z-index: 55; left: 50%; top: 50%;
+    transform: translate(-50%, -50%);
+    width: min(480px, calc(100% - 24px));
+    max-height: calc(100dvh - 24px); overflow: auto;
+    background: var(--card); border-radius: 28px;
+    padding: 18px 16px 16px;
+    box-shadow: 0 18px 50px rgba(20, 40, 20, 0.28);
+  }
+  #how[hidden] { display: none !important; }
+  #how ol { margin: 8px 0 14px; padding-left: 22px; }
+  #how li { margin: 6px 0; font-size: 16px; line-height: 1.3; }
 </style>
 </head>
 <body>
@@ -177,7 +194,7 @@
 <div class="panel" id="screen-start">
   <p class="tag" id="tag">A garden for a sunny day</p>
   <h1>Sun Garden</h1>
-  <p class="ages">Ages 2 and up. Tap, drag, or look.</p>
+    <p class="ages">Ages 2 and up. Tap, drag, or look. Hold water or sun by looking.</p>
   <div class="stack">
     <button id="flowers" class="big" type="button">Flowers</button>
     <button id="market" class="mid" type="button">Market</button>
@@ -188,6 +205,18 @@
     <button class="choice" type="button" data-level="shop" aria-pressed="false"><b>Orchard</b><small>Ages 6 to 8. Flowers, or food with trees. Shade lasts half a day.</small></button>
     <button class="choice" type="button" data-level="rush" aria-pressed="false"><b>Market Day</b><small>Ages 9 and up. The sun's trip is the clock. The town may ask for two foods, or more when they all grow quickly.</small></button>
   </div>
+  <button id="how-open" type="button">How to play</button>
+</div>
+<div id="how" hidden>
+  <h1>How to play</h1>
+  <ol>
+    <li>Pick a garden speed. Flowers is always open. Market opens after Sprout.</li>
+    <li>Tap a plant and hold to water it, or look at it until the ring fills and keep looking. Look away to stop.</li>
+    <li>From Sunbeam up, drag the sun, or look at the sun and hold, so plants get the light they like.</li>
+    <li>On Orchard and Market Day, shade cloth lasts half a day. Market Day is a clock made by the sun.</li>
+    <li>Tulips join the flower beds, and corn joins the bigger market. Touch still works while Eyes is showing.</li>
+  </ol>
+  <button id="how-close" type="button">Got it</button>
 </div>
 <script>
 (function () {
@@ -209,7 +238,8 @@
         { kind: "daisy", name: "Daisy", likes: "sun", bed: 0, x: 0.78, hue: "#fff6ea" },
         { kind: "rose", name: "Rose", likes: "sun", bed: 0, x: 0.5, hue: "#d6457a" },
         { kind: "violet", name: "Violet", likes: "shade", bed: 0, x: 0.08, hue: "#7a4ea3" },
-        { kind: "fern", name: "Fern", likes: "shade", bed: 0, x: 0.62, hue: "#2f8a3e" }
+        { kind: "fern", name: "Fern", likes: "shade", bed: 0, x: 0.62, hue: "#2f8a3e" },
+        { kind: "tulip", name: "Tulip", likes: "sun", bed: 0, x: 0.4, hue: "#e25b6a" }
       ],
       market: [
         { kind: "wheat", name: "Wheat", likes: "sun", bed: 0, x: 0.14, hue: "#e2b84a" },
@@ -224,7 +254,8 @@
         { kind: "rose", name: "Rose", likes: "sun", bed: 0, x: 0.38, hue: "#d6457a" },
         { kind: "fern", name: "Fern", likes: "shade", bed: 1, x: 0.64, hue: "#2f8a3e" },
         { kind: "daisy", name: "Daisy", likes: "sun", bed: 1, x: 0.86, hue: "#fff6ea" },
-        { kind: "violet", name: "Violet", likes: "shade", bed: 1, x: 0.5, hue: "#7a4ea3" }
+        { kind: "violet", name: "Violet", likes: "shade", bed: 1, x: 0.5, hue: "#7a4ea3" },
+        { kind: "tulip", name: "Tulip", likes: "sun", bed: 0, x: 0.28, hue: "#e25b6a" }
       ],
       market: [
         { kind: "coconut", name: "Coconut", likes: "sun", bed: 0, x: 0.08, hue: "#8d6a45" },
@@ -233,7 +264,8 @@
         { kind: "tomato", name: "Tomato", likes: "sun", bed: 1, x: 0.68, hue: "#e23b3b" },
         { kind: "lettuce", name: "Lettuce", likes: "shade", bed: 1, x: 0.84, hue: "#7dcea0" },
         { kind: "carrot", name: "Carrot", likes: "sun", bed: 1, x: 0.94, hue: "#e07a2f" },
-        { kind: "potato", name: "Potato", likes: "sun", bed: 0, x: 0.58, hue: "#c4a574" }
+        { kind: "potato", name: "Potato", likes: "sun", bed: 0, x: 0.58, hue: "#c4a574" },
+        { kind: "corn", name: "Corn", likes: "sun", bed: 1, x: 0.76, hue: "#f0d24a" }
       ]
     }
   };
@@ -328,7 +360,9 @@
     carrot: { n: 5, days: 2.5, sky: 0.32, spread: 0.1, scorch: 0.9, sip: 0.032, shade: 0.016, wilt: 0.65 },
     potato: { n: 3, days: 3.0, sky: 0.34, spread: 0.13, scorch: 0.84, sip: 0.035, shade: 0.017, wilt: 0.65 },
     banana: { n: 1, days: 4.5, sky: 0.74, spread: 0.02, sip: 0.042, shade: 0.018, wilt: 0.65 },
-    coconut: { n: 1, days: 5.5, sky: 0.94, spread: 0.02, sip: 0.028, shade: 0.015, wilt: 0.50 }
+    coconut: { n: 1, days: 5.5, sky: 0.94, spread: 0.02, sip: 0.028, shade: 0.015, wilt: 0.50 },
+    tulip: { n: 4, days: 2.4, sky: 0.5, spread: 0.13, sip: 0.023, shade: 0.012, wilt: 0.56 },
+    corn: { n: 4, days: 3.1, sky: 0.7, spread: 0.14, sip: 0.03, shade: 0.015, wilt: 0.52 }
   };
   function unitRand(n) {
     const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
@@ -672,6 +706,8 @@
     moodEl.textContent = moodLine();
   }
   function start(next) {
+    const how = document.getElementById("how");
+    if (how) how.hidden = true;
     mode = next === "market" && levelId !== "tiny" ? "market" : "flowers";
     plants = freshPlants();
     requests = buildRequests();
@@ -701,6 +737,8 @@
     watering = -1;
     sunDrag = false;
     releaseLatch();
+    const how = document.getElementById("how");
+    if (how) how.hidden = true;
     syncChrome();
     render();
   }
@@ -890,6 +928,13 @@
     drawCan();
     drawCart(L);
     const orb = arcPoint(sunU);
+    const glow = ctx.createRadialGradient(orb.x, orb.y, 8, orb.x, orb.y, 52);
+    glow.addColorStop(0, "rgba(255, 236, 150, 0.95)");
+    glow.addColorStop(1, "rgba(255, 212, 90, 0)");
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(orb.x, orb.y, 52, 0, Math.PI * 2);
+    ctx.fill();
     ctx.fillStyle = "#ffd45a";
     ctx.beginPath();
     ctx.arc(orb.x, orb.y, 28, 0, Math.PI * 2);
@@ -897,6 +942,15 @@
     ctx.strokeStyle = "#e2a62e";
     ctx.lineWidth = 4;
     ctx.stroke();
+    ctx.strokeStyle = "rgba(255, 214, 90, 0.85)";
+    ctx.lineWidth = 3;
+    for (let i = 0; i < 8; i++) {
+      const a = (clock || 0) / 1800 + i * Math.PI / 4;
+      ctx.beginPath();
+      ctx.moveTo(orb.x + Math.cos(a) * 34, orb.y + Math.sin(a) * 34);
+      ctx.lineTo(orb.x + Math.cos(a) * 46, orb.y + Math.sin(a) * 46);
+      ctx.stroke();
+    }
   }
   function drawArc(L) {
     ctx.strokeStyle = "rgba(255, 248, 230, 0.85)";
@@ -946,7 +1000,8 @@
           }
         } else {
           const tree = kind.sky >= 0.7;
-          ctx.rotate((stem.lean || 0) * (tree ? 0.1 : 0.32) + (stem.stress || 0) * (tree ? 0.16 : 0.42));
+          const sway = reduceMotion ? 0 : Math.sin((clock || 0) / 640 + p.i * 0.7 + si) * (tree ? 0.03 : 0.07);
+          ctx.rotate((stem.lean || 0) * (tree ? 0.1 : 0.32) + (stem.stress || 0) * (tree ? 0.16 : 0.42) + sway);
           ctx.scale(stem.mirror === -1 ? -1 : 1, 1);
           drawKind(p.kind, h, stem.age, p.hue, stem.stress || 0, stem.ripeShift || 0, p.i * 17 + si, part);
         }
@@ -1144,6 +1199,8 @@
     else if (kind === "potato") drawPotatoStage(h, age, stress, salt || 0);
     else if (kind === "banana") drawBananaStage(h, age, stress);
     else if (kind === "coconut") drawCoconutStage(h, age, stress);
+    else if (kind === "tulip") drawTulipStage(h, age, hue, stress);
+    else if (kind === "corn") drawCornStage(h, age, stress);
     else drawBloomStage(h, age, hue, stress, kind === "sunflower", salt || 0, part || "all");
   }
   function drawBloomStage(h, age, hue, stress, sunflower, salt, part) {
@@ -1815,6 +1872,59 @@
       ctx.fill();
     }
   }
+  function drawTulipStage(h, age, hue, stress) {
+    const leaf = wilt("#2f9a48", stress);
+    const sprout = sproutH(h);
+    if (age < 0.2) {
+      drawCotyledon(sprout * (0.45 + age * 2.2), leaf);
+      return;
+    }
+    const grow = stageT(age, 0.18, 0.74);
+    const stemH = sprout + grow * (0.72 * h - sprout);
+    shoot(stemH, wilt("#2a8a42", stress), 2.4);
+    fillLeaf(0, -stemH * 0.35, h * 0.22 * grow, -0.7, leaf);
+    fillLeaf(0, -stemH * 0.5, h * 0.2 * grow, 0.7, leaf);
+    if (age < 0.46) return;
+    const open = stageT(age, 0.46, 0.86);
+    const hy = -stemH;
+    ctx.fillStyle = wilt(hue, stress * 0.3);
+    ctx.beginPath();
+    ctx.moveTo(0, hy + 8);
+    ctx.quadraticCurveTo(-h * 0.12 * open, hy - h * 0.08, -h * 0.08 * open, hy - h * 0.2 * open);
+    ctx.quadraticCurveTo(0, hy - h * 0.12 * open, h * 0.08 * open, hy - h * 0.2 * open);
+    ctx.quadraticCurveTo(h * 0.12 * open, hy - h * 0.08, 0, hy + 8);
+    ctx.fill();
+    ctx.fillStyle = wilt("#f2c14e", stress);
+    ctx.beginPath();
+    ctx.ellipse(0, hy - h * 0.04, 4, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  function drawCornStage(h, age, stress) {
+    const leaf = wilt("#3aaa4a", stress);
+    const sprout = sproutH(h);
+    if (age < 0.2) {
+      drawCotyledon(sprout * (0.5 + age * 2), leaf);
+      return;
+    }
+    const grow = stageT(age, 0.18, 0.78);
+    const stemH = sprout + grow * (0.82 * h - sprout);
+    shoot(stemH, wilt("#2f8a3e", stress), 3.2);
+    const leaves = Math.min(6, 2 + Math.floor(grow * 5));
+    for (let i = 0; i < leaves; i++) {
+      const dir = i % 2 ? 1 : -1;
+      fillLeaf(0, -stemH * (0.22 + i * 0.1), h * 0.28 * grow, dir * 0.85, i % 2 ? wilt("#7ddea0", stress) : leaf);
+    }
+    if (age < 0.55) return;
+    const ripe = stageT(age, 0.55, 0.95);
+    ctx.fillStyle = wilt("#f0d24a", stress);
+    ctx.beginPath();
+    ctx.ellipse(h * 0.08, -stemH * 0.48, 8 + ripe * 6, 16 + ripe * 10, 0.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = wilt("#e2b84a", stress);
+    for (let i = 0; i < 5; i++) {
+      ctx.fillRect(h * 0.04, -stemH * 0.58 + i * 6, 10, 3);
+    }
+  }
   const CAN_SCALE = 1.8;
   function spoutPos() {
     return { x: aimX - 92, y: aimY - 48 };
@@ -2228,6 +2338,7 @@
   }
   function connectGaze() {
     if (suppressReconnect || checking) return;
+    if (location.protocol === "https:") return;
     if (gazeSock && gazeSock.readyState <= 1) return;
     let sock;
     try { sock = new WebSocket(GAZE_URL); }
@@ -2596,6 +2707,12 @@
   shadeBtn.addEventListener("click", () => selectTool("shade"));
   document.querySelectorAll("[data-level]").forEach((btn) => {
     btn.addEventListener("click", () => selectLevel(btn.dataset.level));
+  });
+  document.getElementById("how-open").addEventListener("click", () => {
+    document.getElementById("how").hidden = false;
+  });
+  document.getElementById("how-close").addEventListener("click", () => {
+    document.getElementById("how").hidden = true;
   });
   flowersBtn.addEventListener("click", () => start("flowers"));
   marketBtn.addEventListener("click", () => { if (levelId !== "tiny") start("market"); });

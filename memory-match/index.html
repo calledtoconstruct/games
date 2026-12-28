@@ -20,12 +20,18 @@
     overflow: hidden;
     font-family: "Arial Rounded MT Bold", "Trebuchet MS", "Segoe UI", sans-serif;
     color: var(--ink);
-    background: var(--paper);
+    background: #8ec8ef;
     user-select: none;
     -webkit-user-select: none;
     touch-action: none;
   }
   button { font-family: inherit; cursor: pointer; margin: 0; touch-action: none; pointer-events: auto; }
+  #stage, #fx {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    display: block; pointer-events: none;
+  }
+  #stage { z-index: 0; }
+  #fx { z-index: 22; }
   button:focus-visible { outline: 3px solid #1d6fd4; outline-offset: 2px; }
   [hidden] { display: none !important; }
   #gaze {
@@ -50,8 +56,8 @@
   }
   #menu-card, #rest-card {
     position: fixed; z-index: 2; pointer-events: none;
-    background: var(--card); border-radius: 28px;
-    box-shadow: 0 18px 50px rgba(50, 30, 10, 0.18);
+    background: rgba(255, 253, 246, 0.94); border-radius: 28px;
+    box-shadow: 0 18px 50px rgba(50, 30, 10, 0.22);
   }
   #screen-menu, #screen-rest, #play, #deck-host, #board, #menu-copy, #rest-line, h1, p, b, small {
     pointer-events: none;
@@ -60,10 +66,10 @@
     position: fixed; z-index: 24; margin: 0; text-align: center; overflow: hidden;
   }
   #menu-copy h1 { margin: 0; font-size: 26px; line-height: 28px; }
-  #menu-copy p { margin: 0; font-size: 14px; line-height: 16px; }
+  #menu-copy p { margin: 0; font-size: 13px; line-height: 15px; }
   #rest-line { font-size: 28px; font-weight: 800; }
   #mute, #full, #back, #lets-go, #tiny, #little, #shop, #rush, #another,
-  #animals, #food, #shapes, #board button {
+  #animals, #food, #shapes, #weather, #toys, #bugs, #board button {
     position: fixed; z-index: 30; pointer-events: auto;
   }
   #mute, #full, #back {
@@ -93,13 +99,23 @@
     background: var(--sun); color: var(--ink); font-weight: 800;
     box-shadow: 0 5px 0 var(--sun-d); font-size: 26px;
   }
-  #animals, #food, #shapes {
+  #animals, #food, #shapes, #weather, #toys, #bugs {
     display: flex; flex-direction: column; align-items: center; justify-content: center;
     gap: 8px; border: 4px solid var(--ink); border-radius: 24px;
-    background: var(--card); color: var(--ink); font-weight: 800; font-size: 28px;
-    box-shadow: 0 6px 0 #e4d7b8;
+    background: var(--card); color: var(--ink); font-weight: 800; font-size: 24px;
+    box-shadow: 0 6px 0 #e4d7b8; overflow: hidden; padding: 10px 8px 12px;
   }
-  #animals svg, #food svg, #shapes svg { width: 96px; height: 96px; display: block; }
+  #animals .sample, #food .sample, #shapes .sample, #weather .sample, #toys .sample, #bugs .sample {
+    position: relative; width: 84px; height: 84px; flex: 0 0 84px; display: block;
+  }
+  #animals svg, #food svg, #shapes svg, #weather svg, #toys svg, #bugs svg,
+  #animals canvas, #food canvas, #shapes canvas, #weather canvas, #toys canvas, #bugs canvas {
+    width: 84px; height: 84px; display: block;
+  }
+  #animals .sample svg, #food .sample svg, #shapes .sample svg, #weather .sample svg, #toys .sample svg, #bugs .sample svg,
+  #animals .sample canvas, #food .sample canvas, #shapes .sample canvas, #weather .sample canvas, #toys .sample canvas, #bugs .sample canvas {
+    position: absolute; inset: 0;
+  }
   #board button {
     border: 4px solid var(--ink); border-radius: 18px; padding: 0;
     background: var(--card); color: var(--ink);
@@ -109,7 +125,7 @@
   #board button .flip {
     position: absolute; inset: 0;
     transform-style: preserve-3d;
-    transition: transform 250ms linear;
+    transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
     transform: rotateY(180deg);
   }
   #board button.up .flip { transform: rotateY(0deg); }
@@ -118,12 +134,15 @@
     border-radius: 12px; overflow: hidden;
   }
   #board button .back { transform: rotateY(180deg); background: var(--card); }
-  #board button .back svg { width: 100%; height: 100%; display: block; }
+  #board button .back svg, #board button .back canvas { width: 100%; height: 100%; display: block; position: absolute; inset: 0; }
+  #board button svg.face { opacity: 0; position: absolute; }
   #board button .front {
     display: flex; flex-direction: column; align-items: center; justify-content: center;
     background: var(--card); gap: 2px;
   }
   #board button svg.face { width: 74%; height: 62%; display: block; }
+  #board button canvas.face-art { width: 78%; height: 68%; display: block; }
+  #board button.found { box-shadow: 0 0 18px 4px rgba(255, 200, 70, 0.85), 0 4px 0 #e4d7b8; }
   #board button .name { font-size: 14px; line-height: 16px; font-weight: 800; }
   #board button .check {
     position: absolute; top: 6px; right: 6px; width: 28px; height: 28px;
@@ -137,6 +156,8 @@
 </style>
 </head>
 <body>
+<canvas id="stage" aria-hidden="true"></canvas>
+<canvas id="fx" aria-hidden="true"></canvas>
 <button id="mute" type="button" aria-label="Mute sound">
   <svg id="sound-on" viewBox="0 0 24 24" aria-hidden="true">
     <path fill="currentColor" d="M3 9h4l5-4v14l-5-4H3z"/>
@@ -156,8 +177,8 @@
   <div id="menu-card"></div>
   <div id="menu-copy">
     <h1>Memory Match</h1>
-    <p>Turn over two cards to find a pair.</p>
-    <p>Ages 2 and up</p>
+    <p>Look or tap two cards. Matching pictures stay up.</p>
+    <p>No timer. A miss turns the cards back. Ages 2 and up.</p>
   </div>
   <button id="tiny" type="button" aria-pressed="true"><b>Peek Pairs</b><small>Ages 2 to 3. Two pairs.</small></button>
   <button id="little" type="button" aria-pressed="false"><b>Pair Party</b><small>Ages 4 to 5. Three pairs.</small></button>
@@ -170,6 +191,9 @@
     <button id="animals" type="button"><span class="sample"></span><b>Animals</b></button>
     <button id="food" type="button"><span class="sample"></span><b>Food</b></button>
     <button id="shapes" type="button"><span class="sample"></span><b>Shapes</b></button>
+    <button id="weather" type="button"><span class="sample"></span><b>Weather</b></button>
+    <button id="toys" type="button"><span class="sample"></span><b>Toys</b></button>
+    <button id="bugs" type="button"><span class="sample"></span><b>Bugs</b></button>
   </div>
   <div id="board" hidden></div>
 </div>
@@ -187,7 +211,7 @@
   const GAZE_FRESH_MS = 500;
   const LEAVE_MS = 280;
   const BAND_IDS = ["tiny", "little", "shop", "rush"];
-  const DECK_IDS = ["animals", "food", "shapes"];
+  const DECK_IDS = ["animals", "food", "shapes", "weather", "toys", "bugs"];
   const SCREENS = ["menu", "deck", "play", "rest"];
   const INK = "#2c2416";
   const SVG_NS = "http://www.w3.org/2000/svg";
@@ -227,6 +251,36 @@
       { id: "moon",     label: "Moon",     color: "#56B4E9" },
       { id: "diamond",  label: "Diamond",  color: "#CC79A7" },
       { id: "cross",    label: "Cross",    color: "#2C2416" }
+    ],
+    weather: [
+      { id: "sunny",   label: "Sunny",   color: "#F0B429" },
+      { id: "cloud",   label: "Cloud",   color: "#D6DEE8" },
+      { id: "rain",    label: "Rain",    color: "#56B4E9" },
+      { id: "snow",    label: "Snow",    color: "#E8F4FF" },
+      { id: "bolt",    label: "Bolt",    color: "#F0E442" },
+      { id: "rainbow", label: "Rainbow", color: "#CC79A7" },
+      { id: "wind",    label: "Wind",    color: "#A8D5C2" },
+      { id: "fog",     label: "Fog",     color: "#C5CDD6" }
+    ],
+    toys: [
+      { id: "ball",    label: "Ball",    color: "#D55E00" },
+      { id: "kite",    label: "Kite",    color: "#56B4E9" },
+      { id: "drum",    label: "Drum",    color: "#E69F00" },
+      { id: "blocks",  label: "Blocks",  color: "#009E73" },
+      { id: "teddy",   label: "Teddy",   color: "#C89B5B" },
+      { id: "yoyo",    label: "Yoyo",    color: "#CC79A7" },
+      { id: "puzzle",  label: "Puzzle",  color: "#0072B2" },
+      { id: "robot",   label: "Robot",   color: "#8C8C8C" }
+    ],
+    bugs: [
+      { id: "ladybug",    label: "Ladybug",    color: "#D55E00" },
+      { id: "ant",        label: "Ant",        color: "#2C2416" },
+      { id: "butterfly",  label: "Butterfly",  color: "#CC79A7" },
+      { id: "snail",      label: "Snail",      color: "#C89B5B" },
+      { id: "worm",       label: "Worm",       color: "#E69F00" },
+      { id: "beetle",     label: "Beetle",     color: "#009E73" },
+      { id: "dragonfly",  label: "Dragonfly",  color: "#56B4E9" },
+      { id: "spider",     label: "Spider",     color: "#4A4036" }
     ]
   };
 
@@ -374,6 +428,129 @@
     cross: function (svg, color) {
       add(svg, "rect", Object.assign({ x: "38", y: "12", width: "24", height: "76", rx: "4" }, strokeOf(color)));
       add(svg, "rect", Object.assign({ x: "12", y: "38", width: "76", height: "24", rx: "4" }, strokeOf(color)));
+    },
+    sunny: function (svg, color) {
+      add(svg, "circle", Object.assign({ cx: "50", cy: "50", r: "20" }, strokeOf(color)));
+      for (let i = 0; i < 8; i++) {
+        const a = i * Math.PI / 4;
+        add(svg, "line", { x1: String(50 + 26 * Math.cos(a)), y1: String(50 + 26 * Math.sin(a)), x2: String(50 + 38 * Math.cos(a)), y2: String(50 + 38 * Math.sin(a)), stroke: INK, "stroke-width": "3", "stroke-linecap": "round" });
+      }
+    },
+    cloud: function (svg, color) {
+      add(svg, "ellipse", Object.assign({ cx: "38", cy: "56", rx: "18", ry: "14" }, strokeOf(color)));
+      add(svg, "ellipse", Object.assign({ cx: "58", cy: "50", rx: "20", ry: "16" }, strokeOf(color)));
+      add(svg, "ellipse", Object.assign({ cx: "70", cy: "58", rx: "14", ry: "12" }, strokeOf(color)));
+    },
+    rain: function (svg, color) {
+      add(svg, "ellipse", Object.assign({ cx: "50", cy: "40", rx: "26", ry: "16" }, strokeOf("#d6dee8")));
+      add(svg, "line", { x1: "36", y1: "62", x2: "32", y2: "82", stroke: color, "stroke-width": "4", "stroke-linecap": "round" });
+      add(svg, "line", { x1: "50", y1: "64", x2: "46", y2: "86", stroke: color, "stroke-width": "4", "stroke-linecap": "round" });
+      add(svg, "line", { x1: "64", y1: "62", x2: "60", y2: "82", stroke: color, "stroke-width": "4", "stroke-linecap": "round" });
+    },
+    snow: function (svg, color) {
+      add(svg, "circle", Object.assign({ cx: "50", cy: "50", r: "10" }, strokeOf(color)));
+      add(svg, "line", { x1: "50", y1: "18", x2: "50", y2: "82", stroke: INK, "stroke-width": "3" });
+      add(svg, "line", { x1: "22", y1: "34", x2: "78", y2: "66", stroke: INK, "stroke-width": "3" });
+      add(svg, "line", { x1: "22", y1: "66", x2: "78", y2: "34", stroke: INK, "stroke-width": "3" });
+    },
+    bolt: function (svg, color) {
+      add(svg, "polygon", Object.assign({ points: "58,10 30,54 48,54 40,90 74,42 54,42" }, strokeOf(color)));
+    },
+    rainbow: function (svg, color) {
+      add(svg, "path", { d: "M16 70 A 34 34 0 0 1 84 70", fill: "none", stroke: "#d55e00", "stroke-width": "6" });
+      add(svg, "path", { d: "M24 70 A 26 26 0 0 1 76 70", fill: "none", stroke: "#f0e442", "stroke-width": "6" });
+      add(svg, "path", { d: "M32 70 A 18 18 0 0 1 68 70", fill: "none", stroke: color, "stroke-width": "6" });
+    },
+    wind: function (svg, color) {
+      add(svg, "path", { d: "M18 38 H62 Q78 38 78 28", fill: "none", stroke: color, "stroke-width": "6", "stroke-linecap": "round" });
+      add(svg, "path", { d: "M18 54 H70 Q86 54 86 44", fill: "none", stroke: INK, "stroke-width": "5", "stroke-linecap": "round" });
+      add(svg, "path", { d: "M18 70 H56 Q72 70 72 80", fill: "none", stroke: color, "stroke-width": "6", "stroke-linecap": "round" });
+    },
+    fog: function (svg, color) {
+      add(svg, "rect", Object.assign({ x: "16", y: "32", width: "68", height: "10", rx: "5" }, strokeOf(color)));
+      add(svg, "rect", Object.assign({ x: "22", y: "48", width: "60", height: "10", rx: "5" }, strokeOf(color)));
+      add(svg, "rect", Object.assign({ x: "14", y: "64", width: "72", height: "10", rx: "5" }, strokeOf(color)));
+    },
+    ball: function (svg, color) {
+      add(svg, "circle", Object.assign({ cx: "50", cy: "52", r: "28" }, strokeOf(color)));
+      add(svg, "path", { d: "M24 52 H76 M50 24 V80", fill: "none", stroke: INK, "stroke-width": "3" });
+    },
+    kite: function (svg, color) {
+      add(svg, "polygon", Object.assign({ points: "50,12 82,48 50,84 18,48" }, strokeOf(color)));
+      add(svg, "line", { x1: "50", y1: "84", x2: "58", y2: "96", stroke: INK, "stroke-width": "3" });
+    },
+    drum: function (svg, color) {
+      add(svg, "ellipse", Object.assign({ cx: "50", cy: "32", rx: "26", ry: "10" }, strokeOf("#fffdf6")));
+      add(svg, "rect", Object.assign({ x: "24", y: "32", width: "52", height: "36" }, strokeOf(color)));
+      add(svg, "ellipse", Object.assign({ cx: "50", cy: "68", rx: "26", ry: "10" }, strokeOf(color)));
+    },
+    blocks: function (svg, color) {
+      add(svg, "rect", Object.assign({ x: "18", y: "48", width: "28", height: "28", rx: "3" }, strokeOf(color)));
+      add(svg, "rect", Object.assign({ x: "50", y: "48", width: "28", height: "28", rx: "3" }, strokeOf("#e69f00")));
+      add(svg, "rect", Object.assign({ x: "34", y: "18", width: "28", height: "28", rx: "3" }, strokeOf("#56b4e9")));
+    },
+    teddy: function (svg, color) {
+      add(svg, "circle", Object.assign({ cx: "30", cy: "30", r: "10" }, strokeOf(color)));
+      add(svg, "circle", Object.assign({ cx: "70", cy: "30", r: "10" }, strokeOf(color)));
+      add(svg, "circle", Object.assign({ cx: "50", cy: "50", r: "24" }, strokeOf(color)));
+      add(svg, "ellipse", Object.assign({ cx: "50", cy: "80", rx: "18", ry: "12" }, strokeOf(color)));
+    },
+    yoyo: function (svg, color) {
+      add(svg, "circle", Object.assign({ cx: "50", cy: "58", r: "24" }, strokeOf(color)));
+      add(svg, "circle", { cx: "50", cy: "58", r: "8", fill: "#fffdf6", stroke: INK, "stroke-width": "3" });
+      add(svg, "line", { x1: "50", y1: "12", x2: "50", y2: "34", stroke: INK, "stroke-width": "3" });
+    },
+    puzzle: function (svg, color) {
+      add(svg, "path", Object.assign({ d: "M22 28 H46 Q46 18 56 18 Q66 18 66 28 H78 V52 Q88 52 88 62 Q88 72 78 72 V86 H22 Z" }, strokeOf(color)));
+    },
+    robot: function (svg, color) {
+      add(svg, "rect", Object.assign({ x: "26", y: "28", width: "48", height: "40", rx: "6" }, strokeOf(color)));
+      add(svg, "rect", Object.assign({ x: "34", y: "70", width: "32", height: "16", rx: "4" }, strokeOf(color)));
+      add(svg, "circle", { cx: "40", cy: "46", r: "4", fill: INK });
+      add(svg, "circle", { cx: "60", cy: "46", r: "4", fill: INK });
+    },
+    ladybug: function (svg, color) {
+      add(svg, "ellipse", Object.assign({ cx: "50", cy: "56", rx: "26", ry: "22" }, strokeOf(color)));
+      add(svg, "circle", Object.assign({ cx: "50", cy: "32", r: "12" }, strokeOf("#2c2416")));
+      add(svg, "circle", { cx: "40", cy: "52", r: "4", fill: INK });
+      add(svg, "circle", { cx: "60", cy: "60", r: "4", fill: INK });
+    },
+    ant: function (svg, color) {
+      add(svg, "circle", Object.assign({ cx: "50", cy: "30", r: "10" }, strokeOf(color)));
+      add(svg, "ellipse", Object.assign({ cx: "50", cy: "50", rx: "10", ry: "12" }, strokeOf(color)));
+      add(svg, "ellipse", Object.assign({ cx: "50", cy: "72", rx: "14", ry: "12" }, strokeOf(color)));
+    },
+    butterfly: function (svg, color) {
+      add(svg, "ellipse", Object.assign({ cx: "32", cy: "42", rx: "16", ry: "20" }, strokeOf(color)));
+      add(svg, "ellipse", Object.assign({ cx: "68", cy: "42", rx: "16", ry: "20" }, strokeOf(color)));
+      add(svg, "ellipse", Object.assign({ cx: "34", cy: "68", rx: "12", ry: "14" }, strokeOf("#f0e442")));
+      add(svg, "ellipse", Object.assign({ cx: "66", cy: "68", rx: "12", ry: "14" }, strokeOf("#f0e442")));
+      add(svg, "rect", Object.assign({ x: "46", y: "30", width: "8", height: "46", rx: "4" }, strokeOf("#2c2416")));
+    },
+    snail: function (svg, color) {
+      add(svg, "circle", Object.assign({ cx: "58", cy: "48", r: "22" }, strokeOf(color)));
+      add(svg, "ellipse", Object.assign({ cx: "40", cy: "72", rx: "28", ry: "10" }, strokeOf("#009e73")));
+      add(svg, "circle", { cx: "58", cy: "48", r: "8", fill: "none", stroke: INK, "stroke-width": "3" });
+    },
+    worm: function (svg, color) {
+      add(svg, "path", Object.assign({ d: "M18 64 Q30 28 50 50 Q70 72 82 40", fill: "none", stroke: color, "stroke-width": "14", "stroke-linecap": "round" }));
+    },
+    beetle: function (svg, color) {
+      add(svg, "ellipse", Object.assign({ cx: "50", cy: "56", rx: "22", ry: "26" }, strokeOf(color)));
+      add(svg, "line", { x1: "50", y1: "32", x2: "50", y2: "80", stroke: INK, "stroke-width": "3" });
+      add(svg, "circle", Object.assign({ cx: "50", cy: "28", r: "10" }, strokeOf("#2c2416")));
+    },
+    dragonfly: function (svg, color) {
+      add(svg, "ellipse", { cx: "28", cy: "40", rx: "18", ry: "8", fill: "#fffdf6", stroke: INK, "stroke-width": "3" });
+      add(svg, "ellipse", { cx: "72", cy: "40", rx: "18", ry: "8", fill: "#fffdf6", stroke: INK, "stroke-width": "3" });
+      add(svg, "ellipse", Object.assign({ cx: "50", cy: "58", rx: "8", ry: "26" }, strokeOf(color)));
+    },
+    spider: function (svg, color) {
+      add(svg, "circle", Object.assign({ cx: "50", cy: "52", r: "16" }, strokeOf(color)));
+      add(svg, "line", { x1: "20", y1: "30", x2: "38", y2: "46", stroke: INK, "stroke-width": "3" });
+      add(svg, "line", { x1: "80", y1: "30", x2: "62", y2: "46", stroke: INK, "stroke-width": "3" });
+      add(svg, "line", { x1: "16", y1: "70", x2: "36", y2: "58", stroke: INK, "stroke-width": "3" });
+      add(svg, "line", { x1: "84", y1: "70", x2: "64", y2: "58", stroke: INK, "stroke-width": "3" });
     }
   };
 
@@ -389,6 +566,249 @@
         });
       }
     }
+  }
+  function paintFace(ctx, id, color, s, t) {
+    const face = faceById(id);
+    ctx.clearRect(0, 0, s, s);
+    const g = ctx.createLinearGradient(0, 0, 0, s);
+    g.addColorStop(0, "#fffdf6");
+    g.addColorStop(1, "#f3ead2");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, s, s);
+    ctx.save();
+    ctx.translate(s / 2, s / 2 + (reducedMotion() ? 0 : Math.sin(t * 0.003) * 1.4));
+    ctx.scale(s / 100, s / 100);
+    ctx.translate(-50, -50);
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 3;
+    ctx.fillStyle = color || (face && face.color) || "#e69f00";
+    function blob(x, y, r) {
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+    if (id === "cat" || id === "dog" || id === "pig" || id === "bunny" || id === "teddy" || id === "frog" || id === "robot") {
+      blob(50, 58, 24);
+      ctx.fillStyle = "#2c2416";
+      ctx.beginPath();
+      ctx.arc(42, 54, 3, 0, Math.PI * 2);
+      ctx.arc(58, 54, 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = color;
+      if (id === "cat") { ctx.beginPath(); ctx.moveTo(28, 42); ctx.lineTo(34, 18); ctx.lineTo(46, 40); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(54, 40); ctx.lineTo(66, 18); ctx.lineTo(72, 42); ctx.fill(); ctx.stroke(); }
+      if (id === "dog") { ctx.beginPath(); ctx.ellipse(28, 64, 10, 18, 0.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.ellipse(72, 64, 10, 18, -0.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+      if (id === "bunny") { ctx.beginPath(); ctx.ellipse(38, 28, 8, 18, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.ellipse(62, 28, 8, 18, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+      if (id === "teddy") { blob(30, 32, 9); blob(70, 32, 9); }
+      if (id === "frog") { blob(34, 36, 8); blob(66, 36, 8); }
+      if (id === "pig") { ctx.fillStyle = "#f4d2e4"; ctx.beginPath(); ctx.ellipse(50, 66, 12, 8, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+      if (id === "robot") { ctx.fillStyle = color; ctx.fillRect(34, 72, 32, 14); ctx.strokeRect(34, 72, 32, 14); }
+    } else if (id === "fish" || id === "bird" || id === "bee" || id === "butterfly" || id === "dragonfly" || id === "ladybug" || id === "beetle" || id === "ant" || id === "snail" || id === "spider" || id === "worm") {
+      ctx.beginPath();
+      ctx.ellipse(50, 54, id === "worm" ? 30 : 26, id === "worm" ? 10 : 18, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      if (id === "fish") { ctx.beginPath(); ctx.moveTo(74, 54); ctx.lineTo(92, 38); ctx.lineTo(92, 70); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+      if (id === "bee") { ctx.strokeStyle = INK; ctx.beginPath(); ctx.moveTo(32, 48); ctx.lineTo(68, 48); ctx.moveTo(30, 58); ctx.lineTo(70, 58); ctx.stroke(); }
+      if (id === "butterfly" || id === "dragonfly") { ctx.fillStyle = "#fffdf6"; ctx.beginPath(); ctx.ellipse(28, 42, 16, 10, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.ellipse(72, 42, 16, 10, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+      if (id === "ladybug") { ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(40, 50, 3.5, 0, Math.PI * 2); ctx.arc(60, 58, 3.5, 0, Math.PI * 2); ctx.fill(); }
+      ctx.fillStyle = "#2c2416";
+      ctx.beginPath();
+      ctx.arc(38, 50, 3, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (id === "apple" || id === "pear" || id === "ball" || id === "yoyo" || id === "sunny" || id === "circle") {
+      blob(50, 54, 26);
+      if (id === "apple" || id === "pear") { ctx.strokeStyle = INK; ctx.beginPath(); ctx.moveTo(50, 28); ctx.lineTo(50, 16); ctx.stroke(); ctx.fillStyle = "#009E73"; ctx.beginPath(); ctx.ellipse(62, 22, 10, 5, -0.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+      if (id === "sunny") {
+        ctx.strokeStyle = color;
+        for (let i = 0; i < 8; i++) {
+          const a = i * Math.PI / 4;
+          ctx.beginPath();
+          ctx.moveTo(50 + 30 * Math.cos(a), 54 + 30 * Math.sin(a));
+          ctx.lineTo(50 + 40 * Math.cos(a), 54 + 40 * Math.sin(a));
+          ctx.stroke();
+        }
+      }
+    } else if (id === "banana") {
+      ctx.beginPath();
+      ctx.moveTo(28, 62);
+      ctx.quadraticCurveTo(36, 22, 78, 32);
+      ctx.quadraticCurveTo(58, 42, 54, 62);
+      ctx.quadraticCurveTo(52, 82, 74, 78);
+      ctx.quadraticCurveTo(40, 92, 28, 62);
+      ctx.fill();
+      ctx.stroke();
+    } else if (id === "carrot") {
+      ctx.beginPath(); ctx.moveTo(50, 90); ctx.lineTo(28, 40); ctx.lineTo(72, 40); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = "#009E73"; ctx.beginPath(); ctx.moveTo(50, 40); ctx.lineTo(36, 16); ctx.moveTo(50, 40); ctx.lineTo(50, 12); ctx.moveTo(50, 40); ctx.lineTo(64, 16); ctx.stroke();
+    } else if (id === "grapes") {
+      const pts = [[50, 32], [36, 46], [64, 46], [28, 60], [50, 60], [72, 60]];
+      for (let i = 0; i < pts.length; i++) blob(pts[i][0], pts[i][1], 10);
+    } else if (id === "cheese") {
+      ctx.beginPath(); ctx.moveTo(18, 78); ctx.lineTo(50, 18); ctx.lineTo(82, 78); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#fffdf6"; ctx.beginPath(); ctx.arc(46, 50, 5, 0, Math.PI * 2); ctx.arc(60, 62, 4, 0, Math.PI * 2); ctx.fill();
+    } else if (id === "bread" || id === "milk" || id === "drum" || id === "blocks" || id === "puzzle" || id === "square") {
+      ctx.fillRect(22, 30, 56, 48); ctx.strokeRect(22, 30, 56, 48);
+      if (id === "bread") { ctx.beginPath(); ctx.ellipse(50, 34, 28, 14, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+      if (id === "blocks") { ctx.fillStyle = "#e69f00"; ctx.fillRect(50, 48, 24, 24); ctx.strokeRect(50, 48, 24, 24); }
+    } else if (id === "cloud" || id === "rain" || id === "fog" || id === "snow" || id === "wind" || id === "rainbow") {
+      if (id === "rainbow") {
+        ctx.lineWidth = 6;
+        ctx.strokeStyle = "#d55e00"; ctx.beginPath(); ctx.arc(50, 70, 32, Math.PI, 0); ctx.stroke();
+        ctx.strokeStyle = "#f0e442"; ctx.beginPath(); ctx.arc(50, 70, 24, Math.PI, 0); ctx.stroke();
+        ctx.strokeStyle = color; ctx.beginPath(); ctx.arc(50, 70, 16, Math.PI, 0); ctx.stroke();
+      } else if (id === "wind") {
+        ctx.strokeStyle = color; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.moveTo(18, 38); ctx.lineTo(70, 38); ctx.moveTo(18, 54); ctx.lineTo(78, 54); ctx.moveTo(18, 70); ctx.lineTo(62, 70); ctx.stroke();
+      } else {
+        ctx.beginPath(); ctx.ellipse(40, 52, 18, 14, 0, 0, Math.PI * 2); ctx.ellipse(60, 48, 20, 16, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        if (id === "rain") { ctx.strokeStyle = "#56B4E9"; ctx.beginPath(); ctx.moveTo(36, 70); ctx.lineTo(32, 86); ctx.moveTo(52, 72); ctx.lineTo(48, 88); ctx.stroke(); }
+        if (id === "snow") { ctx.strokeStyle = INK; ctx.beginPath(); ctx.moveTo(50, 22); ctx.lineTo(50, 78); ctx.moveTo(26, 36); ctx.lineTo(74, 64); ctx.stroke(); }
+      }
+    } else if (id === "star" || id === "heart" || id === "moon" || id === "diamond" || id === "kite" || id === "bolt" || id === "triangle" || id === "cross") {
+      ctx.beginPath();
+      if (id === "heart") {
+        ctx.moveTo(50, 78);
+        ctx.bezierCurveTo(18, 56, 16, 32, 32, 28);
+        ctx.bezierCurveTo(44, 24, 50, 38, 50, 38);
+        ctx.bezierCurveTo(50, 38, 56, 24, 68, 28);
+        ctx.bezierCurveTo(84, 32, 82, 56, 50, 78);
+      } else if (id === "moon") {
+        ctx.arc(54, 50, 28, 0.4, Math.PI * 1.7);
+        ctx.arc(64, 46, 22, Math.PI * 1.6, 0.5, true);
+      } else if (id === "triangle") {
+        ctx.moveTo(50, 16); ctx.lineTo(86, 82); ctx.lineTo(14, 82); ctx.closePath();
+      } else if (id === "star") {
+        for (let i = 0; i < 10; i++) {
+          const rad = i % 2 === 0 ? 34 : 14;
+          const a = -Math.PI / 2 + i * Math.PI / 5;
+          const x = 50 + rad * Math.cos(a);
+          const y = 52 + rad * Math.sin(a);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+      } else if (id === "cross") {
+        ctx.rect(38, 14, 24, 72); ctx.rect(14, 38, 72, 24);
+      } else if (id === "bolt") {
+        ctx.moveTo(58, 12); ctx.lineTo(32, 52); ctx.lineTo(48, 52); ctx.lineTo(40, 88); ctx.lineTo(72, 42); ctx.lineTo(54, 42); ctx.closePath();
+      } else {
+        ctx.moveTo(50, 16);
+        ctx.lineTo(78, 50);
+        ctx.lineTo(50, 84);
+        ctx.lineTo(22, 50);
+        ctx.closePath();
+      }
+      ctx.fill();
+      ctx.stroke();
+    } else {
+      blob(50, 52, 24);
+    }
+    ctx.restore();
+  }
+  function paintBack(ctx, s, t) {
+    const g = ctx.createLinearGradient(0, 0, s, s);
+    g.addColorStop(0, "#ffe08a");
+    g.addColorStop(1, "#f0b429");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, s, s);
+    ctx.strokeStyle = "#e2a62e";
+    ctx.lineWidth = 2;
+    const drift = reducedMotion() ? 0 : Math.sin(t * 0.002) * 2;
+    for (let y = 10; y < s; y += 16) {
+      for (let x = 10; x < s; x += 16) {
+        ctx.beginPath();
+        ctx.moveTo(x + drift, y - 5);
+        ctx.lineTo(x + 5 + drift, y);
+        ctx.lineTo(x + drift, y + 5);
+        ctx.lineTo(x - 5 + drift, y);
+        ctx.closePath();
+        ctx.stroke();
+      }
+    }
+  }
+  function sizeCanvas(el, ctx) {
+    const dpr = Math.max(1, window.devicePixelRatio || 1);
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    if (el.width !== Math.floor(w * dpr) || el.height !== Math.floor(h * dpr)) {
+      el.width = Math.floor(w * dpr);
+      el.height = Math.floor(h * dpr);
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { w: w, h: h };
+  }
+  function drawStage() {
+    if (!stageCtx) return;
+    const size = sizeCanvas(stageEl, stageCtx);
+    const w = size.w;
+    const h = size.h;
+    const g = stageCtx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, "#7eb6e8");
+    g.addColorStop(0.55, "#c9e7b0");
+    g.addColorStop(1, "#8fbf62");
+    stageCtx.fillStyle = g;
+    stageCtx.fillRect(0, 0, w, h);
+    stageCtx.fillStyle = "#ffe08a";
+    stageCtx.beginPath();
+    stageCtx.arc(w * 0.86, 70, 32, 0, Math.PI * 2);
+    stageCtx.fill();
+    stageCtx.fillStyle = "rgba(255,255,255,0.5)";
+    const drift = reducedMotion() ? 0 : (artTime * 0.015) % (w + 80);
+    stageCtx.beginPath();
+    stageCtx.ellipse(40 + drift, 58, 48, 16, 0, 0, Math.PI * 2);
+    stageCtx.ellipse(70 + drift, 52, 26, 12, 0, 0, Math.PI * 2);
+    stageCtx.fill();
+    stageCtx.fillStyle = "#5aa24a";
+    stageCtx.beginPath();
+    stageCtx.moveTo(0, h);
+    stageCtx.lineTo(0, h * 0.78);
+    for (let x = 0; x <= w; x += 20) stageCtx.lineTo(x, h * 0.78 + Math.sin(x * 0.01 + artTime * 0.0005) * 8);
+    stageCtx.lineTo(w, h);
+    stageCtx.fill();
+  }
+  function burstSparkle() {
+    if (reducedMotion()) return;
+    for (let i = 0; i < 16; i++) {
+      sparkles.push({
+        x: window.innerWidth * 0.5 + (Math.random() - 0.5) * 160,
+        y: window.innerHeight * 0.45 + (Math.random() - 0.5) * 80,
+        vx: (Math.random() - 0.5) * 2.2,
+        vy: -1 - Math.random() * 2,
+        life: 1
+      });
+    }
+  }
+  function drawFx() {
+    if (!fxCtx) return;
+    const size = sizeCanvas(fxEl, fxCtx);
+    fxCtx.clearRect(0, 0, size.w, size.h);
+    for (let i = sparkles.length - 1; i >= 0; i--) {
+      const p = sparkles[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      p.life -= 0.03;
+      if (p.life <= 0) { sparkles.splice(i, 1); continue; }
+      fxCtx.globalAlpha = p.life;
+      fxCtx.fillStyle = "#ffd36a";
+      fxCtx.beginPath();
+      fxCtx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+      fxCtx.fill();
+    }
+    fxCtx.globalAlpha = 1;
+  }
+  function drawCanvasFace(canvas, id, color) {
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    const dpr = Math.max(1, window.devicePixelRatio || 1);
+    const css = Math.max(48, Math.floor(canvas.clientWidth || 72));
+    if (canvas.width !== Math.floor(css * dpr)) {
+      canvas.width = Math.floor(css * dpr);
+      canvas.height = Math.floor(css * dpr);
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    paintFace(ctx, id, color, css, artTime);
   }
 
   function makeRng(seed) {
@@ -437,8 +857,14 @@
   const restLine = document.getElementById("rest-line");
   const soundOn = document.getElementById("sound-on");
   const soundOff = document.getElementById("sound-off");
+  const stageEl = document.getElementById("stage");
+  const fxEl = document.getElementById("fx");
+  const stageCtx = stageEl ? stageEl.getContext("2d") : null;
+  const fxCtx = fxEl ? fxEl.getContext("2d") : null;
 
   let screen = "menu";
+  let sparkles = [];
+  let artTime = 0;
   let level = "tiny";
   let deckId = null;
   let cards = [];
@@ -615,6 +1041,7 @@
         bannerKey = "pair";
         playTone(660, 0.12, 0.8, 0);
         playTone(880, 0.12, 0.8, 0.12);
+        burstSparkle();
         if (allFound()) {
           playTone(523, 0.12, 0.8, 0.24);
           playTone(659, 0.12, 0.8, 0.36);
@@ -739,24 +1166,37 @@
     const availW = w - inset * 2;
     const availH = h - top - bottomReserve(w);
     const boxes = [];
+    const n = DECK_IDS.length;
     if (!narrowPlay(w)) {
-      const bw = Math.floor((availW - gap * 2) / 3);
-      const bh = Math.min(240, availH);
+      const cols = 3;
+      const rows = Math.ceil(n / cols);
+      const bw = Math.floor((availW - gap * (cols - 1)) / cols);
+      const bh = Math.min(200, Math.floor((availH - gap * (rows - 1)) / rows));
       if (bw < 112 || bh < 112) return null;
-      const totalW = bw * 3 + gap * 2;
+      const totalW = bw * cols + gap * (cols - 1);
+      const totalH = bh * rows + gap * (rows - 1);
       const x0 = inset + Math.floor((availW - totalW) / 2);
-      const y0 = top + Math.max(0, Math.floor((availH - bh) / 2));
-      for (let i = 0; i < DECK_IDS.length; i++) {
-        boxes.push({ id: DECK_IDS[i], x: x0 + i * (bw + gap), y: y0, w: bw, h: bh });
+      const y0 = top + Math.max(0, Math.floor((availH - totalH) / 2));
+      for (let i = 0; i < n; i++) {
+        const c = i % cols;
+        const r = Math.floor(i / cols);
+        boxes.push({ id: DECK_IDS[i], x: x0 + c * (bw + gap), y: y0 + r * (bh + gap), w: bw, h: bh });
       }
       return boxes;
     }
-    const bh = Math.floor((availH - gap * 2) / 3);
-    if (availW < 112 || bh < 112) return null;
-    const totalH = bh * 3 + gap * 2;
+    const cols = 2;
+    const rows = Math.ceil(n / cols);
+    const bw = Math.floor((availW - gap) / cols);
+    const bh = Math.floor((availH - gap * (rows - 1)) / rows);
+    if (bw < 112 || bh < 112) return null;
+    const totalW = bw * cols + gap;
+    const totalH = bh * rows + gap * (rows - 1);
+    const x0 = inset + Math.floor((availW - totalW) / 2);
     const y0 = top + Math.max(0, Math.floor((availH - totalH) / 2));
-    for (let i = 0; i < DECK_IDS.length; i++) {
-      boxes.push({ id: DECK_IDS[i], x: inset, y: y0 + i * (bh + gap), w: availW, h: bh });
+    for (let i = 0; i < n; i++) {
+      const c = i % cols;
+      const r = Math.floor(i / cols);
+      boxes.push({ id: DECK_IDS[i], x: x0 + c * (bw + gap), y: y0 + r * (bh + gap), w: bw, h: bh });
     }
     return boxes;
   }
@@ -820,7 +1260,7 @@
     }
     if (screen === "deck") {
       const decks = deckBoxes(w, h);
-      if (!decks || decks.length !== 3) return null;
+      if (!decks || decks.length !== DECK_IDS.length) return null;
       for (let i = 0; i < decks.length; i++) targets.push(decks[i]);
     }
     if (screen === "play") {
@@ -901,6 +1341,9 @@
     const front = document.createElement("span");
     front.className = "front";
     const svg = svgEl("svg", { viewBox: "0 0 100 100", class: "face", "aria-hidden": "true" });
+    const art = document.createElement("canvas");
+    art.className = "face-art";
+    art.setAttribute("aria-hidden", "true");
     const name = document.createElement("span");
     name.className = "name";
     name.hidden = true;
@@ -919,13 +1362,18 @@
     });
     check.appendChild(tick);
     front.appendChild(svg);
+    front.appendChild(art);
     front.appendChild(name);
     front.appendChild(check);
     const back = document.createElement("span");
     back.className = "back";
     const backSvg = svgEl("svg", { viewBox: "0 0 100 100", class: "back-art", "aria-hidden": "true" });
     drawBack(backSvg);
+    const backArt = document.createElement("canvas");
+    backArt.className = "back-art";
+    backArt.setAttribute("aria-hidden", "true");
     back.appendChild(backSvg);
+    back.appendChild(backArt);
     flip.appendChild(front);
     flip.appendChild(back);
     btn.appendChild(flip);
@@ -940,6 +1388,9 @@
       const svg = svgEl("svg", { viewBox: "0 0 100 100", "aria-hidden": "true" });
       FACE[face.id](svg, face.color);
       host.appendChild(svg);
+      const art = document.createElement("canvas");
+      art.setAttribute("aria-hidden", "true");
+      host.appendChild(art);
     }
     deckDrawn = true;
   }
@@ -962,6 +1413,7 @@
         btn.setAttribute("aria-disabled", "true");
       }
       btn.classList.toggle("up", !!card.up);
+      btn.classList.toggle("found", !!card.found);
       btn.setAttribute("aria-label", card.up && face ? face.label : "Face down card");
       const svg = btn.querySelector("svg.face");
       if (svg.getAttribute("data-face") !== card.face && face && FACE[card.face]) {
@@ -979,6 +1431,19 @@
       }
       btn.querySelector(".check").hidden = !card.found;
       if (boxes && boxes[i]) place(btn, boxes[i]);
+      if (face) drawCanvasFace(btn.querySelector("canvas.face-art"), card.face, face.color);
+      const backArt = btn.querySelector("canvas.back-art");
+      if (backArt) {
+        const ctx = backArt.getContext("2d");
+        const dpr = Math.max(1, window.devicePixelRatio || 1);
+        const css = Math.max(48, Math.floor(backArt.clientWidth || boxes && boxes[i] ? boxes[i].w : 72));
+        if (backArt.width !== Math.floor(css * dpr)) {
+          backArt.width = Math.floor(css * dpr);
+          backArt.height = Math.floor(css * dpr);
+        }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        paintBack(ctx, css, artTime);
+      }
     }
   }
   function render() {
@@ -996,6 +1461,8 @@
     boardEl.hidden = screen !== "play";
     bannerEl.textContent = bannerText();
     place(bannerEl, bannerBox(w, h));
+    drawStage();
+    drawFx();
     for (let i = 0; i < BAND_IDS.length; i++) {
       const btn = document.getElementById(BAND_IDS[i]);
       if (btn) btn.setAttribute("aria-pressed", BAND_IDS[i] === level ? "true" : "false");
@@ -1244,6 +1711,7 @@
       if (refreshHold) gazeAt = now;
     }
     resolveTimers(now);
+    artTime = now;
     stepGaze(now);
     render();
   }
@@ -1992,6 +2460,18 @@
             fail("sizes", band + " at 1024 was not capped at 168.");
           }
         }
+      }
+    });
+    run("deck-variety", function () {
+      if (DECK_IDS.length < 6) fail("deck-variety", "Fewer than six decks were listed.");
+      start("tiny");
+      const decks = centers().targets.filter(function (item) { return DECK_IDS.indexOf(item.id) >= 0; });
+      if (decks.length !== DECK_IDS.length) fail("deck-variety", "The deck screen did not show every deck.");
+      for (let i = 0; i < DECK_IDS.length; i++) {
+        if (DECKS[DECK_IDS[i]].length < 8) fail("deck-variety", DECK_IDS[i] + " had fewer than eight faces.");
+        openPlay("tiny", DECK_IDS[i], 1);
+        const card = document.getElementById("card-0");
+        if (!card || !card.querySelector("canvas.face-art")) fail("deck-variety", DECK_IDS[i] + " cards missed canvas art.");
       }
     });
     run("family-plain-state", function () {

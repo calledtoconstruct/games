@@ -64,12 +64,19 @@
     position: fixed; z-index: 24; margin: 0; text-align: center; overflow: hidden;
   }
   #menu-copy h1 { margin: 0; font-size: 26px; line-height: 28px; }
-  #menu-copy p { margin: 0; font-size: 14px; line-height: 16px; }
+  #menu-copy p { margin: 0; font-size: 13px; line-height: 15px; }
   #rest-line { font-size: 28px; font-weight: 800; line-height: 32px; }
+  #view {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    display: block; pointer-events: none; z-index: 0;
+  }
   #scene {
     position: fixed; z-index: 4; overflow: hidden;
+    border-radius: 18px;
+    box-shadow: 0 16px 40px rgba(50, 30, 10, 0.28), inset 0 0 0 3px #2c2416;
   }
-  #scene svg { display: block; width: 100%; height: 100%; }
+  #scene canvas { display: block; width: 100%; height: 100%; }
+  #banner-art canvas { width: 48px; height: 48px; display: block; }
   #mute, #full, #back, #lets-go, #tiny, #little, #shop, #rush, #another, #spot {
     position: fixed; z-index: 30; pointer-events: auto;
   }
@@ -104,12 +111,13 @@
     background: transparent;
   }
   #spot.spark {
-    box-shadow: 0 0 0 4px #fffdf6, 0 0 0 8px #2f8a4c;
+    box-shadow: 0 0 18px 8px rgba(255, 214, 90, 0.85), 0 0 0 4px #fffdf6, 0 0 0 8px #2f8a4c;
     animation: spark-pop 650ms ease-out 1;
   }
   #spot.hint {
     outline: 6px solid var(--sun);
     outline-offset: 2px;
+    box-shadow: 0 0 22px 10px rgba(255, 200, 70, 0.9);
     animation: hint-pulse 650ms ease-in-out 1;
   }
   .sparkle { animation: spark-pop 650ms ease-out 1; }
@@ -130,6 +138,7 @@
 </style>
 </head>
 <body>
+<canvas id="view"></canvas>
 <button id="mute" type="button" aria-label="Mute sound">
   <svg id="sound-on" viewBox="0 0 24 24" aria-hidden="true">
     <path fill="currentColor" d="M3 9h4l5-4v14l-5-4H3z"/>
@@ -149,7 +158,8 @@
   <div id="menu-card"></div>
   <div id="menu-copy">
     <h1>I Spy</h1>
-    <p>Find the thing in the picture.</p>
+    <p>Look at the picture. Find the thing named at the top.</p>
+    <p>Tap, touch, or rest your eyes on it. No timer.</p>
     <p>Ages 2 and up</p>
   </div>
   <button id="tiny" type="button" aria-pressed="true"><b>Look Look</b><small>Ages 2 to 3. A few big things.</small></button>
@@ -159,7 +169,7 @@
   <button id="lets-go" type="button">Let's go</button>
 </section>
 <div id="play" hidden>
-  <div id="scene"></div>
+  <div id="scene"><canvas id="scene-view" aria-hidden="true"></canvas></div>
 </div>
 <section id="screen-rest" hidden>
   <div id="rest-card"></div>
@@ -184,43 +194,704 @@
   const REST_LINE = "You spied everything.";
 
   const ITEMS = {
-    ball:     { name: "ball",     shapes: [{c:[.5,.5,.45],f:"#D55E00"},{l:[.05,.5,.95,.5],s:"#fffdf6",w:.06}] },
-    cat:      { name: "cat",      shapes: [{c:[.5,.55,.35],f:"#E69F00"},{p:[[.2,.35],[.3,.05],[.42,.25]],f:"#E69F00"},{p:[[.58,.25],[.7,.05],[.8,.35]],f:"#E69F00"},{c:[.38,.5,.05],f:"#2c2416"},{c:[.62,.5,.05],f:"#2c2416"}] },
-    shoe:     { name: "shoe",     shapes: [{r:[.1,.45,.8,.3,.1],f:"#0072B2"},{r:[.1,.25,.35,.3,.05],f:"#0072B2"},{r:[.05,.72,.9,.08,.04],f:"#2c2416"}] },
-    cup:      { name: "cup",      shapes: [{r:[.2,.25,.5,.6,.06],f:"#56B4E9"},{c:[.78,.5,.12],f:"none",s:"#56B4E9",w:.07}] },
-    book:     { name: "book",     shapes: [{r:[.15,.2,.7,.6,.04],f:"#009E73"},{r:[.2,.25,.6,.5,.02],f:"#fffdf6"},{l:[.5,.25,.5,.75],s:"#2c2416",w:.03}] },
-    star:     { name: "star",     shapes: [{p:[[.5,.05],[.62,.38],[.97,.38],[.69,.59],[.79,.94],[.5,.73],[.21,.94],[.31,.59],[.03,.38],[.38,.38]],f:"#F0E442"}] },
-    duck:     { name: "duck",     shapes: [{e:[.5,.65,.38,.25],f:"#F0E442"},{c:[.68,.35,.18],f:"#F0E442"},{p:[[.83,.35],[.98,.4],[.83,.45]],f:"#E69F00"},{c:[.72,.32,.03],f:"#2c2416"}] },
-    apple:    { name: "apple",    shapes: [{c:[.5,.58,.38],f:"#D55E00"},{l:[.5,.2,.55,.05],s:"#8C5A2B",w:.05},{e:[.65,.15,.12,.06],f:"#009E73"}] },
-    hat:      { name: "hat",      shapes: [{r:[.05,.7,.9,.12,.06],f:"#CC79A7"},{r:[.25,.3,.5,.42,.08],f:"#CC79A7"},{r:[.25,.6,.5,.08,0],f:"#2c2416"}] },
-    key:      { name: "key",      shapes: [{c:[.25,.5,.18],f:"#F0E442"},{c:[.25,.5,.07],f:"#fffdf6"},{r:[.4,.45,.5,.1,0],f:"#F0E442"},{r:[.75,.55,.06,.15,0],f:"#F0E442"},{r:[.85,.55,.06,.12,0],f:"#F0E442"}] },
-    clock:    { name: "clock",    shapes: [{c:[.5,.5,.42],f:"#fffdf6",s:"#2c2416",w:.05},{l:[.5,.5,.5,.22],s:"#2c2416",w:.05},{l:[.5,.5,.7,.5],s:"#2c2416",w:.05}] },
-    flower:   { name: "flower",   shapes: [{l:[.5,.5,.5,.95],s:"#009E73",w:.06},{c:[.5,.24,.13],f:"#CC79A7"},{c:[.27,.4,.13],f:"#CC79A7"},{c:[.73,.4,.13],f:"#CC79A7"},{c:[.36,.62,.13],f:"#CC79A7"},{c:[.64,.62,.13],f:"#CC79A7"},{c:[.5,.44,.1],f:"#F0E442"}] },
-    fish:     { name: "fish",     shapes: [{e:[.45,.5,.35,.22],f:"#56B4E9"},{p:[[.75,.5],[.97,.3],[.97,.7]],f:"#56B4E9"},{c:[.25,.45,.04],f:"#2c2416"}] },
-    car:      { name: "toy car",  shapes: [{r:[.05,.45,.9,.3,.08],f:"#D55E00"},{r:[.25,.25,.45,.25,.08],f:"#D55E00"},{c:[.25,.78,.12],f:"#2c2416"},{c:[.75,.78,.12],f:"#2c2416"}] },
-    sock:     { name: "sock",     shapes: [{r:[.35,.05,.3,.55,.05],f:"#009E73"},{r:[.35,.5,.55,.3,.15],f:"#009E73"},{r:[.35,.05,.3,.1,0],f:"#fffdf6"}] },
-    spoon:    { name: "spoon",    shapes: [{e:[.5,.25,.18,.22],f:"#BBBBBB"},{r:[.46,.42,.08,.53,.04],f:"#BBBBBB"}] },
-    bucket:   { name: "bucket",   shapes: [{p:[[.15,.3],[.85,.3],[.75,.9],[.25,.9]],f:"#E69F00"},{l:[.15,.3,.5,.05],s:"#2c2416",w:.04},{l:[.5,.05,.85,.3],s:"#2c2416",w:.04}] },
-    shell:    { name: "shell",    shapes: [{p:[[.5,.1],[.9,.6],[.7,.9],[.3,.9],[.1,.6]],f:"#CC79A7"},{l:[.5,.1,.5,.9],s:"#2c2416",w:.03},{l:[.5,.1,.3,.9],s:"#2c2416",w:.03},{l:[.5,.1,.7,.9],s:"#2c2416",w:.03}] },
-    leaf:     { name: "leaf",     shapes: [{e:[.5,.5,.4,.22],f:"#009E73"},{l:[.12,.5,.88,.5],s:"#2c2416",w:.03}] },
-    bird:     { name: "bird",     shapes: [{e:[.45,.55,.3,.22],f:"#0072B2"},{c:[.7,.38,.14],f:"#0072B2"},{p:[[.82,.38],[.97,.42],[.82,.46]],f:"#E69F00"},{c:[.72,.35,.03],f:"#2c2416"}] },
-    umbrella: { name: "umbrella", shapes: [{p:[[.05,.5],[.5,.08],[.95,.5]],f:"#CC79A7"},{l:[.5,.5,.5,.9],s:"#2c2416",w:.05},{l:[.5,.9,.38,.9],s:"#2c2416",w:.05}] }
+    ball: { name: "ball" },
+    cat: { name: "cat" },
+    shoe: { name: "shoe" },
+    cup: { name: "cup" },
+    book: { name: "book" },
+    star: { name: "star" },
+    duck: { name: "duck" },
+    apple: { name: "apple" },
+    hat: { name: "hat" },
+    key: { name: "key" },
+    clock: { name: "clock" },
+    flower: { name: "flower" },
+    fish: { name: "fish" },
+    car: { name: "toy car" },
+    sock: { name: "sock" },
+    spoon: { name: "spoon" },
+    bucket: { name: "bucket" },
+    shell: { name: "shell" },
+    leaf: { name: "leaf" },
+    bird: { name: "bird" },
+    umbrella: { name: "umbrella" },
+    kite: { name: "kite" },
+    lamp: { name: "lamp" },
+    boat: { name: "boat" },
+    drum: { name: "drum" },
+    moon: { name: "moon" },
+    pear: { name: "pear" },
+    teddy: { name: "teddy" },
+    mug: { name: "mug" }
   };
 
   const SCENES = [
-    { id: "bedroom", name: "Bedroom",
-      background: [{r:[0,0,1,.6,0],f:"#f3e6c8"},{r:[0,.6,1,.4,0],f:"#c89b5b"},{r:[.38,.08,.24,.2,.01],f:"#56B4E9",s:"#fffdf6",w:.01},{r:[.05,.62,.4,.2,.02],f:"#CC79A7"}],
+    { id: "bedroom", name: "Bedroom", paint: "bedroom",
       items: [["ball",0,3,"tiny"],["cat",3,3,"tiny"],["shoe",1,3,"tiny"],["book",2,0,"tiny"],["sock",0,2,"little"],["clock",3,0,"little"],["hat",1,1,"shop"],["star",2,2,"shop"],["duck",0,0,"shop"],["key",3,2,"rush"],["cup",2,3,"rush"],["car",1,2,"rush"]] },
-    { id: "park", name: "Park",
-      background: [{r:[0,0,1,.5,0],f:"#cfe8f5"},{r:[0,.5,1,.5,0],f:"#9fd38a"},{r:[.44,.2,.06,.35,0],f:"#8C5A2B"},{c:[.47,.18,.14],f:"#009E73"}],
+    { id: "park", name: "Park", paint: "park",
       items: [["ball",1,3,"tiny"],["bird",0,0,"tiny"],["flower",3,3,"tiny"],["duck",2,2,"tiny"],["leaf",3,1,"little"],["star",2,0,"little"],["hat",0,2,"shop"],["shoe",1,1,"shop"],["umbrella",3,0,"shop"],["apple",0,3,"rush"],["key",2,3,"rush"],["bucket",1,2,"rush"]] },
-    { id: "kitchen", name: "Kitchen",
-      background: [{r:[0,0,1,1,0],f:"#f3e6c8"},{r:[0,.55,1,.1,0],f:"#8C5A2B"},{r:[0,.65,1,.35,0],f:"#e7d3a8"},{r:[.05,.05,.4,.2,.02],f:"#d9c08c"},{r:[.55,.05,.4,.2,.02],f:"#d9c08c"}],
+    { id: "kitchen", name: "Kitchen", paint: "kitchen",
       items: [["apple",0,2,"tiny"],["cup",2,2,"tiny"],["spoon",3,1,"tiny"],["cat",1,3,"tiny"],["fish",3,3,"little"],["clock",1,0,"little"],["book",3,0,"shop"],["bucket",0,0,"shop"],["key",2,3,"shop"],["sock",0,3,"rush"],["star",2,0,"rush"],["duck",1,1,"rush"]] },
-    { id: "beach", name: "Beach",
-      background: [{r:[0,0,1,.4,0],f:"#cfe8f5"},{r:[0,.4,1,.2,0],f:"#56B4E9"},{r:[0,.6,1,.4,0],f:"#f0d9a0"},{c:[.85,.1,.07],f:"#F0E442"}],
-      items: [["shell",1,3,"tiny"],["bucket",2,2,"tiny"],["fish",0,1,"tiny"],["ball",3,3,"tiny"],["umbrella",3,0,"little"],["bird",1,0,"little"],["hat",0,3,"shop"],["shoe",2,3,"shop"],["star",3,2,"shop"],["duck",2,1,"rush"],["car",0,2,"rush"],["leaf",1,2,"rush"]] }
+    { id: "beach", name: "Beach", paint: "beach",
+      items: [["shell",1,3,"tiny"],["bucket",2,2,"tiny"],["fish",0,1,"tiny"],["ball",3,3,"tiny"],["umbrella",3,0,"little"],["bird",1,0,"little"],["hat",0,3,"shop"],["shoe",2,3,"shop"],["star",3,2,"shop"],["duck",2,1,"rush"],["car",0,2,"rush"],["leaf",1,2,"rush"]] },
+    { id: "classroom", name: "Classroom", paint: "classroom",
+      items: [["book",0,1,"tiny"],["clock",3,0,"tiny"],["cup",2,2,"tiny"],["apple",1,3,"tiny"],["shoe",0,3,"little"],["star",2,0,"little"],["hat",1,1,"shop"],["key",3,2,"shop"],["lamp",0,0,"shop"],["ball",3,3,"rush"],["mug",1,2,"rush"],["teddy",2,3,"rush"]] },
+    { id: "garden", name: "Garden", paint: "garden",
+      items: [["flower",0,3,"tiny"],["bird",3,0,"tiny"],["leaf",1,1,"tiny"],["apple",2,2,"tiny"],["bucket",3,3,"little"],["duck",0,1,"little"],["hat",1,3,"shop"],["shoe",2,0,"shop"],["kite",0,0,"shop"],["ball",3,2,"rush"],["cup",1,2,"rush"],["star",2,3,"rush"]] },
+    { id: "attic", name: "Attic", paint: "attic",
+      items: [["lamp",0,0,"tiny"],["teddy",3,3,"tiny"],["book",1,2,"tiny"],["star",2,0,"tiny"],["hat",0,3,"little"],["key",3,1,"little"],["clock",1,0,"shop"],["shoe",2,3,"shop"],["drum",0,1,"shop"],["ball",3,2,"rush"],["sock",1,3,"rush"],["cup",2,1,"rush"]] },
+    { id: "playground", name: "Playground", paint: "playground",
+      items: [["ball",1,3,"tiny"],["kite",3,0,"tiny"],["shoe",0,3,"tiny"],["hat",2,1,"tiny"],["bucket",0,1,"little"],["bird",1,0,"little"],["apple",3,3,"shop"],["duck",2,3,"shop"],["flower",0,2,"shop"],["car",3,2,"rush"],["star",2,0,"rush"],["cup",1,2,"rush"]] }
   ];
+
+  function motionT() {
+    return reducedMotion() ? 0 : clock;
+  }
+  function oval(ctx, x, y, rx, ry, fill) {
+    ctx.fillStyle = fill;
+    ctx.beginPath();
+    ctx.ellipse(x, y, Math.max(0.4, rx), Math.max(0.4, ry), 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  function circ(ctx, x, y, r, fill) { oval(ctx, x, y, r, r, fill); }
+  function roundRect(ctx, x, y, w, h, r, fill) {
+    const rad = Math.max(0, Math.min(r, w / 2, h / 2));
+    ctx.fillStyle = fill;
+    ctx.beginPath();
+    ctx.moveTo(x + rad, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rad);
+    ctx.arcTo(x + w, y + h, x, y + h, rad);
+    ctx.arcTo(x, y + h, x, y, rad);
+    ctx.arcTo(x, y, x + w, y, rad);
+    ctx.closePath();
+    ctx.fill();
+  }
+  function poly(ctx, pts, fill) {
+    if (!pts.length) return;
+    ctx.fillStyle = fill;
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+    ctx.closePath();
+    ctx.fill();
+  }
+  function strokeLine(ctx, x1, y1, x2, y2, color, width) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+  }
+  function skyGrad(ctx, w, h, top, mid, bot, split) {
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, top);
+    g.addColorStop(split, mid);
+    g.addColorStop(1, bot);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+  }
+  function sunDisk(ctx, x, y, r, t) {
+    const glow = ctx.createRadialGradient(x, y, r * 0.2, x, y, r * 3.2);
+    glow.addColorStop(0, "rgba(255, 236, 160, 0.95)");
+    glow.addColorStop(0.45, "rgba(255, 196, 80, 0.35)");
+    glow.addColorStop(1, "rgba(255, 196, 80, 0)");
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(x, y, r * 3.2, 0, Math.PI * 2);
+    ctx.fill();
+    circ(ctx, x, y, r, "#ffe08a");
+    circ(ctx, x - r * 0.25, y - r * 0.25, r * 0.28, "#fff6d0");
+    if (!reducedMotion()) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate((t / 8000) * Math.PI * 2);
+      ctx.strokeStyle = "rgba(255, 214, 90, 0.7)";
+      ctx.lineWidth = Math.max(1.5, r * 0.12);
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * r * 1.35, Math.sin(a) * r * 1.35);
+        ctx.lineTo(Math.cos(a) * r * 1.9, Math.sin(a) * r * 1.9);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+  function cloud(ctx, x, y, s, t, drift) {
+    const dx = reducedMotion() ? 0 : Math.sin((t / 4200) + drift) * s * 0.35;
+    oval(ctx, x + dx, y, s * 1.1, s * 0.55, "rgba(255,255,255,0.88)");
+    oval(ctx, x + dx - s * 0.7, y + s * 0.08, s * 0.7, s * 0.42, "rgba(255,255,255,0.82)");
+    oval(ctx, x + dx + s * 0.75, y + s * 0.1, s * 0.65, s * 0.4, "rgba(255,255,255,0.8)");
+  }
+  function windowLight(ctx, x, y, w, h, t) {
+    roundRect(ctx, x, y, w, h, 8, "#7eb6d9");
+    ctx.fillStyle = "#d9f0ff";
+    ctx.fillRect(x + 4, y + 4, w - 8, h * 0.42);
+    strokeLine(ctx, x + w / 2, y + 4, x + w / 2, y + h - 4, "#fffdf6", 3);
+    strokeLine(ctx, x + 4, y + h / 2, x + w - 4, y + h / 2, "#fffdf6", 3);
+    const beam = ctx.createLinearGradient(x, y, x + w * 1.4, y + h * 1.8);
+    beam.addColorStop(0, "rgba(255, 244, 190, 0.28)");
+    beam.addColorStop(1, "rgba(255, 244, 190, 0)");
+    ctx.fillStyle = beam;
+    ctx.beginPath();
+    ctx.moveTo(x, y + h);
+    ctx.lineTo(x + w, y + h);
+    ctx.lineTo(x + w * 1.6, y + h * 2.4);
+    ctx.lineTo(x - w * 0.2, y + h * 2.4);
+    ctx.closePath();
+    ctx.fill();
+    if (!reducedMotion()) {
+      ctx.fillStyle = "rgba(255,255,255," + (0.12 + 0.08 * Math.sin(t / 900)) + ")";
+      ctx.fillRect(x + 6, y + 6, w * 0.28, h * 0.22);
+    }
+  }
+  function paintBedroom(ctx, w, h, t) {
+    skyGrad(ctx, w, h, "#f7e7c8", "#f0d7b0", "#c99558", 0.58);
+    ctx.fillStyle = "#e8c9a0";
+    ctx.fillRect(0, 0, w, h * 0.58);
+    const wall = ctx.createLinearGradient(0, 0, 0, h * 0.58);
+    wall.addColorStop(0, "#f6e4c4");
+    wall.addColorStop(1, "#e4c49a");
+    ctx.fillStyle = wall;
+    ctx.fillRect(0, 0, w, h * 0.58);
+    for (let i = 0; i < 8; i++) {
+      ctx.fillStyle = i % 2 ? "#c48a4a" : "#d39a58";
+      ctx.fillRect(0, h * 0.58 + i * (h * 0.055), w, h * 0.055);
+      ctx.strokeStyle = "rgba(90, 50, 20, 0.18)";
+      ctx.beginPath();
+      ctx.moveTo(0, h * 0.58 + i * (h * 0.055));
+      ctx.lineTo(w, h * 0.58 + i * (h * 0.055));
+      ctx.stroke();
+    }
+    windowLight(ctx, w * 0.38, h * 0.08, w * 0.24, h * 0.22, t);
+    roundRect(ctx, w * 0.06, h * 0.62, w * 0.42, h * 0.2, 12, "#d46aa0");
+    roundRect(ctx, w * 0.08, h * 0.58, w * 0.18, h * 0.1, 10, "#f4d6ea");
+    oval(ctx, w * 0.72, h * 0.78, w * 0.2, h * 0.06, "rgba(80, 40, 20, 0.18)");
+    roundRect(ctx, w * 0.58, h * 0.42, w * 0.28, h * 0.22, 8, "#8b5a32");
+    circ(ctx, w * 0.72, h * 0.4, w * 0.05, "#f0c14a");
+    const lampGlow = ctx.createRadialGradient(w * 0.72, h * 0.4, 4, w * 0.72, h * 0.4, w * 0.22);
+    lampGlow.addColorStop(0, "rgba(255, 220, 120, 0.45)");
+    lampGlow.addColorStop(1, "rgba(255, 220, 120, 0)");
+    ctx.fillStyle = lampGlow;
+    ctx.beginPath();
+    ctx.arc(w * 0.72, h * 0.4, w * 0.22, 0, Math.PI * 2);
+    ctx.fill();
+    const sway = reducedMotion() ? 0 : Math.sin(t / 1400) * 4;
+    poly(ctx, [[w * 0.34, h * 0.08], [w * 0.38, h * 0.08], [w * 0.37 + sway, h * 0.32], [w * 0.33 + sway, h * 0.32]], "#c45b8a");
+    poly(ctx, [[w * 0.62, h * 0.08], [w * 0.66, h * 0.08], [w * 0.67 - sway, h * 0.32], [w * 0.63 - sway, h * 0.32]], "#c45b8a");
+  }
+  function paintPark(ctx, w, h, t) {
+    skyGrad(ctx, w, h, "#8fd0f0", "#c8ebf8", "#7fbf62", 0.48);
+    sunDisk(ctx, w * 0.82, h * 0.14, w * 0.06, t);
+    cloud(ctx, w * 0.22, h * 0.16, w * 0.07, t, 0.2);
+    cloud(ctx, w * 0.5, h * 0.12, w * 0.055, t, 1.4);
+    ctx.fillStyle = "#6eae52";
+    ctx.beginPath();
+    ctx.moveTo(0, h * 0.5);
+    ctx.quadraticCurveTo(w * 0.3, h * 0.42, w * 0.55, h * 0.5);
+    ctx.quadraticCurveTo(w * 0.8, h * 0.58, w, h * 0.48);
+    ctx.lineTo(w, h);
+    ctx.lineTo(0, h);
+    ctx.fill();
+    ctx.fillStyle = "#8dcc6a";
+    ctx.fillRect(0, h * 0.56, w, h * 0.44);
+    ctx.fillStyle = "#c9b07a";
+    ctx.beginPath();
+    ctx.moveTo(w * 0.38, h);
+    ctx.quadraticCurveTo(w * 0.46, h * 0.7, w * 0.5, h * 0.56);
+    ctx.quadraticCurveTo(w * 0.56, h * 0.72, w * 0.64, h);
+    ctx.fill();
+    ctx.fillStyle = "#7a4a24";
+    ctx.fillRect(w * 0.44, h * 0.28, w * 0.06, h * 0.28);
+    const leaf = reducedMotion() ? 0 : Math.sin(t / 1100) * 3;
+    circ(ctx, w * 0.47 + leaf, h * 0.24, w * 0.13, "#2f8a45");
+    circ(ctx, w * 0.38 + leaf, h * 0.28, w * 0.09, "#3d9a52");
+    circ(ctx, w * 0.56 + leaf, h * 0.27, w * 0.1, "#267a3c");
+    circ(ctx, w * 0.47, h * 0.18, w * 0.08, "#4aaa5c");
+  }
+  function paintKitchen(ctx, w, h, t) {
+    const wall = ctx.createLinearGradient(0, 0, w, h);
+    wall.addColorStop(0, "#f4e2c0");
+    wall.addColorStop(1, "#ead3a8");
+    ctx.fillStyle = wall;
+    ctx.fillRect(0, 0, w, h);
+    for (let y = 0; y < 6; y++) {
+      for (let x = 0; x < 8; x++) {
+        ctx.fillStyle = (x + y) % 2 ? "#f7edd4" : "#efe0be";
+        ctx.fillRect(x * w / 8, y * h * 0.09, w / 8 - 1, h * 0.09 - 1);
+      }
+    }
+    roundRect(ctx, w * 0.05, h * 0.05, w * 0.4, h * 0.2, 6, "#c9a36a");
+    roundRect(ctx, w * 0.55, h * 0.05, w * 0.4, h * 0.2, 6, "#c9a36a");
+    roundRect(ctx, w * 0.08, h * 0.08, w * 0.15, h * 0.14, 4, "#8ec4de");
+    roundRect(ctx, w * 0.27, h * 0.08, w * 0.15, h * 0.14, 4, "#8ec4de");
+    ctx.fillStyle = "#8a5428";
+    ctx.fillRect(0, h * 0.52, w, h * 0.1);
+    ctx.fillStyle = "#d8b888";
+    ctx.fillRect(0, h * 0.62, w, h * 0.38);
+    windowLight(ctx, w * 0.62, h * 0.28, w * 0.22, h * 0.18, t);
+    const steam = reducedMotion() ? 0 : (t / 700) % 1;
+    ctx.strokeStyle = "rgba(255,255,255,0.55)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(w * 0.2, h * 0.5);
+    ctx.quadraticCurveTo(w * 0.18, h * 0.44 - steam * 8, w * 0.22, h * 0.4 - steam * 10);
+    ctx.stroke();
+  }
+  function paintBeach(ctx, w, h, t) {
+    skyGrad(ctx, w, h, "#7ec8ea", "#b9e4f4", "#f0d9a0", 0.38);
+    sunDisk(ctx, w * 0.84, h * 0.12, w * 0.065, t);
+    cloud(ctx, w * 0.2, h * 0.14, w * 0.06, t, 0.6);
+    const wave = reducedMotion() ? 0 : Math.sin(t / 700) * 4;
+    ctx.fillStyle = "#3aa0c8";
+    ctx.fillRect(0, h * 0.38, w, h * 0.22);
+    ctx.fillStyle = "#56b4d8";
+    ctx.beginPath();
+    ctx.moveTo(0, h * 0.4 + wave);
+    for (let x = 0; x <= w; x += 16) ctx.lineTo(x, h * 0.4 + Math.sin(x / 28 + t / 400) * 5);
+    ctx.lineTo(w, h * 0.6);
+    ctx.lineTo(0, h * 0.6);
+    ctx.fill();
+    ctx.fillStyle = "#f3ddb0";
+    ctx.fillRect(0, h * 0.58, w, h * 0.42);
+    oval(ctx, w * 0.3, h * 0.78, w * 0.18, h * 0.04, "rgba(180, 140, 70, 0.25)");
+  }
+  function paintClassroom(ctx, w, h, t) {
+    skyGrad(ctx, w, h, "#efe4c8", "#e6d3ae", "#c9a36a", 0.62);
+    ctx.fillStyle = "#d7c09a";
+    ctx.fillRect(0, h * 0.62, w, h * 0.38);
+    windowLight(ctx, w * 0.08, h * 0.08, w * 0.28, h * 0.24, t);
+    roundRect(ctx, w * 0.42, h * 0.1, w * 0.48, h * 0.28, 6, "#3f6b4a");
+    ctx.strokeStyle = "#dfe8c8";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(w * 0.48, h * 0.18);
+    ctx.lineTo(w * 0.7, h * 0.18);
+    ctx.moveTo(w * 0.5, h * 0.24);
+    ctx.lineTo(w * 0.78, h * 0.24);
+    ctx.stroke();
+    roundRect(ctx, w * 0.18, h * 0.68, w * 0.64, h * 0.16, 8, "#b9844a");
+    const dust = reducedMotion() ? 0 : Math.sin(t / 1000) * 2;
+    circ(ctx, w * 0.7, h * 0.5 + dust, 3, "rgba(255,255,220,0.7)");
+    circ(ctx, w * 0.74, h * 0.46 - dust, 2, "rgba(255,255,220,0.55)");
+  }
+  function paintGarden(ctx, w, h, t) {
+    skyGrad(ctx, w, h, "#9ad4f0", "#d4f0c8", "#6aaa48", 0.42);
+    sunDisk(ctx, w * 0.16, h * 0.12, w * 0.055, t);
+    cloud(ctx, w * 0.62, h * 0.14, w * 0.06, t, 2);
+    ctx.fillStyle = "#5d9a3e";
+    ctx.fillRect(0, h * 0.48, w, h * 0.52);
+    ctx.fillStyle = "#7cbc55";
+    ctx.beginPath();
+    ctx.moveTo(0, h * 0.52);
+    ctx.quadraticCurveTo(w * 0.5, h * 0.44, w, h * 0.54);
+    ctx.lineTo(w, h);
+    ctx.lineTo(0, h);
+    ctx.fill();
+    for (let i = 0; i < 7; i++) {
+      const x = w * (0.08 + i * 0.13);
+      const sway = reducedMotion() ? 0 : Math.sin(t / 800 + i) * 4;
+      strokeLine(ctx, x, h * 0.78, x + sway, h * 0.58, "#2f7d3a", 3);
+      circ(ctx, x + sway, h * 0.56, w * 0.025, i % 2 ? "#e07ab0" : "#f0d24a");
+    }
+    roundRect(ctx, w * 0.7, h * 0.62, w * 0.22, h * 0.16, 6, "#8b5a32");
+  }
+  function paintAttic(ctx, w, h, t) {
+    ctx.fillStyle = "#6a4a32";
+    ctx.fillRect(0, 0, w, h);
+    poly(ctx, [[0, h * 0.28], [w * 0.5, h * 0.04], [w, h * 0.28], [w, h], [0, h]], "#8a6244");
+    ctx.fillStyle = "#c4a078";
+    ctx.fillRect(0, h * 0.62, w, h * 0.38);
+    windowLight(ctx, w * 0.4, h * 0.12, w * 0.2, h * 0.16, t);
+    ctx.strokeStyle = "#5a3a24";
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(0, h * 0.28);
+    ctx.lineTo(w * 0.5, h * 0.04);
+    ctx.lineTo(w, h * 0.28);
+    ctx.stroke();
+    const flicker = reducedMotion() ? 0.4 : 0.28 + 0.12 * Math.sin(t / 240);
+    const glow = ctx.createRadialGradient(w * 0.5, h * 0.22, 4, w * 0.5, h * 0.22, w * 0.28);
+    glow.addColorStop(0, "rgba(255, 220, 140," + flicker + ")");
+    glow.addColorStop(1, "rgba(255, 220, 140, 0)");
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(w * 0.5, h * 0.22, w * 0.28, 0, Math.PI * 2);
+    ctx.fill();
+    roundRect(ctx, w * 0.08, h * 0.7, w * 0.22, h * 0.16, 4, "#7a4e2c");
+    roundRect(ctx, w * 0.7, h * 0.68, w * 0.2, h * 0.18, 4, "#6e4628");
+  }
+  function paintPlayground(ctx, w, h, t) {
+    skyGrad(ctx, w, h, "#86c8ee", "#c5e8f6", "#d2b48c", 0.46);
+    sunDisk(ctx, w * 0.8, h * 0.13, w * 0.055, t);
+    cloud(ctx, w * 0.28, h * 0.15, w * 0.06, t, 0.9);
+    ctx.fillStyle = "#c9a06a";
+    ctx.fillRect(0, h * 0.5, w, h * 0.5);
+    ctx.fillStyle = "#7cbc55";
+    ctx.fillRect(0, h * 0.5, w, h * 0.08);
+    ctx.strokeStyle = "#d4543a";
+    ctx.lineWidth = 8;
+    ctx.beginPath();
+    ctx.moveTo(w * 0.18, h * 0.72);
+    ctx.lineTo(w * 0.18, h * 0.38);
+    ctx.lineTo(w * 0.42, h * 0.38);
+    ctx.lineTo(w * 0.42, h * 0.72);
+    ctx.stroke();
+    const swing = reducedMotion() ? 0 : Math.sin(t / 900) * 10;
+    strokeLine(ctx, w * 0.3, h * 0.38, w * 0.3 + swing, h * 0.58, "#5a3a24", 3);
+    roundRect(ctx, w * 0.26 + swing, h * 0.58, w * 0.08, h * 0.03, 3, "#e2a62e");
+    circ(ctx, w * 0.72, h * 0.62, w * 0.08, "#3a7ca5");
+    ctx.strokeStyle = "#2c2416";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(w * 0.72, h * 0.62, w * 0.08, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  function paintSceneBg(ctx, kind, w, h, t) {
+    if (kind === "park") paintPark(ctx, w, h, t);
+    else if (kind === "kitchen") paintKitchen(ctx, w, h, t);
+    else if (kind === "beach") paintBeach(ctx, w, h, t);
+    else if (kind === "classroom") paintClassroom(ctx, w, h, t);
+    else if (kind === "garden") paintGarden(ctx, w, h, t);
+    else if (kind === "attic") paintAttic(ctx, w, h, t);
+    else if (kind === "playground") paintPlayground(ctx, w, h, t);
+    else paintBedroom(ctx, w, h, t);
+    const vignette = ctx.createRadialGradient(w / 2, h / 2, w * 0.2, w / 2, h / 2, w * 0.72);
+    vignette.addColorStop(0, "rgba(0,0,0,0)");
+    vignette.addColorStop(1, "rgba(40, 24, 8, 0.18)");
+    ctx.fillStyle = vignette;
+    ctx.fillRect(0, 0, w, h);
+  }
+
+  function drawBall(ctx, s, t) {
+    const bob = reducedMotion() ? 0 : Math.sin(t / 500) * s * 0.02;
+    oval(ctx, s * 0.5, s * 0.78, s * 0.28, s * 0.06, "rgba(40,24,8,0.2)");
+    circ(ctx, s * 0.5, s * 0.5 + bob, s * 0.34, "#d4542a");
+    ctx.strokeStyle = "#fff6e8";
+    ctx.lineWidth = s * 0.05;
+    ctx.beginPath();
+    ctx.arc(s * 0.5, s * 0.5 + bob, s * 0.34, 0.2, 1.2);
+    ctx.stroke();
+    circ(ctx, s * 0.38, s * 0.38 + bob, s * 0.08, "rgba(255,255,255,0.45)");
+  }
+  function drawCat(ctx, s, t) {
+    const blink = !reducedMotion() && ((t / 1800) % 1) > 0.92;
+    oval(ctx, s * 0.5, s * 0.78, s * 0.28, s * 0.06, "rgba(40,24,8,0.2)");
+    oval(ctx, s * 0.5, s * 0.62, s * 0.28, s * 0.22, "#e09a2b");
+    circ(ctx, s * 0.5, s * 0.4, s * 0.22, "#e8a83a");
+    poly(ctx, [[s * 0.3, s * 0.32], [s * 0.28, s * 0.08], [s * 0.44, s * 0.26]], "#e09a2b");
+    poly(ctx, [[s * 0.7, s * 0.32], [s * 0.72, s * 0.08], [s * 0.56, s * 0.26]], "#e09a2b");
+    poly(ctx, [[s * 0.33, s * 0.28], [s * 0.32, s * 0.14], [s * 0.42, s * 0.26]], "#f2c4a0");
+    poly(ctx, [[s * 0.67, s * 0.28], [s * 0.68, s * 0.14], [s * 0.58, s * 0.26]], "#f2c4a0");
+    if (blink) {
+      strokeLine(ctx, s * 0.4, s * 0.4, s * 0.46, s * 0.4, "#2c2416", 2);
+      strokeLine(ctx, s * 0.54, s * 0.4, s * 0.6, s * 0.4, "#2c2416", 2);
+    } else {
+      circ(ctx, s * 0.42, s * 0.4, s * 0.035, "#2c2416");
+      circ(ctx, s * 0.58, s * 0.4, s * 0.035, "#2c2416");
+    }
+    poly(ctx, [[s * 0.5, s * 0.46], [s * 0.46, s * 0.5], [s * 0.54, s * 0.5]], "#c45b6a");
+    const tail = reducedMotion() ? 0 : Math.sin(t / 400) * 8;
+    ctx.strokeStyle = "#e09a2b";
+    ctx.lineWidth = s * 0.07;
+    ctx.beginPath();
+    ctx.moveTo(s * 0.74, s * 0.62);
+    ctx.quadraticCurveTo(s * 0.92, s * 0.5 + tail, s * 0.86, s * 0.34);
+    ctx.stroke();
+  }
+  function drawShoe(ctx, s) {
+    oval(ctx, s * 0.5, s * 0.8, s * 0.3, s * 0.05, "rgba(40,24,8,0.2)");
+    roundRect(ctx, s * 0.12, s * 0.48, s * 0.76, s * 0.26, s * 0.1, "#2a6fad");
+    roundRect(ctx, s * 0.12, s * 0.28, s * 0.34, s * 0.28, s * 0.08, "#2a6fad");
+    roundRect(ctx, s * 0.1, s * 0.7, s * 0.8, s * 0.08, s * 0.04, "#2c2416");
+    strokeLine(ctx, s * 0.28, s * 0.4, s * 0.4, s * 0.5, "#fffdf6", 2);
+  }
+  function drawCup(ctx, s) {
+    roundRect(ctx, s * 0.22, s * 0.28, s * 0.46, s * 0.5, s * 0.06, "#4aa3d8");
+    ctx.strokeStyle = "#4aa3d8";
+    ctx.lineWidth = s * 0.07;
+    ctx.beginPath();
+    ctx.arc(s * 0.72, s * 0.5, s * 0.12, -1.1, 1.1);
+    ctx.stroke();
+    oval(ctx, s * 0.45, s * 0.3, s * 0.2, s * 0.06, "#d9f0ff");
+  }
+  function drawBook(ctx, s) {
+    roundRect(ctx, s * 0.18, s * 0.2, s * 0.64, s * 0.6, 4, "#1f8a62");
+    roundRect(ctx, s * 0.24, s * 0.26, s * 0.52, s * 0.48, 2, "#fffdf6");
+    strokeLine(ctx, s * 0.5, s * 0.26, s * 0.5, s * 0.74, "#2c2416", 2);
+    strokeLine(ctx, s * 0.3, s * 0.38, s * 0.46, s * 0.38, "#c9b48a", 2);
+    strokeLine(ctx, s * 0.54, s * 0.38, s * 0.7, s * 0.38, "#c9b48a", 2);
+  }
+  function drawStar(ctx, s, t) {
+    const tw = reducedMotion() ? 1 : 0.85 + 0.15 * Math.sin(t / 280);
+    ctx.save();
+    ctx.translate(s * 0.5, s * 0.5);
+    ctx.scale(tw, tw);
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const a = -Math.PI / 2 + i * Math.PI / 5;
+      const r = i % 2 ? s * 0.16 : s * 0.38;
+      const x = Math.cos(a) * r;
+      const y = Math.sin(a) * r;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.fillStyle = "#f0d84a";
+    ctx.fill();
+    ctx.restore();
+  }
+  function drawDuck(ctx, s, t) {
+    const bob = reducedMotion() ? 0 : Math.sin(t / 600) * s * 0.02;
+    oval(ctx, s * 0.48, s * 0.62 + bob, s * 0.3, s * 0.2, "#f0d84a");
+    circ(ctx, s * 0.66, s * 0.38 + bob, s * 0.16, "#f0d84a");
+    poly(ctx, [[s * 0.8, s * 0.38 + bob], [s * 0.96, s * 0.42 + bob], [s * 0.8, s * 0.46 + bob]], "#e09a2b");
+    circ(ctx, s * 0.7, s * 0.34 + bob, s * 0.03, "#2c2416");
+    oval(ctx, s * 0.4, s * 0.62 + bob, s * 0.12, s * 0.08, "#e8c43a");
+  }
+  function drawApple(ctx, s) {
+    circ(ctx, s * 0.5, s * 0.56, s * 0.3, "#d4542a");
+    circ(ctx, s * 0.4, s * 0.46, s * 0.08, "rgba(255,255,255,0.28)");
+    strokeLine(ctx, s * 0.5, s * 0.28, s * 0.54, s * 0.12, "#8C5A2B", 3);
+    oval(ctx, s * 0.64, s * 0.18, s * 0.1, s * 0.05, "#2f8a45");
+  }
+  function drawHat(ctx, s) {
+    oval(ctx, s * 0.5, s * 0.7, s * 0.4, s * 0.1, "#c45b9a");
+    roundRect(ctx, s * 0.28, s * 0.28, s * 0.44, s * 0.4, 8, "#d46aaa");
+    roundRect(ctx, s * 0.28, s * 0.58, s * 0.44, s * 0.08, 2, "#2c2416");
+  }
+  function drawKey(ctx, s, t) {
+    const shine = reducedMotion() ? 0 : 0.2 * Math.sin(t / 400);
+    circ(ctx, s * 0.28, s * 0.5, s * 0.16, "#f0d84a");
+    circ(ctx, s * 0.28, s * 0.5, s * 0.07, "#fffdf6");
+    roundRect(ctx, s * 0.4, s * 0.45, s * 0.46, s * 0.1, 2, "#e8c43a");
+    roundRect(ctx, s * 0.72, s * 0.55, s * 0.07, s * 0.14, 1, "#e8c43a");
+    roundRect(ctx, s * 0.82, s * 0.55, s * 0.07, s * 0.1, 1, "#e8c43a");
+    circ(ctx, s * 0.24, s * 0.44, s * 0.04, "rgba(255,255,255," + (0.4 + shine) + ")");
+  }
+  function drawClock(ctx, s, t) {
+    circ(ctx, s * 0.5, s * 0.5, s * 0.38, "#fffdf6");
+    ctx.strokeStyle = "#2c2416";
+    ctx.lineWidth = s * 0.05;
+    ctx.beginPath();
+    ctx.arc(s * 0.5, s * 0.5, s * 0.38, 0, Math.PI * 2);
+    ctx.stroke();
+    const sec = (t / 1000) * Math.PI * 2;
+    strokeLine(ctx, s * 0.5, s * 0.5, s * 0.5, s * 0.24, "#2c2416", 3);
+    strokeLine(ctx, s * 0.5, s * 0.5, s * 0.7, s * 0.5, "#2c2416", 3);
+    strokeLine(ctx, s * 0.5, s * 0.5, s * 0.5 + Math.sin(sec) * s * 0.26, s * 0.5 - Math.cos(sec) * s * 0.26, "#c45b4a", 2);
+    circ(ctx, s * 0.5, s * 0.5, s * 0.04, "#2c2416");
+  }
+  function drawFlower(ctx, s, t) {
+    const sway = reducedMotion() ? 0 : Math.sin(t / 900) * 4;
+    strokeLine(ctx, s * 0.5, s * 0.92, s * 0.5 + sway, s * 0.48, "#2f8a45", 4);
+    oval(ctx, s * 0.38, s * 0.7, s * 0.1, s * 0.04, "#3d9a52");
+    const cx = s * 0.5 + sway;
+    const cy = s * 0.38;
+    circ(ctx, cx, cy - s * 0.14, s * 0.1, "#d46aaa");
+    circ(ctx, cx - s * 0.14, cy, s * 0.1, "#d46aaa");
+    circ(ctx, cx + s * 0.14, cy, s * 0.1, "#d46aaa");
+    circ(ctx, cx - s * 0.08, cy + s * 0.12, s * 0.1, "#d46aaa");
+    circ(ctx, cx + s * 0.08, cy + s * 0.12, s * 0.1, "#d46aaa");
+    circ(ctx, cx, cy, s * 0.08, "#f0d84a");
+  }
+  function drawFish(ctx, s, t) {
+    const swim = reducedMotion() ? 0 : Math.sin(t / 500) * 3;
+    oval(ctx, s * 0.46, s * 0.52 + swim, s * 0.28, s * 0.16, "#4aa3d8");
+    poly(ctx, [[s * 0.7, s * 0.52 + swim], [s * 0.94, s * 0.36 + swim], [s * 0.94, s * 0.68 + swim]], "#3a8fc4");
+    circ(ctx, s * 0.3, s * 0.48 + swim, s * 0.035, "#2c2416");
+    oval(ctx, s * 0.5, s * 0.5 + swim, s * 0.08, s * 0.04, "rgba(255,255,255,0.35)");
+  }
+  function drawCar(ctx, s) {
+    roundRect(ctx, s * 0.08, s * 0.46, s * 0.84, s * 0.26, 8, "#d4542a");
+    roundRect(ctx, s * 0.28, s * 0.28, s * 0.4, s * 0.22, 6, "#e07040");
+    roundRect(ctx, s * 0.32, s * 0.32, s * 0.14, s * 0.12, 2, "#d9f0ff");
+    roundRect(ctx, s * 0.5, s * 0.32, s * 0.14, s * 0.12, 2, "#d9f0ff");
+    circ(ctx, s * 0.28, s * 0.74, s * 0.1, "#2c2416");
+    circ(ctx, s * 0.72, s * 0.74, s * 0.1, "#2c2416");
+    circ(ctx, s * 0.28, s * 0.74, s * 0.04, "#c9c9c9");
+    circ(ctx, s * 0.72, s * 0.74, s * 0.04, "#c9c9c9");
+  }
+  function drawSock(ctx, s) {
+    roundRect(ctx, s * 0.36, s * 0.08, s * 0.28, s * 0.52, 6, "#1f8a62");
+    roundRect(ctx, s * 0.36, s * 0.5, s * 0.5, s * 0.28, 12, "#1f8a62");
+    roundRect(ctx, s * 0.36, s * 0.08, s * 0.28, s * 0.1, 2, "#fffdf6");
+  }
+  function drawSpoon(ctx, s) {
+    oval(ctx, s * 0.5, s * 0.26, s * 0.16, s * 0.2, "#c9c9c9");
+    roundRect(ctx, s * 0.45, s * 0.42, s * 0.1, s * 0.48, 4, "#b0b0b0");
+    oval(ctx, s * 0.46, s * 0.2, s * 0.05, s * 0.06, "rgba(255,255,255,0.5)");
+  }
+  function drawBucket(ctx, s) {
+    poly(ctx, [[s * 0.18, s * 0.32], [s * 0.82, s * 0.32], [s * 0.72, s * 0.86], [s * 0.28, s * 0.86]], "#e09a2b");
+    ctx.strokeStyle = "#2c2416";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(s * 0.5, s * 0.32, s * 0.28, Math.PI, 0);
+    ctx.stroke();
+    oval(ctx, s * 0.5, s * 0.32, s * 0.3, s * 0.06, "#f0c14a");
+  }
+  function drawShell(ctx, s) {
+    poly(ctx, [[s * 0.5, s * 0.12], [s * 0.88, s * 0.58], [s * 0.7, s * 0.86], [s * 0.3, s * 0.86], [s * 0.12, s * 0.58]], "#d46aaa");
+    strokeLine(ctx, s * 0.5, s * 0.12, s * 0.5, s * 0.86, "#8a3a62", 2);
+    strokeLine(ctx, s * 0.5, s * 0.12, s * 0.3, s * 0.86, "#8a3a62", 2);
+    strokeLine(ctx, s * 0.5, s * 0.12, s * 0.7, s * 0.86, "#8a3a62", 2);
+  }
+  function drawLeaf(ctx, s, t) {
+    const sway = reducedMotion() ? 0 : Math.sin(t / 700) * 6;
+    ctx.save();
+    ctx.translate(s * 0.5, s * 0.5);
+    ctx.rotate(sway * Math.PI / 180);
+    oval(ctx, 0, 0, s * 0.34, s * 0.18, "#2f8a45");
+    strokeLine(ctx, -s * 0.3, 0, s * 0.3, 0, "#1d5a2c", 2);
+    ctx.restore();
+  }
+  function drawBird(ctx, s, t) {
+    const flap = reducedMotion() ? 0 : Math.sin(t / 220) * 8;
+    oval(ctx, s * 0.46, s * 0.56, s * 0.24, s * 0.16, "#2a6fad");
+    circ(ctx, s * 0.68, s * 0.4, s * 0.12, "#2a6fad");
+    poly(ctx, [[s * 0.78, s * 0.4], [s * 0.94, s * 0.44], [s * 0.78, s * 0.48]], "#e09a2b");
+    circ(ctx, s * 0.7, s * 0.36, s * 0.025, "#2c2416");
+    oval(ctx, s * 0.4, s * 0.5, s * 0.16, s * 0.06, "#3a8fc4");
+    ctx.save();
+    ctx.translate(s * 0.42, s * 0.5);
+    ctx.rotate((-20 + flap) * Math.PI / 180);
+    oval(ctx, 0, 0, s * 0.16, s * 0.05, "#1d5a8a");
+    ctx.restore();
+  }
+  function drawUmbrella(ctx, s) {
+    ctx.beginPath();
+    ctx.moveTo(s * 0.08, s * 0.5);
+    ctx.quadraticCurveTo(s * 0.5, s * 0.02, s * 0.92, s * 0.5);
+    ctx.closePath();
+    ctx.fillStyle = "#d46aaa";
+    ctx.fill();
+    strokeLine(ctx, s * 0.5, s * 0.5, s * 0.5, s * 0.88, "#2c2416", 3);
+    strokeLine(ctx, s * 0.5, s * 0.88, s * 0.4, s * 0.88, "#2c2416", 3);
+  }
+  function drawKite(ctx, s, t) {
+    const bob = reducedMotion() ? 0 : Math.sin(t / 600) * 4;
+    poly(ctx, [[s * 0.5, s * 0.08 + bob], [s * 0.82, s * 0.42 + bob], [s * 0.5, s * 0.7 + bob], [s * 0.18, s * 0.42 + bob]], "#d4542a");
+    strokeLine(ctx, s * 0.5, s * 0.08 + bob, s * 0.5, s * 0.7 + bob, "#fffdf6", 2);
+    strokeLine(ctx, s * 0.18, s * 0.42 + bob, s * 0.82, s * 0.42 + bob, "#fffdf6", 2);
+    ctx.strokeStyle = "#2c2416";
+    ctx.beginPath();
+    ctx.moveTo(s * 0.5, s * 0.7 + bob);
+    ctx.quadraticCurveTo(s * 0.42, s * 0.84, s * 0.55, s * 0.94);
+    ctx.stroke();
+  }
+  function drawLamp(ctx, s, t) {
+    const glow = reducedMotion() ? 0.35 : 0.25 + 0.12 * Math.sin(t / 500);
+    const g = ctx.createRadialGradient(s * 0.5, s * 0.32, 2, s * 0.5, s * 0.32, s * 0.4);
+    g.addColorStop(0, "rgba(255, 220, 120," + glow + ")");
+    g.addColorStop(1, "rgba(255, 220, 120, 0)");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(s * 0.5, s * 0.32, s * 0.4, 0, Math.PI * 2);
+    ctx.fill();
+    poly(ctx, [[s * 0.28, s * 0.42], [s * 0.72, s * 0.42], [s * 0.62, s * 0.18], [s * 0.38, s * 0.18]], "#f0d84a");
+    roundRect(ctx, s * 0.46, s * 0.42, s * 0.08, s * 0.32, 2, "#8C5A2B");
+    oval(ctx, s * 0.5, s * 0.78, s * 0.18, s * 0.06, "#6b4a2b");
+  }
+  function drawBoat(ctx, s, t) {
+    const bob = reducedMotion() ? 0 : Math.sin(t / 700) * 3;
+    poly(ctx, [[s * 0.12, s * 0.62 + bob], [s * 0.88, s * 0.62 + bob], [s * 0.74, s * 0.8 + bob], [s * 0.26, s * 0.8 + bob]], "#8C5A2B");
+    poly(ctx, [[s * 0.5, s * 0.18 + bob], [s * 0.5, s * 0.6 + bob], [s * 0.78, s * 0.6 + bob]], "#fffdf6");
+    strokeLine(ctx, s * 0.5, s * 0.18 + bob, s * 0.5, s * 0.62 + bob, "#2c2416", 2);
+  }
+  function drawDrum(ctx, s) {
+    oval(ctx, s * 0.5, s * 0.32, s * 0.3, s * 0.12, "#f0d84a");
+    roundRect(ctx, s * 0.2, s * 0.32, s * 0.6, s * 0.4, 4, "#d4542a");
+    oval(ctx, s * 0.5, s * 0.72, s * 0.3, s * 0.12, "#b43c22");
+    strokeLine(ctx, s * 0.28, s * 0.22, s * 0.4, s * 0.4, "#8C5A2B", 3);
+    strokeLine(ctx, s * 0.72, s * 0.22, s * 0.6, s * 0.4, "#8C5A2B", 3);
+  }
+  function drawMoon(ctx, s, t) {
+    const glow = reducedMotion() ? 0.3 : 0.22 + 0.1 * Math.sin(t / 800);
+    circ(ctx, s * 0.5, s * 0.5, s * 0.34, "#f0e6b0");
+    circ(ctx, s * 0.62, s * 0.42, s * 0.26, "#f4f0d8");
+    circ(ctx, s * 0.4, s * 0.46, s * 0.05, "rgba(180,160,90," + glow + ")");
+  }
+  function drawPear(ctx, s) {
+    oval(ctx, s * 0.5, s * 0.62, s * 0.24, s * 0.26, "#c6d44a");
+    oval(ctx, s * 0.5, s * 0.38, s * 0.16, s * 0.18, "#d4e05a");
+    strokeLine(ctx, s * 0.5, s * 0.22, s * 0.54, s * 0.1, "#8C5A2B", 3);
+    oval(ctx, s * 0.62, s * 0.16, s * 0.08, s * 0.04, "#2f8a45");
+  }
+  function drawTeddy(ctx, s, t) {
+    const blink = !reducedMotion() && ((t / 2000) % 1) > 0.93;
+    circ(ctx, s * 0.32, s * 0.28, s * 0.12, "#b9844a");
+    circ(ctx, s * 0.68, s * 0.28, s * 0.12, "#b9844a");
+    circ(ctx, s * 0.5, s * 0.4, s * 0.22, "#c99558");
+    oval(ctx, s * 0.5, s * 0.7, s * 0.24, s * 0.2, "#c99558");
+    oval(ctx, s * 0.5, s * 0.46, s * 0.1, s * 0.08, "#e8c9a0");
+    if (blink) {
+      strokeLine(ctx, s * 0.42, s * 0.38, s * 0.46, s * 0.38, "#2c2416", 2);
+      strokeLine(ctx, s * 0.54, s * 0.38, s * 0.58, s * 0.38, "#2c2416", 2);
+    } else {
+      circ(ctx, s * 0.43, s * 0.38, s * 0.03, "#2c2416");
+      circ(ctx, s * 0.57, s * 0.38, s * 0.03, "#2c2416");
+    }
+    circ(ctx, s * 0.5, s * 0.46, s * 0.03, "#2c2416");
+  }
+  function drawMug(ctx, s) {
+    roundRect(ctx, s * 0.22, s * 0.3, s * 0.46, s * 0.48, 6, "#d4542a");
+    ctx.strokeStyle = "#d4542a";
+    ctx.lineWidth = s * 0.07;
+    ctx.beginPath();
+    ctx.arc(s * 0.72, s * 0.52, s * 0.12, -1.1, 1.1);
+    ctx.stroke();
+    oval(ctx, s * 0.45, s * 0.32, s * 0.18, s * 0.05, "#f0c8b0");
+  }
+  function drawItemArt(ctx, id, s, t) {
+    if (id === "ball") drawBall(ctx, s, t);
+    else if (id === "cat") drawCat(ctx, s, t);
+    else if (id === "shoe") drawShoe(ctx, s);
+    else if (id === "cup") drawCup(ctx, s);
+    else if (id === "book") drawBook(ctx, s);
+    else if (id === "star") drawStar(ctx, s, t);
+    else if (id === "duck") drawDuck(ctx, s, t);
+    else if (id === "apple") drawApple(ctx, s);
+    else if (id === "hat") drawHat(ctx, s);
+    else if (id === "key") drawKey(ctx, s, t);
+    else if (id === "clock") drawClock(ctx, s, t);
+    else if (id === "flower") drawFlower(ctx, s, t);
+    else if (id === "fish") drawFish(ctx, s, t);
+    else if (id === "car") drawCar(ctx, s);
+    else if (id === "sock") drawSock(ctx, s);
+    else if (id === "spoon") drawSpoon(ctx, s);
+    else if (id === "bucket") drawBucket(ctx, s);
+    else if (id === "shell") drawShell(ctx, s);
+    else if (id === "leaf") drawLeaf(ctx, s, t);
+    else if (id === "bird") drawBird(ctx, s, t);
+    else if (id === "umbrella") drawUmbrella(ctx, s);
+    else if (id === "kite") drawKite(ctx, s, t);
+    else if (id === "lamp") drawLamp(ctx, s, t);
+    else if (id === "boat") drawBoat(ctx, s, t);
+    else if (id === "drum") drawDrum(ctx, s);
+    else if (id === "moon") drawMoon(ctx, s, t);
+    else if (id === "pear") drawPear(ctx, s);
+    else if (id === "teddy") drawTeddy(ctx, s, t);
+    else if (id === "mug") drawMug(ctx, s);
+  }
+  function drawFoundMark(ctx, s) {
+    circ(ctx, s * 0.78, s * 0.22, s * 0.14, "#fffdf6");
+    ctx.strokeStyle = "#1f8a4c";
+    ctx.lineWidth = Math.max(2, s * 0.04);
+    ctx.beginPath();
+    ctx.arc(s * 0.78, s * 0.22, s * 0.14, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(s * 0.7, s * 0.22);
+    ctx.lineTo(s * 0.76, s * 0.29);
+    ctx.lineTo(s * 0.87, s * 0.15);
+    ctx.strokeStyle = "#1f8a4c";
+    ctx.lineWidth = Math.max(3, s * 0.06);
+    ctx.lineCap = "round";
+    ctx.stroke();
+  }
 
   function makeRng(seed) {
     let state = seed >>> 0;
@@ -269,6 +940,10 @@
   const menuCopy = document.getElementById("menu-copy");
   const playEl = document.getElementById("play");
   const sceneEl = document.getElementById("scene");
+  const viewCanvas = document.getElementById("view");
+  const viewCtx = viewCanvas.getContext("2d");
+  const sceneCanvas = document.getElementById("scene-view");
+  const sceneCtx = sceneCanvas.getContext("2d");
   const restEl = document.getElementById("screen-rest");
   const restCard = document.getElementById("rest-card");
   const restLine = document.getElementById("rest-line");
@@ -490,7 +1165,7 @@
   function menuLayout(w, h) {
     const btnH = 72;
     const gap = 8;
-    const titleH = 64;
+    const titleH = 88;
     const top = bandLayout(w).top;
     const cardW = Math.min(460, w - 32);
     const cardX = Math.round((w - cardW) / 2);
@@ -522,7 +1197,7 @@
     const avail = h - top - 8;
     const maxW = w - 32;
     if (avail < 72 || maxW < 72) return null;
-    let size = w <= 480 ? Math.min(358, avail, maxW) : Math.min(600, avail, maxW);
+    let size = w <= 480 ? Math.min(358, avail, maxW) : Math.min(avail, maxW);
     size = Math.floor(size);
     if (size < 72) return null;
     const x = Math.floor((w - size) / 2);
@@ -561,6 +1236,7 @@
     const spots = [
       { x: w - 8 - bw, y: h - 8 - bh },
       { x: 8, y: h - 8 - bh },
+      { x: Math.round((w - bw) / 2), y: h - 8 - bh },
       { x: w - 8 - bw, y: 88 },
       { x: 8, y: 88 }
     ];
@@ -654,102 +1330,99 @@
     el.style.height = Math.round(box.h) + "px";
   }
 
-  function svgEl(name, attrs) {
-    const node = document.createElementNS(SVG_NS, name);
-    if (attrs) {
-      const keys = Object.keys(attrs);
-      for (let i = 0; i < keys.length; i++) node.setAttribute(keys[i], attrs[keys[i]]);
+  function resizeCanvas(canvas, ctx) {
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const bw = Math.max(1, Math.round(w * dpr));
+    const bh = Math.max(1, Math.round(h * dpr));
+    if (canvas.width !== bw || canvas.height !== bh) {
+      canvas.width = bw;
+      canvas.height = bh;
     }
-    return node;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
-  function drawShape(svg, shape, ox, oy, size, outline) {
-    const fill = shape.f || "none";
-    let stroke = shape.s || "none";
-    let sw = shape.w || 0;
-    if (outline && fill !== "none" && !shape.s) {
-      stroke = "#2c2416";
-      sw = 0.03;
+  function paintBackdrop() {
+    resizeCanvas(viewCanvas, viewCtx);
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const t = motionT();
+    const g = viewCtx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, "#f7edd4");
+    g.addColorStop(1, "#e7d3a4");
+    viewCtx.fillStyle = g;
+    viewCtx.fillRect(0, 0, w, h);
+    viewCtx.save();
+    viewCtx.globalAlpha = 0.18;
+    paintBedroom(viewCtx, w, h, t);
+    viewCtx.restore();
+  }
+  function paintSceneCanvas(scene) {
+    if (!scene) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const bw = Math.max(1, Math.round(scene.w * dpr));
+    const bh = Math.max(1, Math.round(scene.h * dpr));
+    if (sceneCanvas.width !== bw || sceneCanvas.height !== bh) {
+      sceneCanvas.width = bw;
+      sceneCanvas.height = bh;
     }
-    const width = sw * size;
-    const common = { fill: fill, stroke: stroke, "stroke-width": width, "stroke-linejoin": "round", "stroke-linecap": "round" };
-    if (shape.c) {
-      svg.appendChild(svgEl("circle", {
-        cx: ox + shape.c[0] * size, cy: oy + shape.c[1] * size, r: shape.c[2] * size,
-        fill: common.fill, stroke: common.stroke, "stroke-width": common["stroke-width"]
-      }));
-    } else if (shape.e) {
-      svg.appendChild(svgEl("ellipse", {
-        cx: ox + shape.e[0] * size, cy: oy + shape.e[1] * size,
-        rx: shape.e[2] * size, ry: shape.e[3] * size,
-        fill: common.fill, stroke: common.stroke, "stroke-width": common["stroke-width"]
-      }));
-    } else if (shape.r) {
-      svg.appendChild(svgEl("rect", {
-        x: ox + shape.r[0] * size, y: oy + shape.r[1] * size,
-        width: shape.r[2] * size, height: shape.r[3] * size, rx: shape.r[4] * size,
-        fill: common.fill, stroke: common.stroke, "stroke-width": common["stroke-width"]
-      }));
-    } else if (shape.p) {
-      const pts = [];
-      for (let i = 0; i < shape.p.length; i++) {
-        pts.push((ox + shape.p[i][0] * size) + "," + (oy + shape.p[i][1] * size));
+    sceneCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const t = motionT();
+    const sc = sceneById(sceneId);
+    sceneCtx.clearRect(0, 0, scene.w, scene.h);
+    if (sc) paintSceneBg(sceneCtx, sc.paint, scene.w, scene.h, t);
+    const current = currentId();
+    for (let i = 0; i < shown.length; i++) {
+      const it = shown[i];
+      const box = itemBox(scene, it.col, it.row);
+      const x = box.x - scene.x;
+      const y = box.y - scene.y;
+      const marked = foundIds.indexOf(it.id) >= 0;
+      sceneCtx.save();
+      sceneCtx.translate(x, y);
+      if (marked) {
+        const pulse = reducedMotion() ? 1 : 0.65 + 0.35 * Math.sin(clock / 180);
+        sceneCtx.shadowColor = "rgba(255, 214, 90," + pulse + ")";
+        sceneCtx.shadowBlur = box.w * 0.45;
+      } else if (it.id === current) {
+        const pulse = reducedMotion() ? 0.25 : 0.18 + 0.12 * Math.sin(clock / 420);
+        sceneCtx.shadowColor = "rgba(255, 248, 220," + pulse + ")";
+        sceneCtx.shadowBlur = box.w * 0.18;
       }
-      svg.appendChild(svgEl("polygon", {
-        points: pts.join(" "),
-        fill: common.fill, stroke: common.stroke, "stroke-width": common["stroke-width"],
-        "stroke-linejoin": "round"
-      }));
-    } else if (shape.l) {
-      svg.appendChild(svgEl("line", {
-        x1: ox + shape.l[0] * size, y1: oy + shape.l[1] * size,
-        x2: ox + shape.l[2] * size, y2: oy + shape.l[3] * size,
-        fill: "none", stroke: stroke === "none" ? "#2c2416" : stroke, "stroke-width": width || size * 0.03,
-        "stroke-linecap": "round"
-      }));
+      drawItemArt(sceneCtx, it.id, box.w, t);
+      sceneCtx.restore();
+      if (marked) {
+        sceneCtx.save();
+        sceneCtx.translate(x, y);
+        drawFoundMark(sceneCtx, box.w);
+        sceneCtx.restore();
+      }
     }
-  }
-  function drawItem(svg, item, originX, originY, size, mark) {
-    const shapes = ITEMS[item.id].shapes;
-    for (let i = 0; i < shapes.length; i++) drawShape(svg, shapes[i], originX, originY, size, true);
-    if (!mark) return;
-    const cx = originX + size * 0.78;
-    const cy = originY + size * 0.22;
-    svg.appendChild(svgEl("circle", {
-      cx: cx, cy: cy, r: size * 0.16,
-      fill: "#fffdf6", stroke: "#1f8a4c", "stroke-width": Math.max(2, size * 0.04)
-    }));
-    const d = "M " + (cx - size * 0.08) + " " + cy + " L " + (cx - size * 0.02) + " " + (cy + size * 0.07) + " L " + (cx + size * 0.09) + " " + (cy - size * 0.07);
-    svg.appendChild(svgEl("path", {
-      d: d, fill: "none", stroke: "#1f8a4c", "stroke-width": Math.max(3, size * 0.07),
-      "stroke-linecap": "round", "stroke-linejoin": "round"
-    }));
-    svg.appendChild(svgEl("rect", {
-      x: originX + 3, y: originY + 3, width: size - 6, height: size - 6, rx: 10,
-      fill: "none", stroke: "#2f8a4c", "stroke-width": 4, class: "sparkle"
-    }));
+    if (hintActive(clock) && current) {
+      let spec = null;
+      for (let i = 0; i < shown.length; i++) if (shown[i].id === current) spec = shown[i];
+      if (spec) {
+        const box = itemBox(scene, spec.col, spec.row);
+        const x = box.x - scene.x;
+        const y = box.y - scene.y;
+        sceneCtx.save();
+        sceneCtx.strokeStyle = "#ffc857";
+        sceneCtx.lineWidth = 6;
+        sceneCtx.shadowColor = "rgba(255, 200, 70, 0.95)";
+        sceneCtx.shadowBlur = 18;
+        sceneCtx.strokeRect(x + 3, y + 3, box.w - 6, box.h - 6);
+        sceneCtx.restore();
+      }
+    }
   }
   function syncPicture(scene) {
+    paintBackdrop();
     if (screen !== "play" || !scene) {
       pictureKey = "";
-      while (sceneEl.firstChild) sceneEl.removeChild(sceneEl.firstChild);
       return;
     }
-    const key = sceneId + "|" + level + "|" + scene.w + "|" + foundIds.join(",") + "|" + askIndex;
-    if (key === pictureKey && sceneEl.firstChild) return;
-    while (sceneEl.firstChild) sceneEl.removeChild(sceneEl.firstChild);
-    const svg = svgEl("svg", { viewBox: "0 0 " + scene.w + " " + scene.h, "aria-hidden": "true" });
-    const sc = sceneById(sceneId);
-    if (sc) {
-      for (let i = 0; i < sc.background.length; i++) drawShape(svg, sc.background[i], 0, 0, scene.w, false);
-      for (let i = 0; i < shown.length; i++) {
-        const it = shown[i];
-        const box = itemBox(scene, it.col, it.row);
-        const marked = foundIds.indexOf(it.id) >= 0;
-        drawItem(svg, it, box.x - scene.x, box.y - scene.y, box.w, marked);
-      }
-    }
-    sceneEl.appendChild(svg);
-    pictureKey = key;
+    paintSceneCanvas(scene);
+    pictureKey = sceneId + "|" + level + "|" + scene.w + "|" + foundIds.join(",") + "|" + askIndex + "|" + clock;
   }
   function syncArt(itemId) {
     if (!itemId) {
@@ -759,11 +1432,17 @@
       return;
     }
     bannerArt.hidden = false;
-    if (artKey === itemId && bannerArt.firstChild) return;
-    while (bannerArt.firstChild) bannerArt.removeChild(bannerArt.firstChild);
-    const svg = svgEl("svg", { viewBox: "0 0 48 48", "aria-hidden": "true" });
-    drawItem(svg, { id: itemId }, 0, 0, 48, false);
-    bannerArt.appendChild(svg);
+    let canvas = bannerArt.querySelector("canvas");
+    if (!canvas) {
+      while (bannerArt.firstChild) bannerArt.removeChild(bannerArt.firstChild);
+      canvas = document.createElement("canvas");
+      canvas.width = 48;
+      canvas.height = 48;
+      bannerArt.appendChild(canvas);
+    }
+    const ctx = canvas.getContext("2d");
+    ctx.clearRect(0, 0, 48, 48);
+    drawItemArt(ctx, itemId, 48, motionT());
     artKey = itemId;
   }
   function syncSpot(box, itemId, hinted) {
@@ -1532,7 +2211,7 @@
       if (state().muted !== false) fail("family-mute", "The second tap did not turn sound on.");
     });
     run("data-valid", function () {
-      if (SCENES.length !== 4) fail("data-valid", "There were not four scenes.");
+      if (SCENES.length !== 8) fail("data-valid", "There were not eight scenes.");
       const seenScene = {};
       for (let s = 0; s < SCENES.length; s++) {
         const sc = SCENES[s];
@@ -1548,7 +2227,7 @@
           const col = it[1];
           const row = it[2];
           const band = it[3];
-          if (!ITEMS[id] || !ITEMS[id].shapes || !ITEMS[id].shapes.length) fail("data-valid", sc.id + " uses an item that is not in the list.");
+          if (!ITEMS[id] || !ITEMS[id].name) fail("data-valid", sc.id + " uses an item that is not in the list.");
           if (ids[id]) fail("data-valid", sc.id + " repeats " + id + ".");
           ids[id] = true;
           if (col < 0 || col > 3 || row < 0 || row > 3) fail("data-valid", sc.id + " placed " + id + " off the grid.");
@@ -1563,7 +2242,7 @@
         }
       }
       const names = Object.keys(ITEMS);
-      if (names.length !== 21) fail("data-valid", "There were not 21 items.");
+      if (names.length !== 29) fail("data-valid", "There were not 29 items.");
     });
     run("one-target", function () {
       resetInput();
@@ -1718,7 +2397,7 @@
       seed(1);
       start("rush");
       const views = [[390, 700], [1024, 768]];
-      const want = [72, 120];
+      const want = [72, 134];
       for (let v = 0; v < views.length; v++) {
         const w = views[v][0];
         const h = views[v][1];

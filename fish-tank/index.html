@@ -93,10 +93,14 @@
   #done { font-size: 22px; }
   #tank {
     position: fixed; z-index: 1; overflow: hidden; border-radius: 18px;
-    background: #9fd3ea;
-    box-shadow: inset 0 0 0 4px #2c2416;
+    background: #7ec8e3;
+    box-shadow: inset 0 0 0 5px #2c2416, inset 0 0 0 10px rgba(255, 253, 246, 0.35);
   }
-  #tank svg { width: 100%; height: 100%; display: block; }
+  #tank canvas, #tank svg {
+    position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+  }
+  #tank canvas { z-index: 0; }
+  #tank svg { z-index: 1; }
   .tool {
     display: flex; flex-direction: column; align-items: center; justify-content: center;
     gap: 2px; border-radius: 18px; border: 3px solid transparent;
@@ -142,8 +146,8 @@
   <div id="menu-card"></div>
   <div id="menu-copy">
     <h1>Fish Tank</h1>
-    <p>Feed the fish, wipe the glass, and add plants.</p>
-    <p>Ages 2 and up</p>
+    <p>Look at a tool, then the tank. Fish never get sick.</p>
+    <p>Ages 2 and up. Mouse, touch, or eyes.</p>
   </div>
   <button id="tiny" type="button" aria-pressed="true"><b>Little Bowl</b><small>Ages 2 to 3. Feed and clean.</small></button>
   <button id="little" type="button" aria-pressed="false"><b>Tank</b><small>Ages 4 to 5. Add plants.</small></button>
@@ -152,7 +156,7 @@
   <button id="lets-go" type="button">Let's go</button>
 </section>
 <div id="play" hidden>
-  <div id="tank"></div>
+  <div id="tank"><canvas id="tank-bg" aria-hidden="true"></canvas></div>
   <button id="food" type="button" data-play="true" aria-label="Food" hidden></button>
   <button id="smudge-0" class="smudge" type="button" data-play="true" aria-label="Smudge" hidden></button>
   <button id="smudge-1" class="smudge" type="button" data-play="true" aria-label="Smudge" hidden></button>
@@ -188,12 +192,16 @@
     <button id="decor-bush" class="choice" type="button">Round bush</button>
     <button id="decor-rock" class="choice" type="button">Rock</button>
     <button id="decor-shell" class="choice" type="button">Shell</button>
+    <button id="decor-coral" class="choice" type="button">Coral</button>
+    <button id="decor-castle" class="choice" type="button">Castle</button>
     <button id="pick-goldie" class="choice" type="button">Goldie</button>
     <button id="pick-stripe" class="choice" type="button">Stripe</button>
     <button id="pick-spot" class="choice" type="button">Spot</button>
     <button id="pick-fin" class="choice" type="button">Fin</button>
     <button id="pick-bubbles" class="choice" type="button">Bubbles</button>
     <button id="pick-zip" class="choice" type="button">Zip</button>
+    <button id="pick-coral" class="choice" type="button">Coral</button>
+    <button id="pick-pearl" class="choice" type="button">Pearl</button>
   </div>
   <button id="done" type="button">Done</button>
 </div>
@@ -226,13 +234,21 @@
     { id: "spot", name: "Spot", color: "#F0E442", pattern: "dots", body: "round", likes: "plants" },
     { id: "fin", name: "Fin", color: "#CC79A7", pattern: "longfin", body: "long", likes: "plants" },
     { id: "bubbles", name: "Bubbles", color: "#009E73", pattern: "spikes", body: "puffer", likes: "rocks" },
-    { id: "zip", name: "Zip", color: "#D55E00", pattern: "plain", body: "slim", likes: "rocks" }
+    { id: "zip", name: "Zip", color: "#D55E00", pattern: "plain", body: "slim", likes: "rocks" },
+    { id: "coral", name: "Coral", color: "#E07A5F", pattern: "dots", body: "round", likes: "plants" },
+    { id: "pearl", name: "Pearl", color: "#F4E1C1", pattern: "stripes", body: "long", likes: "rocks" }
   ];
   const DECOR = [
     { id: "weed", name: "Tall weed", kind: "plants", color: "#009E73" },
     { id: "bush", name: "Round bush", kind: "plants", color: "#2f7d4a" },
     { id: "rock", name: "Rock", kind: "rocks", color: "#8a8a8a" },
-    { id: "shell", name: "Shell", kind: "rocks", color: "#CC79A7" }
+    { id: "shell", name: "Shell", kind: "rocks", color: "#CC79A7" },
+    { id: "coral", name: "Coral", kind: "plants", color: "#e07a5f" },
+    { id: "castle", name: "Castle", kind: "rocks", color: "#c4b49a" }
+  ];
+  const BUBBLES = [
+    [120, 820, 10, 0.18], [280, 760, 7, 0.22], [640, 880, 12, 0.16],
+    [810, 700, 8, 0.2], [430, 900, 6, 0.25], [900, 840, 9, 0.19]
   ];
   const BANDS = {
     tiny: { tools: ["feed", "clean"], fish: ["goldie", "stripe"], spots: 0, oneStep: true, wishes: false },
@@ -389,7 +405,13 @@
       const thing = needy.likes === "rocks" ? "rock" : "plant";
       return needy.name + " would like a " + thing + ".";
     }
-    return "The fish are swimming.";
+    if (tool === "feed") return "Look at the food.";
+    if (tool === "clean") return "Look at a smudge to wipe it.";
+    if (tool === "plant" && chooser !== "decor") return "Look at a spot, then a plant or rock.";
+    if (chooser === "decor") return "Look at a plant, rock, coral, or castle.";
+    if (chooser === "fish") return "Look at a fish to add it.";
+    if (bandSpec().oneStep) return "Look at Feed, or a smudge to wipe it.";
+    return "Look at Feed, Clean, Plant, or Add fish.";
   }
   function happyNow() {
     const ids = [];
@@ -723,12 +745,12 @@
   function choiceBoxes(tank, ids) {
     const size = 112;
     const gap = 8;
-    const cols = 2;
+    const cols = ids.length > 4 && tank.w >= 352 ? 3 : 2;
     const rows = Math.ceil(ids.length / cols);
     const gridW = cols * size + (cols - 1) * gap;
     const gridH = rows * size + (rows - 1) * gap;
     const x0 = Math.round(tank.x + (tank.w - gridW) / 2);
-    const y0 = Math.round(tank.y + 64);
+    const y0 = Math.round(tank.y + (rows > 2 ? 16 : 64));
     const boxes = [];
     for (let i = 0; i < ids.length; i++) {
       boxes.push({
@@ -889,7 +911,7 @@
         }
       }
       if (chooser === "decor") {
-        const pack = choiceBoxes(tank, ["decor-weed", "decor-bush", "decor-rock", "decor-shell"]);
+        const pack = choiceBoxes(tank, ["decor-weed", "decor-bush", "decor-rock", "decor-shell", "decor-coral", "decor-castle"]);
         choiceCard = pack.card;
         blocks.push(pack.card);
         for (let i = 0; i < pack.boxes.length; i++) targets.push(pack.boxes[i]);
@@ -1053,7 +1075,8 @@
         face = -1;
       }
     }
-    return { x: x, y: 0.36 + (index % 3) * 0.12, face: face };
+    const bob = reducedMotion() ? 0 : Math.sin((ms + index * 420) / 380) * 0.018;
+    return { x: x, y: 0.36 + (index % 3) * 0.12 + bob, face: face };
   }
   function fishPose(id) {
     const hungry = fishHungry(id);
@@ -1083,17 +1106,28 @@
     });
     const color = spec.color;
     const ink = "#2c2416";
+    const wag = reducedMotion() ? 0 : Math.sin((careMs + fishIndex(spec.id) * 300) / 140) * 10;
+    const tail = svgEl("g", { "data-tail": "1", transform: "rotate(" + wag + " -60 0)" });
     if (spec.body === "round") {
-      g.appendChild(svgEl("polygon", { points: "-62,-18 -108,0 -62,18", fill: color, stroke: ink, "stroke-width": 4 }));
+      tail.appendChild(svgEl("polygon", { points: "-62,-18 -108,0 -62,18", fill: color, stroke: ink, "stroke-width": 4 }));
+      g.appendChild(tail);
+      g.appendChild(svgEl("ellipse", { cx: 4, cy: 10, rx: 28, ry: 16, fill: "#fff6df", opacity: 0.45 }));
       g.appendChild(svgEl("circle", { cx: 0, cy: 0, r: 46, fill: color, stroke: ink, "stroke-width": 6 }));
+      g.appendChild(svgEl("path", { d: "M -8 -40 Q 8 -62 28 -36", fill: color, stroke: ink, "stroke-width": 4 }));
     } else if (spec.body === "long") {
-      g.appendChild(svgEl("polygon", { points: "-78,-16 -120,0 -78,16", fill: color, stroke: ink, "stroke-width": 4 }));
+      tail.appendChild(svgEl("polygon", { points: "-78,-16 -120,0 -78,16", fill: color, stroke: ink, "stroke-width": 4 }));
+      g.appendChild(tail);
+      g.appendChild(svgEl("ellipse", { cx: 10, cy: 12, rx: 50, ry: 16, fill: "#fff6df", opacity: 0.4 }));
       g.appendChild(svgEl("ellipse", { cx: 8, cy: 0, rx: 88, ry: 40, fill: color, stroke: ink, "stroke-width": 6 }));
+      g.appendChild(svgEl("path", { d: "M -10 -36 Q 18 -58 40 -28", fill: color, stroke: ink, "stroke-width": 4 }));
     } else if (spec.body === "slim") {
-      g.appendChild(svgEl("polygon", { points: "-70,-4 -118,-26 -96,0", fill: color, stroke: ink, "stroke-width": 4 }));
-      g.appendChild(svgEl("polygon", { points: "-70,4 -118,26 -96,0", fill: color, stroke: ink, "stroke-width": 4 }));
+      tail.appendChild(svgEl("polygon", { points: "-70,-4 -118,-26 -96,0", fill: color, stroke: ink, "stroke-width": 4 }));
+      tail.appendChild(svgEl("polygon", { points: "-70,4 -118,26 -96,0", fill: color, stroke: ink, "stroke-width": 4 }));
+      g.appendChild(tail);
       g.appendChild(svgEl("ellipse", { cx: 12, cy: 0, rx: 86, ry: 20, fill: color, stroke: ink, "stroke-width": 6 }));
     } else {
+      tail.appendChild(svgEl("polygon", { points: "-50,-10 -86,0 -50,10", fill: color, stroke: ink, "stroke-width": 4 }));
+      g.appendChild(tail);
       g.appendChild(svgEl("circle", { cx: 0, cy: 0, r: 44, fill: color, stroke: ink, "stroke-width": 6 }));
     }
     if (spec.pattern === "stripes" || spec.body === "long" && spec.pattern === "stripes") {
@@ -1166,12 +1200,22 @@
         points: "-40,24 -28,-16 0,-28 30,-10 42,20 10,32",
         fill: decor.color, stroke: ink, "stroke-width": 4
       }));
-    } else {
+    } else if (decor.id === "shell") {
       g.appendChild(svgEl("path", {
         d: "M -34 16 Q 0 -40 34 16 Q 0 0 -34 16 Z",
         fill: decor.color, stroke: ink, "stroke-width": 4
       }));
       g.appendChild(svgEl("path", { d: "M 0 -20 V 14", fill: "none", stroke: ink, "stroke-width": 3 }));
+    } else if (decor.id === "coral") {
+      g.appendChild(svgEl("path", { d: "M 0 36 V -8 M 0 8 L -22 -28 M 0 4 L 24 -24 M -10 -4 L -28 10 M 12 -2 L 30 12", fill: "none", stroke: decor.color, "stroke-width": 10, "stroke-linecap": "round" }));
+      g.appendChild(svgEl("circle", { cx: -22, cy: -30, r: 8, fill: "#f4a6c8", stroke: ink, "stroke-width": 3 }));
+      g.appendChild(svgEl("circle", { cx: 24, cy: -26, r: 8, fill: "#ffc857", stroke: ink, "stroke-width": 3 }));
+    } else {
+      g.appendChild(svgEl("rect", { x: -28, y: -8, width: 56, height: 40, fill: decor.color, stroke: ink, "stroke-width": 4 }));
+      g.appendChild(svgEl("polygon", { points: "-34,-8 0,-36 34,-8", fill: "#d55e00", stroke: ink, "stroke-width": 4 }));
+      g.appendChild(svgEl("rect", { x: -8, y: 10, width: 16, height: 22, fill: "#8c5a2b", stroke: ink, "stroke-width": 3 }));
+      g.appendChild(svgEl("rect", { x: -36, y: 4, width: 12, height: 28, fill: decor.color, stroke: ink, "stroke-width": 3 }));
+      g.appendChild(svgEl("rect", { x: 24, y: 4, width: 12, height: 28, fill: decor.color, stroke: ink, "stroke-width": 3 }));
     }
     svg.appendChild(g);
   }
@@ -1212,6 +1256,18 @@
       if (open) open.setAttribute("display", pose.hungry ? "inline" : "none");
       if (shut) shut.setAttribute("display", pose.hungry ? "none" : "inline");
       if (heart) heart.setAttribute("display", pose.heart ? "inline" : "none");
+      const tail = g.querySelector("[data-tail]");
+      if (tail && !reducedMotion()) {
+        const wag = Math.sin((careMs + fishIndex(id) * 300) / 140) * 10;
+        tail.setAttribute("transform", "rotate(" + wag + " -60 0)");
+      }
+    }
+    const bubbles = svg.querySelectorAll("[data-bubble]");
+    for (let i = 0; i < bubbles.length; i++) {
+      const specB = BUBBLES[i];
+      if (!specB) continue;
+      const rise = reducedMotion() ? 0 : ((careMs * specB[3]) % 700);
+      bubbles[i].setAttribute("cy", String(specB[1] - rise));
     }
     if (!flakesShowing()) return;
     const p = flakeProgress();
@@ -1221,19 +1277,79 @@
       nodes[i].setAttribute("cy", String(FLAKE_Y0[n] + FLAKE_DY[n] * p));
     }
   }
+  function drawTankBg(tank) {
+    const canvas = document.getElementById("tank-bg");
+    if (!canvas || !tank) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const pw = Math.max(1, Math.floor(tank.w * dpr));
+    const ph = Math.max(1, Math.floor(tank.h * dpr));
+    if (canvas.width !== pw || canvas.height !== ph) {
+      canvas.width = pw;
+      canvas.height = ph;
+    }
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const g = ctx.createLinearGradient(0, 0, 0, tank.h);
+    g.addColorStop(0, "#b9e6f5");
+    g.addColorStop(0.45, "#7ec8e3");
+    g.addColorStop(1, "#4aa3c7");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, tank.w, tank.h);
+    ctx.fillStyle = "rgba(255,255,255,0.18)";
+    ctx.beginPath();
+    ctx.ellipse(tank.w * 0.22, tank.h * 0.12, tank.w * 0.18, tank.h * 0.06, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#e8c98a";
+    ctx.beginPath();
+    ctx.moveTo(0, tank.h * 0.78);
+    ctx.quadraticCurveTo(tank.w * 0.3, tank.h * 0.74, tank.w * 0.55, tank.h * 0.8);
+    ctx.quadraticCurveTo(tank.w * 0.8, tank.h * 0.86, tank.w, tank.h * 0.78);
+    ctx.lineTo(tank.w, tank.h);
+    ctx.lineTo(0, tank.h);
+    ctx.fill();
+    ctx.fillStyle = "#d4b06a";
+    for (let i = 0; i < 18; i++) {
+      const px = ((i * 97) % 1000) / 1000 * tank.w;
+      const py = tank.h * (0.84 + ((i * 13) % 10) / 80);
+      ctx.beginPath();
+      ctx.ellipse(px, py, 7 + (i % 4), 4, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.strokeStyle = "rgba(255,253,246,0.55)";
+    ctx.lineWidth = 10;
+    ctx.strokeRect(6, 6, tank.w - 12, tank.h - 12);
+    ctx.strokeStyle = "rgba(255,255,255,0.35)";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(18, 22);
+    ctx.lineTo(18, tank.h * 0.42);
+    ctx.stroke();
+  }
   function drawTank(tank) {
     if (!tank || screen !== "play") {
+      const canvas = document.getElementById("tank-bg");
       while (tankEl.firstChild) tankEl.removeChild(tankEl.firstChild);
+      if (canvas) tankEl.appendChild(canvas);
       tankScene = "";
       return;
     }
     place(tankEl, tank);
+    drawTankBg(tank);
     const key = sceneKey();
     let svg = tankEl.querySelector("svg");
     if (!svg || key !== tankScene) {
+      const canvas = document.getElementById("tank-bg");
       while (tankEl.firstChild) tankEl.removeChild(tankEl.firstChild);
+      if (canvas) tankEl.appendChild(canvas);
       svg = svgEl("svg", { viewBox: "0 0 1000 1000", preserveAspectRatio: "none", "aria-hidden": "true" });
-      svg.appendChild(svgEl("rect", { x: 0, y: 780, width: 1000, height: 220, fill: "#f0d9a0" }));
+      svg.appendChild(svgEl("rect", { x: 0, y: 780, width: 1000, height: 220, fill: "rgba(240,217,160,0.35)" }));
+      for (let i = 0; i < BUBBLES.length; i++) {
+        svg.appendChild(svgEl("circle", {
+          "data-bubble": String(i),
+          cx: BUBBLES[i][0], cy: BUBBLES[i][1], r: BUBBLES[i][2],
+          fill: "rgba(255,253,246,0.45)", stroke: "#2c2416", "stroke-width": 2
+        }));
+      }
       for (let i = 0; i < placed.length; i++) {
         if (placed[i]) drawDecor(svg, placed[i], SPOT_AT[i]);
       }
@@ -2451,7 +2567,7 @@
         if (!lay.ok) fail("sizes", "The decor chooser was not ok (" + layoutFault + ").");
         else {
           const choices = lay.targets.filter(function (t) { return t.id.indexOf("decor-") === 0; });
-          if (choices.length !== 4) fail("sizes", "The decor chooser did not show 4 buttons.");
+          if (choices.length !== 6) fail("sizes", "The decor chooser did not show 6 buttons.");
           for (let i = 0; i < choices.length; i++) {
             if (Math.min(choices[i].w, choices[i].h) < 112) fail("sizes", choices[i].id + " was under 112.");
           }

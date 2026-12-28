@@ -29,6 +29,9 @@ maze:
 coloring-book:
   name: "Coloring Book"
   line: "A coloring book for ages 2 and up."
+star-pictures:
+  name: "Star Pictures"
+  line: "A dot-to-dot in the night sky for ages 2 and up."
 four-in-a-row:
   name: "Four in a Row"
   line: "A drop-the-disc game for ages 2 and up."

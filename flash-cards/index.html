@@ -51,7 +51,7 @@
     display: flex; align-items: center; justify-content: center;
     background: var(--paper); color: var(--ink);
     border: 3px solid var(--ink); border-radius: 999px;
-    padding: 4px 12px; font-size: clamp(14px, 2vw, 20px); font-weight: 800;
+    margin: 0; padding: 4px 12px; font-size: clamp(14px, 2vw, 20px); font-weight: 800;
     text-align: center; overflow: hidden; line-height: 1.15;
   }
   #mute, #full, #back {
@@ -84,7 +84,7 @@
   #screen-menu {
     justify-content: flex-start;
     gap: 8px;
-    padding: 84px 16px 96px;
+    padding: 96px 16px 96px;
     overflow: hidden;
   }
   #lets-go {
@@ -159,13 +159,13 @@
 <button id="back" type="button" hidden>Back to Menu</button>
 <div id="eyes" hidden>Eyes</div>
 <div id="gaze" hidden></div>
-<p id="banner">Pick who is playing.</p>
+<p id="banner">Pick who is playing. Then match the card.</p>
 <section id="screen-menu">
   <h1>Flash Cards</h1>
-  <p>Match the card on the other side.</p>
-  <p>Ages 2 and up.</p>
-  <button id="tiny" type="button" aria-pressed="true"><b>Peek</b><small>Ages 2 to 3. Hear a word, match the picture.</small></button>
-  <button id="little" type="button" aria-pressed="false"><b>Say It</b><small>Ages 4 to 5. Three cards. A few words to read.</small></button>
+  <p>Look at the card. Then look at the match.</p>
+  <p>Mouse, touch, or eyes. Ages 2 and up.</p>
+  <button id="tiny" type="button" aria-pressed="true"><b>Peek</b><small>Ages 2 to 3. Hear a word, look at the matching picture.</small></button>
+  <button id="little" type="button" aria-pressed="false"><b>Say It</b><small>Ages 4 to 5. Three cards. A few words to read. Pictures stay first.</small></button>
   <button id="shop" type="button" aria-pressed="false"><b>Read It</b><small>Ages 6 to 8. Four cards. Words and pictures.</small></button>
   <button id="rush" type="button" aria-pressed="false"><b>Flip</b><small>Ages 9 and up. Four cards. Half start from the word.</small></button>
   <button id="lets-go" type="button">Let's go</button>
@@ -216,7 +216,8 @@
       subjects: [
         { id: "animals", name: "Animals", words: ["dog", "cat", "bird", "fish", "cow", "duck"] },
         { id: "food", name: "Food", words: ["milk", "apple", "banana", "bread", "cookie", "water"] },
-        { id: "body", name: "Body", words: ["eye", "nose", "mouth", "hand", "foot", "tummy"] }
+        { id: "body", name: "Body", words: ["eye", "nose", "mouth", "hand", "foot", "tummy"] },
+        { id: "toys", name: "Toys", words: ["ball", "doll", "block", "book", "drum", "kite"] }
       ]
     },
     little: {
@@ -227,7 +228,8 @@
         { id: "clothing", name: "Clothes", words: ["hat", "shoe", "sock", "coat", "shirt", "pants", "dress", "boot"] },
         { id: "toys", name: "Toys", words: ["ball", "doll", "block", "book", "drum", "kite", "top", "bell"] },
         { id: "vehicles", name: "Vehicles", words: ["car", "bus", "bike", "boat", "plane", "train", "truck", "wagon"] },
-        { id: "colors", name: "Colors", words: ["red", "yellow", "blue", "green", "black", "white"] }
+        { id: "colors", name: "Colors", words: ["red", "yellow", "blue", "green", "black", "white"] },
+        { id: "outside", name: "Outside", words: ["tree", "flower", "sun", "moon", "star", "rain", "cloud", "leaf"] }
       ]
     },
     shop: {
@@ -239,7 +241,8 @@
         { id: "clothing", name: "Clothes", words: ["hat", "shoe", "sock", "coat", "shirt", "pants", "dress", "boot", "glove", "scarf"] },
         { id: "vehicles", name: "Vehicles", words: ["car", "bus", "bike", "boat", "plane", "train", "truck", "wagon", "sled", "cart"] },
         { id: "outside", name: "Outside", words: ["tree", "flower", "rock", "sun", "moon", "star", "rain", "cloud", "grass", "leaf"] },
-        { id: "colors", name: "Colors", words: ["red", "yellow", "blue", "green", "black", "white", "orange", "purple", "brown", "pink"] }
+        { id: "colors", name: "Colors", words: ["red", "yellow", "blue", "green", "black", "white", "orange", "purple", "brown", "pink"] },
+        { id: "kitchen", name: "Kitchen", words: ["ladle", "whisk", "kettle", "oven", "sink", "tray", "mixer", "scoop", "sieve", "mitt"] }
       ]
     },
     rush: {
@@ -249,7 +252,9 @@
         { id: "places", name: "Places", words: ["home", "school", "park", "farm", "store", "beach", "hill", "lake", "bridge", "road", "garden", "library"] },
         { id: "animals", name: "Animals", words: ["owl", "fox", "whale", "crab", "ant", "bee", "seal", "toad", "hare", "moth", "crane", "dolphin"] },
         { id: "colors", name: "Colors", words: ["red", "yellow", "blue", "green", "black", "white", "orange", "purple", "brown", "pink", "gray", "tan"] },
-        { id: "time", name: "Time", words: ["morning", "noon", "evening", "night"] }
+        { id: "time", name: "Time", words: ["morning", "noon", "evening", "night"] },
+        { id: "toys", name: "Toys", words: ["ball", "doll", "block", "book", "drum", "kite", "top", "bell"] },
+        { id: "vehicles", name: "Vehicles", words: ["car", "bus", "bike", "boat", "plane", "train", "truck", "wagon"] }
       ]
     }
   };
@@ -258,7 +263,8 @@
     tiny: {
       animals: { dog: "pet", cat: "pet", bird: "sky", fish: "water", cow: "farm", duck: "sky" },
       food: { milk: "drink", apple: "fruit", banana: "fruit", bread: "bake", cookie: "bake", water: "drink" },
-      body: { eye: "face", nose: "face", mouth: "face", hand: "limb", foot: "limb", tummy: "core" }
+      body: { eye: "face", nose: "face", mouth: "face", hand: "limb", foot: "limb", tummy: "core" },
+      toys: { ball: "play", doll: "play", block: "build", book: "read", drum: "sound", kite: "sky" }
     },
     shop: {
       animals: { dog: "pet", cat: "pet", cow: "farm", horse: "farm", sheep: "farm", goat: "farm", pig: "farm", frog: "pond", mouse: "small", duck: "sky" },
@@ -267,7 +273,8 @@
       furniture: { bed: "sleep", crib: "sleep", chair: "seat", sofa: "seat", table: "top", desk: "top", lamp: "lamp", shelf: "shelf", rug: "rug", door: "door" },
       clothing: { shoe: "foot", sock: "foot", boot: "foot", coat: "warm", scarf: "warm", glove: "warm", shirt: "shirt", dress: "dress", pants: "pants", hat: "hat" },
       vehicles: { car: "road", bus: "road", truck: "road", wagon: "haul", cart: "haul", bike: "bike", boat: "boat", plane: "plane", train: "train", sled: "sled" },
-      outside: { tree: "plant", flower: "plant", grass: "plant", leaf: "plant", sun: "sky", moon: "sky", star: "sky", cloud: "sky", rock: "rock", rain: "rain" }
+      outside: { tree: "plant", flower: "plant", grass: "plant", leaf: "plant", sun: "sky", moon: "sky", star: "sky", cloud: "sky", rock: "rock", rain: "rain" },
+      kitchen: { ladle: "utensil", whisk: "utensil", scoop: "utensil", sieve: "tool", kettle: "heat", oven: "heat", sink: "sink", tray: "tray", mixer: "mixer", mitt: "mitt" }
     },
     rush: {
       kitchen: { ladle: "utensil", whisk: "utensil", scoop: "utensil", grater: "tool", peeler: "tool", sieve: "tool", kettle: "heat", oven: "heat", sink: "sink", tray: "tray", mixer: "mixer", mitt: "mitt" },
@@ -681,8 +688,8 @@
       ["r", "#b9d4f2", 34, 36, 32, 46]
     ]),
     apple: painter([
-      ["e", RED, 50, 56, 24, 26], ["r", BROWN, 48, 22, 4, 14],
-      ["e", GREEN, 62, 30, 10, 6]
+      ["e", INK, 50, 56, 26, 28], ["e", RED, 50, 56, 24, 26], ["r", BROWN, 48, 22, 4, 14],
+      ["e", GREEN, 62, 30, 10, 6], ["e", "#f08a78", 40, 46, 6, 5]
     ]),
     banana: painter([
       ["p", YELLOW, 22, 62, 36, 30, 70, 28, 84, 48, 68, 70, 34, 74]
@@ -695,7 +702,7 @@
       ["e", TAN, 50, 52, 28, 28], ["e", DBROWN, 38, 44, 4, 4],
       ["e", DBROWN, 58, 48, 4, 4], ["e", DBROWN, 48, 64, 4, 4]
     ]),
-    egg: painter([["e", PAPER, 50, 52, 18, 26]]),
+    egg: painter([["e", INK, 50, 52, 20, 28], ["e", PAPER, 50, 52, 18, 26], ["e", "#f4e8c8", 44, 44, 6, 8]]),
     carrot: painter([
       ["p", ORANGE, 50, 34, 28, 88, 72, 88], ["p", GREEN, 40, 30, 50, 12, 58, 32]
     ]),
@@ -1135,7 +1142,7 @@
   const subjectHost = document.createElement("div");
   playEl.insertBefore(subjectHost, promptBtn);
   const subjectBtns = [];
-  for (let s = 0; s < 8; s++) {
+  for (let s = 0; s < 12; s++) {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "subject-btn";
@@ -1188,15 +1195,26 @@
   let gazeTimer = 0;
   let visit = null;
   let dwellProgress = 0;
+  let settleAt = 0;
 
+  function easeOut(t) {
+    if (t <= 0) return 0;
+    if (t >= 1) return 1;
+    return 1 - Math.pow(1 - t, 3);
+  }
+  function settleT() {
+    if (checking || !settleAt) return 1;
+    return easeOut((clock - settleAt) / 280);
+  }
   function bannerText() {
-    if (screen === "menu") return "Pick who is playing.";
-    if (screen === "subject") return "Pick a subject.";
+    if (screen === "menu") return "Pick who is playing. Then match the card.";
+    if (screen === "subject") return "Look at a subject.";
     if (screen === "rest") return "That was a good sitting.";
     if (screen === "trial") {
       if (phase === "show") return "Here they are together.";
-      if (direction === "picture-word") return "Look at the picture, then the word.";
-      if (direction === "hear-picture" || direction === "word-picture") return "Look at the word, then the picture.";
+      if (direction === "picture-word") return "Look at the picture, then look at the matching word.";
+      if (direction === "hear-picture") return "Hear the word, then look at the matching picture.";
+      if (direction === "word-picture") return "Look at the word, then look at the matching picture.";
     }
     return "";
   }
@@ -1265,6 +1283,7 @@
   }
 
   function dealCurrent() {
+    settleAt = clock;
     dealt = flashTrial(level, subjectId, plan, trial, history, planSeed);
     if (!dealt) {
       direction = null;
@@ -1501,14 +1520,13 @@
       targets.push({ id: "lets-go", x: bx, y: h - 12 - 72, w: bw, h: 72 });
     } else if (screen === "subject" && level) {
       const subs = BANDS[level].subjects;
-      const bw = Math.min(460, w - 32);
-      const bx = (w - bw) / 2;
-      let y = 96;
-      subs.forEach(function (sub) {
-        targets.push({ id: "subject-" + sub.id, x: bx, y: y, w: bw, h: 72 });
-        y += 80;
+      const laid = subjectBoxes(w, h, subs.length);
+      subs.forEach(function (sub, i) {
+        const box = laid[i];
+        if (box) targets.push({ id: "subject-" + sub.id, x: box.x, y: box.y, w: box.w, h: box.h });
       });
-      targets.push({ id: "stop", x: bx, y: h - 88, w: bw, h: 72 });
+      const stopW = Math.min(460, w - 32);
+      targets.push({ id: "stop", x: (w - stopW) / 2, y: h - 88, w: stopW, h: 72 });
     } else if (screen === "trial") {
       const lay = trialLayout(w, h, choices.length);
       if (lay.prompt) targets.push(lay.prompt);
@@ -1606,7 +1624,12 @@
     ctx.fillStyle = CREAM;
     ctx.fillRect(0, 0, w, h);
     if ((screen !== "trial" && screen !== "rest") || !lay || !lay.prompt) return;
+    const settle = settleT();
+    const lift = (1 - settle) * 18;
     const box = lay.prompt;
+    ctx.save();
+    ctx.globalAlpha = 0.4 + 0.6 * settle;
+    ctx.translate(0, lift);
     if (phase === "show") {
       const picH = Math.max(0, box.h * 0.72);
       if (prompt) paintCard(prompt, box.x, box.y, box.w, picH);
@@ -1621,6 +1644,32 @@
       if (!card) continue;
       paintCard(choices[i].id, card.x, card.y, card.w, card.h);
     }
+    ctx.restore();
+  }
+  function subjectBoxes(w, h, n) {
+    const boxes = [];
+    if (n < 1) return boxes;
+    const stopTop = h - 88;
+    const top = 96;
+    const oneColFits = top + (n - 1) * 80 + 72 <= stopTop;
+    const cols = (!oneColFits || n > 6) ? 2 : 1;
+    const gapX = 8;
+    const gapY = 8;
+    const bw = cols === 1 ? Math.min(460, w - 32) : Math.min(220, Math.floor((w - 32 - gapX) / 2));
+    const rows = Math.ceil(n / cols);
+    let step = 80;
+    if (top + (rows - 1) * step + 72 > stopTop) {
+      step = Math.max(72, Math.floor((stopTop - top) / rows));
+    }
+    const bh = Math.min(72, step);
+    const totalW = cols * bw + (cols - 1) * gapX;
+    const x0 = (w - totalW) / 2;
+    for (let i = 0; i < n; i++) {
+      const c = i % cols;
+      const r = Math.floor(i / cols);
+      boxes.push({ x: x0 + c * (bw + gapX), y: top + r * step, w: bw, h: bh });
+    }
+    return boxes;
   }
 
   function eyesOn() {
@@ -1671,15 +1720,15 @@
     else place(bannerEl, { x: 12, y: 84, w: Math.max(40, w - 24), h: 40 });
     const subs = level ? BANDS[level].subjects : [];
     const onSubject = screen === "subject";
+    const laidSubs = onSubject ? subjectBoxes(w, h, subs.length) : [];
     subjectBtns.forEach(function (btn, i) {
-      if (onSubject && i < subs.length) {
+      if (onSubject && i < subs.length && laidSubs[i]) {
         btn.hidden = false;
         btn.dataset.id = subs[i].id;
         btn.id = "subject-" + subs[i].id;
         btn.textContent = subs[i].name;
         btn.removeAttribute("data-play");
-        const bw = Math.min(460, w - 32);
-        place(btn, { x: (w - bw) / 2, y: 96 + i * 80, w: bw, h: 72 });
+        place(btn, laidSubs[i]);
       } else {
         btn.hidden = true;
       }
@@ -1690,6 +1739,9 @@
     promptBtn.hidden = !showTrial || !lay;
     if (showTrial && lay && lay.prompt) {
       place(promptBtn, lay.prompt);
+      const promptSettle = settleT();
+      promptBtn.style.transform = "translateY(" + ((1 - promptSettle) * 14) + "px)";
+      promptBtn.style.opacity = String(0.4 + 0.6 * promptSettle);
       if (mode === "picture") {
         promptBtn.textContent = "";
         promptBtn.className = "face-picture";
@@ -1720,12 +1772,17 @@
         btn.removeAttribute("data-id");
         btn.removeAttribute("data-play");
         btn.style.outline = "none";
+        btn.style.transform = "";
+        btn.style.opacity = "";
         continue;
       }
       const card = choices[i];
       const box = lay.choices[i];
       btn.hidden = false;
       place(btn, box);
+      const settle = settleT();
+      btn.style.transform = "translateY(" + ((1 - settle) * 14) + "px)";
+      btn.style.opacity = String(0.4 + 0.6 * settle);
       btn.dataset.id = card.id;
       btn.setAttribute("data-play", "true");
       if (card.face === "print") {

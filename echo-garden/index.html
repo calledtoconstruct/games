@@ -62,7 +62,7 @@
     position: fixed; z-index: 4; margin: 0; text-align: center; overflow: hidden;
   }
   #menu-copy h1 { margin: 0; font-size: 26px; line-height: 28px; }
-  #menu-copy p { margin: 0; font-size: 14px; line-height: 16px; }
+  #menu-copy p { margin: 0; font-size: 13px; line-height: 16px; }
   #rest-line { font-size: 28px; font-weight: 800; }
   #mute, #full, #back, #lets-go, #tiny, #little, #shop, #rush, #another,
   #start-over, #done, #play button {
@@ -126,12 +126,24 @@
     60% { transform: rotate(6deg); }
     100% { transform: rotate(0deg); }
   }
+  @keyframes idle-sway {
+    0%, 100% { transform: rotate(-2.4deg); }
+    50% { transform: rotate(2.4deg); }
+  }
+  #play button.bloom:not(.sway) { transform-origin: 50% 88%; animation: idle-sway 3.4s ease-in-out infinite; }
+  #play button.song { transform-origin: 50% 100%; animation: idle-sway 4.2s ease-in-out infinite; }
+  #play button.sway { animation: sway 0.6s ease; }
+  #art {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    z-index: 0; pointer-events: none; display: block;
+  }
   @media (prefers-reduced-motion: reduce) {
-    #play button.sway { animation: none; }
+    #play button.sway, #play button.bloom, #play button.song { animation: none; }
   }
 </style>
 </head>
 <body>
+<canvas id="art" aria-hidden="true"></canvas>
 <button id="mute" type="button" aria-label="Mute sound">
   <svg id="sound-on" viewBox="0 0 24 24" aria-hidden="true">
     <path fill="currentColor" d="M3 9h4l5-4v14l-5-4H3z"/>
@@ -151,13 +163,13 @@
   <div id="menu-card"></div>
   <div id="menu-copy">
     <h1>Echo Garden</h1>
-    <p>Look at the flowers. A tune grows a new flower.</p>
-    <p>Ages 2 and up</p>
+    <p>Look, tap, or touch a flower. It sings.</p>
+    <p>The garden echoes. Songs stay in this browser.</p>
   </div>
   <button id="tiny" type="button" aria-pressed="true"><b>Hum</b><small>Ages 2 to 3. Three flowers, two-note songs.</small></button>
-  <button id="little" type="button" aria-pressed="false"><b>Sing</b><small>Ages 4 to 5. Five flowers.</small></button>
+  <button id="little" type="button" aria-pressed="false"><b>Sing</b><small>Ages 4 to 5. Five flowers, three-note songs.</small></button>
   <button id="shop" type="button" aria-pressed="false"><b>Chorus</b><small>Ages 6 to 8. Five flowers, longer songs.</small></button>
-  <button id="rush" type="button" aria-pressed="false"><b>Choir</b><small>Ages 9 and up. Eight flowers.</small></button>
+  <button id="rush" type="button" aria-pressed="false"><b>Choir</b><small>Ages 9 and up. Eight flowers sing together.</small></button>
   <button id="lets-go" type="button">Let's go</button>
 </section>
 <div id="play" hidden>
@@ -186,14 +198,14 @@
   const SVG_NS = "http://www.w3.org/2000/svg";
   const BAND_IDS = ["tiny", "little", "shop", "rush"];
   const NOTES = [
-    { id: "c", freq: 262, color: "#E69F00", symbol: "circle" },
-    { id: "d", freq: 294, color: "#F0E442", symbol: "square" },
-    { id: "e", freq: 330, color: "#009E73", symbol: "triangle" },
-    { id: "g", freq: 392, color: "#56B4E9", symbol: "diamond" },
-    { id: "a", freq: 440, color: "#0072B2", symbol: "star" },
-    { id: "c2", freq: 523, color: "#CC79A7", symbol: "heart" },
-    { id: "d2", freq: 587, color: "#D55E00", symbol: "moon" },
-    { id: "e2", freq: 659, color: "#8C5A2B", symbol: "cross" }
+    { id: "c", freq: 262, color: "#E69F00", symbol: "circle", kind: "daisy" },
+    { id: "d", freq: 294, color: "#F0E442", symbol: "square", kind: "tulip" },
+    { id: "e", freq: 330, color: "#009E73", symbol: "triangle", kind: "sun" },
+    { id: "g", freq: 392, color: "#56B4E9", symbol: "diamond", kind: "bell" },
+    { id: "a", freq: 440, color: "#0072B2", symbol: "star", kind: "rose" },
+    { id: "c2", freq: 523, color: "#CC79A7", symbol: "heart", kind: "lily" },
+    { id: "d2", freq: 587, color: "#D55E00", symbol: "moon", kind: "poppy" },
+    { id: "e2", freq: 659, color: "#8C5A2B", symbol: "cross", kind: "iris" }
   ];
   const BANDS = {
     tiny: { flowers: ["c", "e", "g"], tune: 2 },
@@ -206,6 +218,7 @@
     star: "Star", heart: "Heart", moon: "Moon", cross: "Cross"
   };
 
+  const artEl = document.getElementById("art");
   const muteBtn = document.getElementById("mute");
   const fullBtn = document.getElementById("full");
   const backBtn = document.getElementById("back");
@@ -298,7 +311,9 @@
     if (screen === "menu") return "Pick who is playing.";
     if (screen === "rest") return "Your garden is singing.";
     if (bannerMode === "fresh") return "A new flower!";
-    return "Look at the flowers to sing.";
+    if (phase === "wait" || phase === "echo" || phase === "replay") return "Listen. The garden is echoing.";
+    if (phase === "grow") return "A song flower is growing.";
+    return "Look at a flower to sing. Then the garden echoes.";
   }
 
   function loadGarden() {
@@ -454,17 +469,136 @@
   }
   function singingSvg(note) {
     const svg = svgEl("svg", { viewBox: "0 0 100 100", "aria-hidden": "true" });
-    for (let i = 0; i < 5; i++) {
-      svg.appendChild(svgEl("ellipse", {
-        cx: "50", cy: "16", rx: "14", ry: "20", fill: note.color, class: "petal",
-        transform: "rotate(" + (-90 + i * 72) + " 50 50)"
-      }));
+    const kind = note.kind || "daisy";
+    if (kind === "tulip") {
+      svg.appendChild(svgEl("path", { class: "petal", fill: note.color, d: "M50 78 C22 70 18 36 34 22 C42 36 46 48 50 58 C54 48 58 36 66 22 C82 36 78 70 50 78 Z" }));
+      svg.appendChild(svgEl("ellipse", { class: "petal", cx: "50", cy: "40", rx: "12", ry: "22", fill: note.color }));
+      svg.appendChild(svgEl("ellipse", { class: "petal", cx: "36", cy: "46", rx: "10", ry: "18", fill: note.color, transform: "rotate(-18 36 46)" }));
+      svg.appendChild(svgEl("ellipse", { class: "petal", cx: "64", cy: "46", rx: "10", ry: "18", fill: note.color, transform: "rotate(18 64 46)" }));
+      svg.appendChild(svgEl("ellipse", { class: "petal", cx: "50", cy: "28", rx: "8", ry: "14", fill: "#fff6df" }));
+    } else if (kind === "sun") {
+      for (let i = 0; i < 12; i++) {
+        svg.appendChild(svgEl("ellipse", {
+          class: "petal", cx: "50", cy: "18", rx: "7", ry: "16", fill: note.color,
+          transform: "rotate(" + (i * 30) + " 50 50)"
+        }));
+      }
+    } else if (kind === "bell") {
+      svg.appendChild(svgEl("path", { class: "petal", fill: note.color, d: "M28 30 Q50 8 72 30 L78 70 Q50 86 22 70 Z" }));
+      svg.appendChild(svgEl("ellipse", { class: "petal", cx: "34", cy: "58", rx: "10", ry: "16", fill: note.color }));
+      svg.appendChild(svgEl("ellipse", { class: "petal", cx: "66", cy: "58", rx: "10", ry: "16", fill: note.color }));
+      svg.appendChild(svgEl("ellipse", { class: "petal", cx: "50", cy: "72", rx: "16", ry: "10", fill: note.color }));
+      svg.appendChild(svgEl("ellipse", { class: "petal", cx: "50", cy: "28", rx: "14", ry: "10", fill: "#fff6df" }));
+    } else if (kind === "rose") {
+      for (let i = 0; i < 8; i++) {
+        svg.appendChild(svgEl("ellipse", {
+          class: "petal", cx: "50", cy: "28", rx: "12", ry: "18", fill: note.color,
+          transform: "rotate(" + (i * 45) + " 50 50)"
+        }));
+      }
+    } else if (kind === "lily") {
+      for (let i = 0; i < 6; i++) {
+        svg.appendChild(svgEl("path", {
+          class: "petal", fill: note.color,
+          d: "M50 50 L42 16 Q50 8 58 16 Z",
+          transform: "rotate(" + (i * 60) + " 50 50)"
+        }));
+      }
+    } else if (kind === "poppy") {
+      for (let i = 0; i < 4; i++) {
+        svg.appendChild(svgEl("ellipse", {
+          class: "petal", cx: "50", cy: "24", rx: "18", ry: "22", fill: note.color,
+          transform: "rotate(" + (i * 90) + " 50 50)"
+        }));
+      }
+      svg.appendChild(svgEl("circle", { class: "petal", cx: "50", cy: "50", r: "10", fill: "#2c2416" }));
+    } else if (kind === "iris") {
+      svg.appendChild(svgEl("ellipse", { class: "petal", cx: "50", cy: "28", rx: "12", ry: "22", fill: note.color }));
+      svg.appendChild(svgEl("ellipse", { class: "petal", cx: "28", cy: "58", rx: "16", ry: "12", fill: note.color, transform: "rotate(-30 28 58)" }));
+      svg.appendChild(svgEl("ellipse", { class: "petal", cx: "72", cy: "58", rx: "16", ry: "12", fill: note.color, transform: "rotate(30 72 58)" }));
+      svg.appendChild(svgEl("ellipse", { class: "petal", cx: "50", cy: "70", rx: "14", ry: "12", fill: note.color }));
+      svg.appendChild(svgEl("ellipse", { class: "petal", cx: "50", cy: "46", rx: "8", ry: "10", fill: "#fff6df" }));
+    } else {
+      for (let i = 0; i < 8; i++) {
+        svg.appendChild(svgEl("ellipse", {
+          class: "petal", cx: "50", cy: "16", rx: "10", ry: "18", fill: note.color,
+          transform: "rotate(" + (i * 45) + " 50 50)"
+        }));
+      }
     }
-    svg.appendChild(svgEl("circle", { cx: "50", cy: "50", r: "18", fill: "#fffdf6" }));
-    const g = svgEl("g", { transform: "translate(50 50) scale(0.34) translate(-50 -50)" });
+    svg.appendChild(svgEl("circle", { cx: "50", cy: "50", r: "16", fill: "#fffdf6" }));
+    const g = svgEl("g", { transform: "translate(50 50) scale(0.32) translate(-50 -50)" });
     g.appendChild(symbolNode(note.symbol));
     svg.appendChild(g);
     return svg;
+  }
+  function artCtx() {
+    if (!artEl) return null;
+    const dpr = window.devicePixelRatio || 1;
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const pw = Math.max(1, Math.floor(w * dpr));
+    const ph = Math.max(1, Math.floor(h * dpr));
+    if (artEl.width !== pw || artEl.height !== ph) {
+      artEl.width = pw;
+      artEl.height = ph;
+      artEl.style.width = w + "px";
+      artEl.style.height = h + "px";
+    }
+    const ctx = artEl.getContext("2d");
+    if (!ctx) return null;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return ctx;
+  }
+  function paintGarden(ctx, w, h) {
+    const sky = ctx.createLinearGradient(0, 0, 0, h);
+    sky.addColorStop(0, "#9fd4f2");
+    sky.addColorStop(0.42, "#d7efc4");
+    sky.addColorStop(1, "#7fbf6a");
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = "#ffe08a";
+    ctx.beginPath();
+    ctx.arc(w - 70, 54, 28, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "rgba(255, 236, 170, 0.35)";
+    ctx.beginPath();
+    ctx.arc(w - 70, 54, 46 + 4 * Math.sin(clock / 800), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#6aaa58";
+    ctx.beginPath();
+    ctx.moveTo(0, h * 0.58);
+    ctx.quadraticCurveTo(w * 0.25, h * 0.5, w * 0.5, h * 0.58);
+    ctx.quadraticCurveTo(w * 0.75, h * 0.66, w, h * 0.54);
+    ctx.lineTo(w, h);
+    ctx.lineTo(0, h);
+    ctx.fill();
+    ctx.fillStyle = "#5b8f45";
+    ctx.fillRect(0, h * 0.72, w, h * 0.28);
+    ctx.fillStyle = "#c4a15a";
+    ctx.beginPath();
+    ctx.ellipse(w * 0.5, h * 0.62, w * 0.42, h * 0.12, 0, 0, Math.PI * 2);
+    ctx.fill();
+    if (!reducedMotion()) {
+      for (let i = 0; i < 7; i++) {
+        const x = 24 + i * ((w - 48) / 6);
+        const sway = Math.sin(clock / 700 + i) * 6;
+        ctx.strokeStyle = "#3d7a4a";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(x, h - 8);
+        ctx.quadraticCurveTo(x + sway, h - 40, x + sway * 0.4, h - 62);
+        ctx.stroke();
+      }
+    }
+  }
+  function paintArt() {
+    const ctx = artCtx();
+    if (!ctx) return;
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    ctx.clearRect(0, 0, w, h);
+    paintGarden(ctx, w, h);
   }
   function addLeaf(svg, x, y, dir, color) {
     const cx = x + dir * 18;
@@ -565,7 +699,7 @@
     const top0 = 128;
     const cardW = w < 520 ? w - 16 : Math.min(480, w - 24);
     const cardX = Math.round((w - cardW) / 2);
-    const titleH = 64;
+    const titleH = 78;
     const gap = 8;
     const column = titleH + gap + 5 * btnH + 4 * gap;
     if (top0 + column <= h - 8 && cardW >= 72) {
@@ -1046,6 +1180,7 @@
       place(restLine, lay.rest.line);
       place(anotherBtn, lay.rest.another);
     }
+    paintArt();
   }
 
   function resetSitting() {
