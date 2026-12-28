@@ -111,12 +111,19 @@
   #dock, #hoof-ui { position: fixed; inset: 0; z-index: 44; pointer-events: none; }
   #dock button, #hoof-ui button { position: fixed; pointer-events: auto; }
   #dock button {
-    width: 72px; height: 72px; padding: 4px;
+    width: 72px; height: 72px; padding: 3px 2px 2px;
     border: none; border-radius: 16px;
     background: var(--paper); color: var(--ink);
-    font-weight: 800; font-size: 15px; line-height: 1.05;
+    font-weight: 800; font-size: 11px; line-height: 12px;
     box-shadow: 0 4px 0 #c8b48a;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 1px;
   }
+  #dock button img {
+    width: 46px; height: 42px; object-fit: contain; pointer-events: none; display: block;
+  }
+  #dock button span { pointer-events: none; }
+  #dock button[hidden] { display: none !important; }
   #hoof-ui .spot {
     width: 72px; height: 72px; padding: 0;
     border: none; border-radius: 50%;
@@ -270,12 +277,12 @@
 </section>
 
 <div id="dock" hidden>
-  <button id="brush" type="button" data-play="true">Brush</button>
-  <button id="water" type="button" data-play="true">Water</button>
-  <button id="saddle" type="button" data-play="true">Saddle</button>
-  <button id="dock-hooves" type="button" data-play="true">Hooves</button>
-  <button id="apples" type="button" data-play="true">Apples</button>
-  <button id="carrots" type="button" data-play="true">Carrots</button>
+  <button id="brush" type="button" data-play="true" aria-label="Brush"><img src="art/brush.png" alt=""><span>Brush</span></button>
+  <button id="water" type="button" data-play="true" aria-label="Water"><img src="art/bucket.png" alt=""><span>Water</span></button>
+  <button id="saddle" type="button" data-play="true" aria-label="Saddle"><img src="art/saddle.png" alt=""><span>Saddle</span></button>
+  <button id="dock-hooves" type="button" data-play="true" aria-label="Hooves"><img src="art/hoof.png" alt=""><span>Hooves</span></button>
+  <button id="apples" type="button" data-play="true" aria-label="Apples"><img src="art/apple.png" alt=""><span>Apples</span></button>
+  <button id="carrots" type="button" data-play="true" aria-label="Carrots"><img src="art/carrot.png" alt=""><span>Carrots</span></button>
 </div>
 
 <div id="hoof-ui" hidden>
@@ -453,7 +460,7 @@
     return !!(img && img.complete && img.naturalWidth);
   }
   function loadArt() {
-    const names = ["stable", "pasture", "palomino", "pinto", "gray", "bay", "chestnut", "cow", "saddle", "apple", "carrot", "trough", "fence", "vet", "bucket", "brush", "pip", "dot", "hank"];
+    const names = ["stable", "pasture", "palomino", "pinto", "gray", "bay", "chestnut", "cow", "saddle", "apple", "carrot", "trough", "trough-empty", "pump", "hoof", "fence", "vet", "bucket", "brush", "pip", "dot", "hank"];
     for (let i = 0; i < names.length; i++) {
       const id = names[i];
       const img = new Image();
@@ -2653,25 +2660,22 @@
 
     const trough = parts.trough;
     const troughFill = session.horse && session.horse.care.trough === "full" ? WATER : TROUGH_EMPTY;
-    if (!drawArt("trough", trough.x - 28, trough.y - 36, trough.w + 56, trough.h + 58)) {
+    const troughId = session.horse && session.horse.care.trough === "full" ? "trough" : "trough-empty";
+    if (!drawArt(troughId, trough.x - 28, trough.y - 36, trough.w + 56, trough.h + 58)) {
       roundFill(trough.x, trough.y, trough.w, trough.h, troughFill, 10);
-    } else if (session.horse && session.horse.care.trough === "full") {
-      ctx.fillStyle = "rgba(61,143,212,0.55)";
-      ctx.beginPath();
-      ctx.ellipse(trough.cx, trough.cy, 28, 12, 0, 0, Math.PI * 2);
-      ctx.fill();
     }
     paintBarnWater(trough);
 
     if (session.horse) {
       const flags = pipFlags();
       const ids = ["brush", "trough", "saddle", "bucket", "apple"];
-      const pipY = 128;
+      const pipY = h - 148;
       const gap = 48;
       const x0 = w / 2 - gap * 2;
+      roundFill(x0 - 28, pipY - 6, gap * 4 + 56, 52, "rgba(255,253,246,0.92)", 18);
       for (let i = 0; i < 5; i++) {
         ctx.save();
-        ctx.globalAlpha = flags[i] ? 1 : 0.42;
+        ctx.globalAlpha = flags[i] ? 1 : 0.55;
         if (!drawArt(ids[i], x0 + i * gap - 20, pipY, 40, 40)) {
           ctx.beginPath();
           ctx.arc(x0 + i * gap, pipY + 20, 12, 0, Math.PI * 2);
@@ -2723,6 +2727,7 @@
 
   function stampTrough(trough) {
     if (!session.horse || session.horse.care.trough !== "full") return;
+    if (artReady(ART.trough)) return;
     ctx.beginPath();
     ctx.ellipse(trough.cx, trough.cy, 16, 9, 0, 0, Math.PI * 2);
     ctx.fillStyle = WATER;
@@ -2730,32 +2735,21 @@
   }
 
   function paintBarnWater(trough) {
-    const fx = trough.x + trough.w - 6;
-    const fy = trough.y - 78;
-    ctx.fillStyle = "#b7c0c8";
-    ctx.fillRect(fx, fy, Math.max(20, window.innerWidth - fx), 12);
-    ctx.fillRect(fx - 6, fy, 16, 52);
-    ctx.fillRect(fx - 28, fy + 40, 36, 12);
-    ctx.fillStyle = "#8d97a1";
-    ctx.beginPath();
-    ctx.arc(fx + 2, fy + 8, 9, 0, Math.PI * 2);
-    ctx.fill();
-    strokeInk();
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(fx - 6, fy + 8);
-    ctx.lineTo(fx + 10, fy + 8);
-    ctx.moveTo(fx + 2, fy);
-    ctx.lineTo(fx + 2, fy + 16);
-    ctx.stroke();
+    const pumpX = Math.min(window.innerWidth - 92, trough.x + trough.w + 8);
+    const pumpY = trough.y - 86;
+    if (!drawArt("pump", pumpX, pumpY, 78, 118)) {
+      ctx.fillStyle = "#b7c0c8";
+      ctx.fillRect(pumpX + 28, pumpY + 18, 16, 52);
+      ctx.fillRect(pumpX + 8, pumpY + 58, 36, 12);
+    }
     const pouring = !reduceMotion && pourUntil && clock < pourUntil && session.horse && session.horse.care.trough === "full";
     if (!pouring) {
       stampTrough(trough);
       return;
     }
     const u = Math.max(0, Math.min(1, 1 - (pourUntil - clock) / 2200));
-    const homeX = fx - 46;
-    const homeY = fy + 54;
+    const homeX = pumpX - 18;
+    const homeY = pumpY + 62;
     const rimX = trough.x - 8;
     const rimY = trough.y - 36;
     let bx = homeX;
@@ -2765,7 +2759,7 @@
       ctx.strokeStyle = WATER;
       ctx.lineWidth = 6;
       ctx.beginPath();
-      ctx.moveTo(fx - 22, fy + 52);
+      ctx.moveTo(pumpX + 18, pumpY + 78);
       ctx.lineTo(bx + 24, by + 2);
       ctx.stroke();
     } else if (u < 0.7) {
@@ -2787,15 +2781,17 @@
     ctx.save();
     ctx.translate(bx + 24, by + 16);
     ctx.rotate(tilt);
-    roundFill(-24, -16, 50, 34, "#d5dde4", 8);
-    ctx.strokeStyle = "#8d97a1";
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.arc(0, -16, 14, Math.PI, 0);
-    ctx.stroke();
-    ctx.fillStyle = WATER;
-    const level = u < 0.35 ? 8 + (u / 0.35) * 14 : u < 0.7 ? 22 : 22 - ((u - 0.7) / 0.3) * 16;
-    ctx.fillRect(-16, 8 - level * 0.4, 32, Math.max(4, level * 0.45));
+    if (!drawArt("bucket", -28, -30, 56, 50)) {
+      roundFill(-24, -16, 50, 34, "#d5dde4", 8);
+      ctx.strokeStyle = "#8d97a1";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, -16, 14, Math.PI, 0);
+      ctx.stroke();
+      ctx.fillStyle = WATER;
+      const level = u < 0.35 ? 8 + (u / 0.35) * 14 : u < 0.7 ? 22 : 22 - ((u - 0.7) / 0.3) * 16;
+      ctx.fillRect(-16, 8 - level * 0.4, 32, Math.max(4, level * 0.45));
+    }
     ctx.restore();
     stampTrough(trough);
   }
@@ -2806,28 +2802,32 @@
       ctx.fillStyle = WOOD;
       ctx.fillRect(0, 0, w, h);
     }
-    ctx.fillStyle = "#8d5a32";
-    for (let x = 0; x < w; x += 46) ctx.fillRect(x, 0, 4, h);
     const n = horse ? horse.care.spots.length : 0;
     const hoof = hoofLayout(w, h, Math.max(n, 1));
-    ctx.beginPath();
-    ctx.arc(hoof.cx, hoof.cy, 160, 0, Math.PI * 2);
-    ctx.fillStyle = HOOF;
-    ctx.fill();
-    strokeInk();
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(hoof.cx, hoof.cy + 36);
-    ctx.lineTo(hoof.cx, hoof.cy + 120);
-    strokeInk();
-    ctx.stroke();
+    if (!drawArt("hoof", hoof.cx - 150, hoof.cy - 210, 300, 360)) {
+      ctx.beginPath();
+      ctx.arc(hoof.cx, hoof.cy, 160, 0, Math.PI * 2);
+      ctx.fillStyle = HOOF;
+      ctx.fill();
+      strokeInk();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(hoof.cx, hoof.cy + 36);
+      ctx.lineTo(hoof.cx, hoof.cy + 120);
+      strokeInk();
+      ctx.stroke();
+    }
     if (!horse) return;
     horse.care.spots.forEach((spot) => {
       const s = hoof.spots.find((p) => p.id === spot.id);
-      if (!s) return;
+      if (!s || spot.cleared) return;
       ctx.beginPath();
-      ctx.arc(s.cx, s.cy, 26, 0, Math.PI * 2);
-      ctx.fillStyle = spot.cleared ? HOOF : DIRT;
+      ctx.ellipse(s.cx, s.cy, 28, 20, 0.3, 0, Math.PI * 2);
+      ctx.fillStyle = DIRT;
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(s.cx - 8, s.cy + 4, 12, 8, -0.4, 0, Math.PI * 2);
+      ctx.fillStyle = "#6b4a28";
       ctx.fill();
     });
   }

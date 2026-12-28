@@ -129,7 +129,7 @@
     box-shadow: 0 8px 0 #e2d0b4; padding: 0; border-radius: 22px;
   }
   .face-print {
-    background: var(--card); color: var(--ink); border: none; border-radius: 22px;
+    background: transparent; color: var(--ink); border: none; border-radius: 22px;
     font-weight: 800; line-height: 1;
     display: grid; place-items: center; padding: 8px;
     box-shadow: 0 8px 0 #e2d0b4;
@@ -1142,6 +1142,10 @@
     nook.onload = function () { if (typeof render === "function") render(); };
     nook.src = "art/nook.jpg";
     ART.nook = nook;
+    const tile = new Image();
+    tile.onload = function () { if (typeof render === "function") render(); };
+    tile.src = "art/tile.png";
+    ART.tile = tile;
     const seen = {};
     ["tiny", "little", "shop", "rush"].forEach(function (band) {
       BANDS[band].subjects.forEach(function (sub) {
@@ -1660,11 +1664,16 @@
         artCtx.arcTo(x, y + h, x, y, rr);
         artCtx.arcTo(x, y, x + w, y, rr);
         artCtx.closePath();
-        artCtx.fillStyle = PAPER;
-        artCtx.fill();
-        artCtx.strokeStyle = "rgba(226, 208, 180, 0.95)";
-        artCtx.lineWidth = 4;
-        artCtx.stroke();
+        if (artReady(ART.tile)) {
+          artCtx.clip();
+          artCtx.drawImage(ART.tile, x, y, w, h);
+        } else {
+          artCtx.fillStyle = PAPER;
+          artCtx.fill();
+          artCtx.strokeStyle = "rgba(226, 208, 180, 0.95)";
+          artCtx.lineWidth = 4;
+          artCtx.stroke();
+        }
         artCtx.restore();
       }
       return;
@@ -1678,6 +1687,26 @@
     const fn = PAINT[id];
     if (fn) fn(ctx, x + (w - side) / 2, y + (h - side) / 2, side, side);
     ctx.restore();
+  }
+  function paintPrintCard(x, y, w, h) {
+    if (!artCtx || w <= 1 || h <= 1) return;
+    artCtx.save();
+    artCtx.beginPath();
+    const rr = 22;
+    artCtx.moveTo(x + rr, y);
+    artCtx.arcTo(x + w, y, x + w, y + h, rr);
+    artCtx.arcTo(x + w, y + h, x, y + h, rr);
+    artCtx.arcTo(x, y + h, x, y, rr);
+    artCtx.arcTo(x, y, x + w, y, rr);
+    artCtx.closePath();
+    if (artReady(ART.tile)) {
+      artCtx.clip();
+      artCtx.drawImage(ART.tile, x, y, w, h);
+    } else {
+      artCtx.fillStyle = PAPER;
+      artCtx.fill();
+    }
+    artCtx.restore();
   }
 
   function drawHorn(x, y, w, h) {
@@ -1725,16 +1754,20 @@
       const picH = Math.max(0, box.h * 0.72);
       if (prompt) paintCard(prompt, box.x, box.y, box.w, picH);
       if (prompt && !COLOR_IDS[prompt]) drawArtPic(prompt, box.x, box.y, box.w, picH);
-      ctx.fillStyle = PAPER;
-      ctx.fillRect(box.x, box.y + picH, box.w, Math.max(0, box.h - picH));
+      paintPrintCard(box.x, box.y + picH, box.w, Math.max(0, box.h - picH));
     } else if (direction === "picture-word" && prompt) {
       paintCard(prompt, box.x, box.y, box.w, box.h);
       if (!COLOR_IDS[prompt]) drawArtPic(prompt, box.x, box.y, box.w, box.h);
+    } else if (prompt) {
+      paintPrintCard(box.x, box.y, box.w, box.h);
     }
     for (let i = 0; i < choices.length; i++) {
-      if (choices[i].face !== "picture") continue;
       const card = lay.choices[i];
       if (!card) continue;
+      if (choices[i].face !== "picture") {
+        paintPrintCard(card.x, card.y, card.w, card.h);
+        continue;
+      }
       paintCard(choices[i].id, card.x, card.y, card.w, card.h);
       if (!COLOR_IDS[choices[i].id]) drawArtPic(choices[i].id, card.x, card.y, card.w, card.h);
     }

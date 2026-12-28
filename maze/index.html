@@ -1202,7 +1202,7 @@
     return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   }
   const ART = {};
-  const ART_NAMES = ["garden", "walker", "stone", "hedge", "flag", "flowers"];
+  const ART_NAMES = ["garden", "walker", "stone", "hedge", "flag", "flowers", "path"];
   function artReady(img) {
     return !!(img && img.complete && img.naturalWidth);
   }
@@ -1718,32 +1718,44 @@
     const edgeSet = new Set(maze.edges);
     const open = {};
     for (let i = 0; i < maze.cells.length; i++) open[maze.cells[i]] = true;
+    const boardW = m.pitch * m.cols;
+    const boardH = m.pitch * m.rows;
     ctx.fillStyle = "rgba(92, 58, 28, 0.38)";
-    ctx.fillRect(m.ox - 12, m.oy - 12, m.pitch * m.cols + 24, m.pitch * m.rows + 24);
-    ctx.fillStyle = clearing.hedge;
-    ctx.fillRect(m.ox, m.oy, m.pitch * m.cols, m.pitch * m.rows);
-    const flowerSize = Math.max(52, Math.min(88, m.pitch * 0.62));
-    drawArtPic("flowers", m.ox - 6, m.oy - 6, flowerSize);
-    drawArtPic("flowers", m.ox + m.pitch * m.cols + 6, m.oy - 6, flowerSize);
-    drawArtPic("flowers", m.ox - 6, m.oy + m.pitch * m.rows + 6, flowerSize);
-    drawArtPic("flowers", m.ox + m.pitch * m.cols + 6, m.oy + m.pitch * m.rows + 6, flowerSize);
+    ctx.fillRect(m.ox - 14, m.oy - 14, boardW + 28, boardH + 28);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(m.ox, m.oy, boardW, boardH);
+    ctx.clip();
+    if (artReady(ART.path)) {
+      const tile = Math.max(56, m.pitch * 1.8);
+      for (let py = m.oy; py < m.oy + boardH; py += tile) {
+        for (let px = m.ox; px < m.ox + boardW; px += tile) {
+          ctx.drawImage(ART.path, px, py, tile + 1, tile + 1);
+        }
+      }
+    } else {
+      ctx.fillStyle = clearing.floor;
+      ctx.fillRect(m.ox, m.oy, boardW, boardH);
+    }
+    ctx.restore();
+    function stampHedge(cx, cy, size) {
+      if (drawArtPic("hedge", cx, cy, size)) return;
+      ctx.fillStyle = clearing.hedgeL;
+      ctx.beginPath();
+      ctx.arc(cx, cy, size * 0.38, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    const hedgeWall = Math.max(18, m.pitch * 0.58);
+    const hedgeCell = Math.max(22, m.pitch * 1.22);
     for (let r = 0; r < m.rows; r++) {
       for (let c = 0; c < m.cols; c++) {
         const id = idOf(r, c);
         if (open[id]) continue;
-        const x = m.ox + c * m.pitch;
-        const y = m.oy + r * m.pitch;
-        if (!drawArtPic("hedge", x + m.pitch * 0.5, y + m.pitch * 0.5, m.pitch * 1.28)) {
-          ctx.fillStyle = clearing.grass;
-          ctx.beginPath();
-          ctx.ellipse(x + m.pitch * 0.5, y + m.pitch * 0.55, m.pitch * 0.28, m.pitch * 0.2, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = clearing.hedgeL;
-          ctx.beginPath();
-          ctx.arc(x + m.pitch * 0.32, y + m.pitch * 0.38, m.pitch * 0.16, 0, Math.PI * 2);
-          ctx.arc(x + m.pitch * 0.62, y + m.pitch * 0.42, m.pitch * 0.18, 0, Math.PI * 2);
-          ctx.fill();
-        }
+        const cx = m.ox + (c + 0.5) * m.pitch;
+        const cy = m.oy + (r + 0.5) * m.pitch;
+        stampHedge(cx, cy, hedgeCell);
+        stampHedge(cx - m.pitch * 0.18, cy + m.pitch * 0.12, hedgeCell * 0.82);
+        stampHedge(cx + m.pitch * 0.16, cy - m.pitch * 0.1, hedgeCell * 0.78);
       }
     }
     const lit = mazeLit(maze, token);
@@ -1760,13 +1772,34 @@
       if (rc[0] > 0 && hasEdge(id, idOf(rc[0] - 1, rc[1]), m.cols, edgeSet)) T = 0;
       if (rc[1] + 1 < m.cols && hasEdge(id, idOf(rc[0], rc[1] + 1), m.cols, edgeSet)) R = 0;
       if (rc[0] + 1 < m.rows && hasEdge(id, idOf(rc[0] + 1, rc[1]), m.cols, edgeSet)) B = 0;
-      ctx.fillStyle = clearing.hedgeD;
-      ctx.fillRect(x, y, m.pitch, m.pitch);
-      ctx.fillStyle = clearing.floor;
-      ctx.fillRect(x + L, y + T, Math.max(0, m.pitch - L - R), Math.max(0, m.pitch - T - B));
-      ctx.fillStyle = clearing.floorD;
-      ctx.fillRect(x + L, y + T, Math.max(0, m.pitch - L - R), Math.max(2, m.pitch * 0.06));
+      if (!artReady(ART.hedge) && !artReady(ART.path)) {
+        ctx.fillStyle = clearing.hedgeD;
+        ctx.fillRect(x, y, m.pitch, m.pitch);
+        ctx.fillStyle = clearing.floor;
+        ctx.fillRect(x + L, y + T, Math.max(0, m.pitch - L - R), Math.max(0, m.pitch - T - B));
+      }
+      if (L) {
+        stampHedge(x + L * 0.45, y + m.pitch * 0.28, hedgeWall);
+        stampHedge(x + L * 0.45, y + m.pitch * 0.72, hedgeWall);
+      }
+      if (R) {
+        stampHedge(x + m.pitch - R * 0.45, y + m.pitch * 0.28, hedgeWall);
+        stampHedge(x + m.pitch - R * 0.45, y + m.pitch * 0.72, hedgeWall);
+      }
+      if (T) {
+        stampHedge(x + m.pitch * 0.28, y + T * 0.45, hedgeWall);
+        stampHedge(x + m.pitch * 0.72, y + T * 0.45, hedgeWall);
+      }
+      if (B) {
+        stampHedge(x + m.pitch * 0.28, y + m.pitch - B * 0.45, hedgeWall);
+        stampHedge(x + m.pitch * 0.72, y + m.pitch - B * 0.45, hedgeWall);
+      }
     }
+    const flowerSize = Math.max(52, Math.min(88, m.pitch * 0.62));
+    drawArtPic("flowers", m.ox - 6, m.oy - 6, flowerSize);
+    drawArtPic("flowers", m.ox + boardW + 6, m.oy - 6, flowerSize);
+    drawArtPic("flowers", m.ox - 6, m.oy + boardH + 6, flowerSize);
+    drawArtPic("flowers", m.ox + boardW + 6, m.oy + boardH + 6, flowerSize);
     for (let i = 0; i < maze.stones.length; i++) {
       const id = maze.stones[i];
       const p = cellCenter(id, m);

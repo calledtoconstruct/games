@@ -90,18 +90,30 @@
   #play { margin: 0 auto; width: max-content; max-width: 100%; }
   .chips, .bank { display: grid; }
   .chips button, .bank button, .bank .chip {
-    min-width: 0; min-height: 0; border: 3px solid var(--ink); border-radius: 16px;
-    background: var(--card); font-weight: 800; font-size: 20px;
+    min-width: 0; min-height: 0; border: none; border-radius: 16px;
+    background-color: #fffaf0;
+    background-image: url("art/tile.png");
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+    font-weight: 800; font-size: 20px;
     padding: 4px; overflow: hidden; line-height: 1.1;
+    box-shadow: 0 4px 0 #c4a06a;
   }
   .chips button { padding: 8px; }
-  .bank button.found, .bank .chip.found { background: var(--found); }
+  .bank button.found, .bank .chip.found {
+    background-image: linear-gradient(rgba(243, 212, 138, 0.55), rgba(243, 212, 138, 0.55)), url("art/tile.png");
+  }
   #another {
     position: fixed; z-index: 50; margin: 0;
     display: grid; place-items: center;
     white-space: nowrap;
   }
-  .cell.preview { background: var(--preview); }
+  .cell.preview {
+    background-image: linear-gradient(rgba(213, 234, 216, 0.62), rgba(213, 234, 216, 0.62)), url("art/tile.png");
+  }
+  .cell.found {
+    background-image: linear-gradient(rgba(243, 212, 138, 0.55), rgba(243, 212, 138, 0.55)), url("art/tile.png");
+  }
   .cell.anchor { box-shadow: inset 0 0 0 3px var(--ring); }
   .grid { display: grid; position: relative; }
   .bands {
@@ -110,7 +122,11 @@
   }
   .cell {
     border: none; border-radius: 8px;
-    background: rgba(255, 250, 240, 0.94); font-weight: 800; padding: 0;
+    background-color: #fffaf0;
+    background-image: url("art/tile.png");
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+    font-weight: 800; padding: 0;
     position: relative; z-index: 1;
     display: grid; place-items: center; text-align: center; line-height: 1;
   }
