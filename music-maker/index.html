@@ -99,7 +99,7 @@
   #play button {
     display: flex; align-items: center; justify-content: center;
     border: 3px solid transparent; border-radius: 18px;
-    background: var(--card); color: var(--ink); text-align: center;
+    background: rgba(255, 253, 246, 0.82); color: var(--ink); text-align: center;
     padding: 4px; box-shadow: 0 4px 0 #e2d0b4; overflow: hidden;
     font-weight: 800; font-size: 18px;
   }
@@ -108,6 +108,9 @@
     width: 100%; height: 100%; gap: 2px; pointer-events: none;
   }
   #play button svg { width: 46%; height: 42%; display: block; pointer-events: none; }
+  #play button img.pic {
+    width: 62%; height: 54%; object-fit: contain; display: block; pointer-events: none;
+  }
   #play button .lbl { font-size: 15px; font-weight: 800; line-height: 18px; color: var(--ink); pointer-events: none; }
   #play button.picked { border-color: var(--sun); }
   #play button.lit { border-color: #2f8a3e; }
@@ -128,7 +131,9 @@
     position: fixed; inset: 0; width: 100%; height: 100%;
     z-index: 0; pointer-events: none; display: block;
   }
-  #play button svg { opacity: 0.08; }
+  #play button svg { opacity: 0; position: absolute; }
+  #play button img.pic { filter: drop-shadow(0 4px 0 rgba(80, 50, 10, 0.18)); }
+  #play button.bounce img.pic { transform: translateY(-6px) scale(1.06); }
   @media (prefers-reduced-motion: reduce) {
     #play button.bounce .pop { animation: none; }
     #play button.bounce { box-shadow: 0 0 0 5px #ffc857; }
@@ -224,6 +229,28 @@
   })();
 
   const artEl = document.getElementById("art");
+  const ART = {};
+  function artReady(img) {
+    return !!(img && img.complete && img.naturalWidth);
+  }
+  function loadArt() {
+    const names = ["studio", "bell", "drum", "shaker", "clap", "note"];
+    for (let i = 0; i < names.length; i++) {
+      const id = names[i];
+      const img = new Image();
+      img.onload = function () { if (typeof render === "function") render(); };
+      img.src = id === "studio" ? "art/studio.jpg" : "art/" + id + ".png";
+      ART[id] = img;
+    }
+  }
+  function soundPic(soundId) {
+    const spec = SOUNDS[soundId];
+    if (!spec) return "bell";
+    if (spec.kind === "drum") return "drum";
+    if (spec.kind === "shaker") return "shaker";
+    if (spec.kind === "clap") return "clap";
+    return "bell";
+  }
   const muteBtn = document.getElementById("mute");
   const fullBtn = document.getElementById("full");
   const backBtn = document.getElementById("back");
@@ -487,7 +514,11 @@
     const lift = bounceNow && !reducedMotion() ? Math.sin(Math.min(1, (clock - bounce.t) / 280) * Math.PI) * 10 : 0;
     ctx.save();
     ctx.translate(0, -lift);
-    if (spec.kind === "bell") {
+    const pic = ART[soundPic(soundId)];
+    if (artReady(pic)) {
+      const size = Math.max(36, Math.min(box.w, box.h) * 0.62);
+      ctx.drawImage(pic, cx - size / 2, cy - size / 2, size, size);
+    } else if (spec.kind === "bell") {
       const kind = soundId === "d" || soundId === "a" ? "tube" : soundId === "g" ? "bar" : "cup";
       drawBell(ctx, cx, cy, s, spec.color, kind);
     } else if (spec.kind === "drum") drawDrum(ctx, cx, cy, s);
@@ -496,6 +527,12 @@
     ctx.restore();
   }
   function paintStudio(ctx, w, h) {
+    if (artReady(ART.studio)) {
+      ctx.drawImage(ART.studio, 0, 0, w, h);
+      ctx.fillStyle = "rgba(255, 246, 220, 0.18)";
+      ctx.fillRect(0, 0, w, h);
+      return;
+    }
     const sky = ctx.createLinearGradient(0, 0, 0, h);
     sky.addColorStop(0, "#f7e7b8");
     sky.addColorStop(0.45, "#f4f0d8");
@@ -542,11 +579,15 @@
       const x = r.left + r.width / 2 + Math.cos(ang) * dist;
       const y = r.top + r.height * 0.3 + Math.sin(ang) * dist - p * 20;
       ctx.globalAlpha = 1 - p;
-      ctx.fillStyle = i % 2 ? "#e2a62e" : "#2c2416";
-      ctx.beginPath();
-      ctx.ellipse(x, y, 5, 3.4, ang, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillRect(x + 4, y - 12, 2, 12);
+      if (artReady(ART.note)) {
+        ctx.drawImage(ART.note, x - 10, y - 14, 20, 24);
+      } else {
+        ctx.fillStyle = i % 2 ? "#e2a62e" : "#2c2416";
+        ctx.beginPath();
+        ctx.ellipse(x, y, 5, 3.4, ang, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillRect(x + 4, y - 12, 2, 12);
+      }
     }
     ctx.globalAlpha = 1;
   }
@@ -573,9 +614,14 @@
     const pop = document.createElement("span");
     pop.className = "pop";
     const svg = svgEl("svg", { viewBox: "0 0 100 100", "aria-hidden": "true" });
+    const pic = document.createElement("img");
+    pic.className = "pic";
+    pic.alt = "";
+    pic.hidden = true;
     const lbl = document.createElement("span");
     lbl.className = "lbl";
     pop.appendChild(svg);
+    pop.appendChild(pic);
     pop.appendChild(lbl);
     btn.appendChild(pop);
     return btn;
@@ -591,6 +637,12 @@
     makePop(btn);
     const svg = btn.querySelector("svg");
     drawShape(svg, spec.shape, spec.color);
+    const pic = btn.querySelector("img.pic");
+    if (pic) {
+      pic.src = "art/" + soundPic(id) + ".png";
+      pic.hidden = false;
+      pic.onerror = function () { pic.hidden = true; svg.style.opacity = "1"; svg.style.position = "static"; };
+    }
     btn.querySelector(".lbl").textContent = spec.label;
     btn.hidden = true;
     playEl.appendChild(btn);
@@ -1337,6 +1389,7 @@
     const soundId = heldSound(btn);
     const index = +btn.getAttribute("data-index");
     const svg = btn.querySelector("svg");
+    const pic = btn.querySelector("img.pic");
     const lbl = btn.querySelector(".lbl");
     if (lbl) lbl.textContent = String(index + 1);
     if (soundId && SOUNDS[soundId]) {
@@ -1345,11 +1398,16 @@
         svg.setAttribute("data-sound", soundId);
       }
       svg.hidden = false;
+      if (pic) {
+        pic.src = "art/" + soundPic(soundId) + ".png";
+        pic.hidden = false;
+      }
       const laneName = btn.getAttribute("data-lane") === "bells" ? "Bells " : btn.getAttribute("data-lane") === "beats" ? "Beats " : "";
       btn.setAttribute("aria-label", laneName + "step " + (index + 1) + " " + SOUNDS[soundId].label);
     } else {
       svg.hidden = true;
       svg.setAttribute("data-sound", "");
+      if (pic) pic.hidden = true;
       const laneName = btn.getAttribute("data-lane") === "bells" ? "Bells " : btn.getAttribute("data-lane") === "beats" ? "Beats " : "";
       btn.setAttribute("aria-label", laneName + "step " + (index + 1) + " empty");
     }
@@ -2548,6 +2606,7 @@
     selfCheck: selfCheck
   };
 
+  loadArt();
   render();
   const params = new URLSearchParams(location.search);
   if (params.has("selfcheck")) {

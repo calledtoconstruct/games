@@ -110,6 +110,7 @@
     align-items: center;
   }
   #play button.slot.dim { opacity: 0.35; }
+  #play button.slot img.drop { width: 34px; height: 34px; pointer-events: none; object-fit: contain; }
   @media (prefers-reduced-motion: reduce) {
     * { scroll-behavior: auto !important; }
   }
@@ -205,6 +206,24 @@
 
   const canvas = document.getElementById("view");
   const ctx = canvas.getContext("2d");
+  const ART = {};
+  function artReady(img) {
+    return !!(img && img.complete && img.naturalWidth);
+  }
+  function loadArt() {
+    const names = ["table", "wood", "board", "star", "ring", "drop"];
+    for (let i = 0; i < names.length; i++) {
+      const id = names[i];
+      const img = new Image();
+      img.onload = function () {
+        colKey = "";
+        if (typeof render === "function") render();
+        else if (typeof paint === "function") paint();
+      };
+      img.src = (id === "table" || id === "wood") ? "art/" + id + ".jpg" : "art/" + id + ".png";
+      ART[id] = img;
+    }
+  }
   const muteBtn = document.getElementById("mute");
   const fullBtn = document.getElementById("full");
   const backBtn = document.getElementById("back");
@@ -1015,7 +1034,15 @@
         btn.setAttribute("data-play", "true");
         btn.removeAttribute("aria-disabled");
       }
-      btn.textContent = b.kind === "picker" ? String(b.col + 1) : "▼";
+      if (b.kind === "picker") btn.textContent = String(b.col + 1);
+      else if (artReady(ART.drop)) {
+        btn.textContent = "";
+        const pic = document.createElement("img");
+        pic.className = "drop";
+        pic.src = "art/drop.png";
+        pic.alt = "";
+        btn.appendChild(pic);
+      } else btn.textContent = "▼";
     }
   }
 
@@ -1134,6 +1161,18 @@
     ctx.fill();
   }
   function drawDisc(x, y, rad, player, marked, thick) {
+    const pic = player === 1 ? ART.star : ART.ring;
+    if (artReady(pic)) {
+      ctx.drawImage(pic, x - rad, y - rad, rad * 2, rad * 2);
+      if (marked) {
+        ctx.beginPath();
+        ctx.arc(x, y, rad + (thick ? rad * 0.18 : rad * 0.06), 0, Math.PI * 2);
+        ctx.lineWidth = thick ? Math.max(6, rad * 0.22) : Math.max(3, rad * 0.1);
+        ctx.strokeStyle = "#fffdf6";
+        ctx.stroke();
+      }
+      return;
+    }
     const fill = player === 1 ? STAR : RING;
     const shade = player === 1 ? "#b87a00" : "#2a7eae";
     ctx.beginPath();
@@ -1169,6 +1208,12 @@
     }
   }
   function paintTable(w, h) {
+    if (artReady(ART.table)) {
+      ctx.drawImage(ART.table, 0, 0, w, h);
+      ctx.fillStyle = "rgba(20, 12, 6, 0.12)";
+      ctx.fillRect(0, 0, w, h);
+      return;
+    }
     const skin = skinNow();
     ctx.fillStyle = skin.table;
     ctx.fillRect(0, 0, w, h);
@@ -1210,24 +1255,31 @@
     if (!showBoard) return;
     const skin = skinNow();
     roundRect(m.boardX - 14, m.boardY - 14, m.boardW + 28, m.boardH + 28, 26);
-    ctx.fillStyle = skin.rail;
+    ctx.fillStyle = artReady(ART.wood) ? "#8a5428" : skin.rail;
     ctx.fill();
     roundRect(m.boardX - 8, m.boardY - 8, m.boardW + 16, m.boardH + 16, 22);
-    ctx.fillStyle = skin.board;
-    ctx.fill();
-    if (!skin.felt) {
+    if (artReady(ART.wood)) {
       ctx.save();
-      roundRect(m.boardX - 8, m.boardY - 8, m.boardW + 16, m.boardH + 16, 22);
       ctx.clip();
-      ctx.strokeStyle = skin.grain;
-      ctx.lineWidth = 1.2;
-      for (let gx = m.boardX - 8; gx < m.boardX + m.boardW + 8; gx += 9) {
-        ctx.beginPath();
-        ctx.moveTo(gx, m.boardY - 8);
-        ctx.bezierCurveTo(gx + 4, m.boardY + m.boardH * 0.35, gx - 3, m.boardY + m.boardH * 0.7, gx + 2, m.boardY + m.boardH + 8);
-        ctx.stroke();
-      }
+      ctx.drawImage(ART.wood, m.boardX - 8, m.boardY - 8, m.boardW + 16, m.boardH + 16);
       ctx.restore();
+    } else {
+      ctx.fillStyle = skin.board;
+      ctx.fill();
+      if (!skin.felt) {
+        ctx.save();
+        roundRect(m.boardX - 8, m.boardY - 8, m.boardW + 16, m.boardH + 16, 22);
+        ctx.clip();
+        ctx.strokeStyle = skin.grain;
+        ctx.lineWidth = 1.2;
+        for (let gx = m.boardX - 8; gx < m.boardX + m.boardW + 8; gx += 9) {
+          ctx.beginPath();
+          ctx.moveTo(gx, m.boardY - 8);
+          ctx.bezierCurveTo(gx + 4, m.boardY + m.boardH * 0.35, gx - 3, m.boardY + m.boardH * 0.7, gx + 2, m.boardY + m.boardH + 8);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
     }
     const hi = screen === "play" ? dwellColumn() : -1;
     if (hi >= 0) {
@@ -1253,8 +1305,13 @@
         ctx.fill();
         ctx.beginPath();
         ctx.arc(p.x, p.y, hole, 0, Math.PI * 2);
-        ctx.fillStyle = skin.hole;
+        ctx.fillStyle = artReady(ART.wood) ? "#3a2414" : skin.hole;
         ctx.fill();
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, hole, 0, Math.PI * 2);
+        ctx.lineWidth = Math.max(2, hole * 0.12);
+        ctx.strokeStyle = artReady(ART.wood) ? "rgba(90, 52, 24, 0.85)" : "rgba(0,0,0,0.18)";
+        ctx.stroke();
       }
     }
     if (m.mode === "picker") {
@@ -2323,6 +2380,7 @@
     selfCheck: selfCheck
   };
 
+  loadArt();
   render();
   const params = new URLSearchParams(location.search);
   if (params.has("selfcheck")) {

@@ -97,12 +97,13 @@
   }
   #play button {
     border: 0; border-radius: 50%; padding: 0;
-    background: #ffc857;
-    box-shadow: 0 0 0 3px #fffdf6, inset 0 0 0 4px #e2a62e;
+    background: transparent;
+    box-shadow: 0 0 0 4px #ffc857, 0 0 18px rgba(255, 200, 87, 0.85);
   }
   #play button.goal {
-    box-shadow: 0 0 0 3px #fffdf6, inset 0 0 0 5px #1f8a4c;
+    box-shadow: 0 0 0 4px #1f8a4c, 0 0 18px rgba(31, 138, 76, 0.7);
   }
+  #full { overflow: hidden; font-size: 13px; }
 </style>
 </head>
 <body>
@@ -117,7 +118,7 @@
     <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M16 8l6 8"/>
   </svg>
 </button>
-<button id="full" type="button">Fullscreen</button>
+<button id="full" type="button" aria-label="Fullscreen">Full</button>
 <button id="back" type="button" hidden>Back to Menu</button>
 <div id="eyes" hidden>Eyes</div>
 <div id="gaze" hidden></div>
@@ -1200,6 +1201,29 @@
   function reducedMotion() {
     return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   }
+  const ART = {};
+  const ART_NAMES = ["garden", "walker", "stone", "hedge", "flag", "flowers"];
+  function artReady(img) {
+    return !!(img && img.complete && img.naturalWidth);
+  }
+  function loadArt() {
+    for (let i = 0; i < ART_NAMES.length; i++) {
+      const id = ART_NAMES[i];
+      const img = new Image();
+      img.onload = function () { if (typeof render === "function") render(); };
+      img.src = id === "garden" ? "art/garden.jpg" : "art/" + id + ".png";
+      ART[id] = img;
+    }
+  }
+  function drawArtPic(name, x, y, size) {
+    const img = ART[name];
+    if (!artReady(img)) return false;
+    const scale = Math.min(size / img.naturalWidth, size / img.naturalHeight);
+    const dw = img.naturalWidth * scale;
+    const dh = img.naturalHeight * scale;
+    ctx.drawImage(img, x - dw / 2, y - dh / 2, dw, dh);
+    return true;
+  }
   function knownBand(band) { return BAND_IDS.indexOf(band) >= 0; }
 
   function takePageSeed() {
@@ -1674,34 +1698,52 @@
     const w = window.innerWidth;
     const h = window.innerHeight;
     ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = clearing.grass;
-    ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = "rgba(255, 248, 220, 0.08)";
-    for (let gy = 0; gy < h; gy += 10) ctx.fillRect(0, gy, w, 2);
+    if (artReady(ART.garden)) {
+      const gw = ART.garden.naturalWidth;
+      const gh = ART.garden.naturalHeight;
+      const scale = Math.max(w / gw, h / gh);
+      const dw = gw * scale;
+      const dh = gh * scale;
+      ctx.drawImage(ART.garden, (w - dw) / 2, (h - dh) / 2, dw, dh);
+      ctx.fillStyle = "rgba(255, 248, 220, 0.12)";
+      ctx.fillRect(0, 0, w, h);
+    } else {
+      ctx.fillStyle = clearing.grass;
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = "rgba(255, 248, 220, 0.08)";
+      for (let gy = 0; gy < h; gy += 10) ctx.fillRect(0, gy, w, 2);
+    }
     if ((screen !== "maze" && screen !== "rest") || !maze) return;
     const m = gridMetrics();
     const edgeSet = new Set(maze.edges);
     const open = {};
     for (let i = 0; i < maze.cells.length; i++) open[maze.cells[i]] = true;
-    ctx.fillStyle = clearing.hedgeD;
-    ctx.fillRect(m.ox - 6, m.oy - 6, m.pitch * m.cols + 12, m.pitch * m.rows + 12);
+    ctx.fillStyle = "rgba(92, 58, 28, 0.38)";
+    ctx.fillRect(m.ox - 12, m.oy - 12, m.pitch * m.cols + 24, m.pitch * m.rows + 24);
     ctx.fillStyle = clearing.hedge;
     ctx.fillRect(m.ox, m.oy, m.pitch * m.cols, m.pitch * m.rows);
+    const flowerSize = Math.max(52, Math.min(88, m.pitch * 0.62));
+    drawArtPic("flowers", m.ox - 6, m.oy - 6, flowerSize);
+    drawArtPic("flowers", m.ox + m.pitch * m.cols + 6, m.oy - 6, flowerSize);
+    drawArtPic("flowers", m.ox - 6, m.oy + m.pitch * m.rows + 6, flowerSize);
+    drawArtPic("flowers", m.ox + m.pitch * m.cols + 6, m.oy + m.pitch * m.rows + 6, flowerSize);
     for (let r = 0; r < m.rows; r++) {
       for (let c = 0; c < m.cols; c++) {
         const id = idOf(r, c);
         if (open[id]) continue;
         const x = m.ox + c * m.pitch;
         const y = m.oy + r * m.pitch;
-        ctx.fillStyle = clearing.grass;
-        ctx.beginPath();
-        ctx.ellipse(x + m.pitch * 0.5, y + m.pitch * 0.55, m.pitch * 0.28, m.pitch * 0.2, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = clearing.hedgeL;
-        ctx.beginPath();
-        ctx.arc(x + m.pitch * 0.32, y + m.pitch * 0.38, m.pitch * 0.16, 0, Math.PI * 2);
-        ctx.arc(x + m.pitch * 0.62, y + m.pitch * 0.42, m.pitch * 0.18, 0, Math.PI * 2);
-        ctx.fill();
+        if (!drawArtPic("hedge", x + m.pitch * 0.5, y + m.pitch * 0.5, m.pitch * 1.28)) {
+          ctx.fillStyle = clearing.grass;
+          ctx.beginPath();
+          ctx.ellipse(x + m.pitch * 0.5, y + m.pitch * 0.55, m.pitch * 0.28, m.pitch * 0.2, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = clearing.hedgeL;
+          ctx.beginPath();
+          ctx.arc(x + m.pitch * 0.32, y + m.pitch * 0.38, m.pitch * 0.16, 0, Math.PI * 2);
+          ctx.arc(x + m.pitch * 0.62, y + m.pitch * 0.42, m.pitch * 0.18, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
     }
     const lit = mazeLit(maze, token);
@@ -1727,19 +1769,22 @@
     }
     for (let i = 0; i < maze.stones.length; i++) {
       const id = maze.stones[i];
-      if (lit.indexOf(id) >= 0 && screen === "maze") continue;
       const p = cellCenter(id, m);
       const rad = Math.max(4, m.pitch * 0.12);
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, rad, 0, Math.PI * 2);
-      ctx.fillStyle = "#c4a15a";
-      ctx.fill();
-      if (id === maze.goal) {
+      if (id === maze.goal && drawArtPic("flag", p.x, p.y - m.pitch * 0.08, m.pitch * 0.72)) {
+        /* illustrated finish flag */
+      } else if (!drawArtPic("stone", p.x, p.y, m.pitch * 0.42)) {
         ctx.beginPath();
-        ctx.arc(p.x, p.y, rad + 4, 0, Math.PI * 2);
-        ctx.lineWidth = 3;
-        ctx.strokeStyle = "#1f8a4c";
-        ctx.stroke();
+        ctx.arc(p.x, p.y, rad, 0, Math.PI * 2);
+        ctx.fillStyle = "#c4a15a";
+        ctx.fill();
+        if (id === maze.goal) {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, rad + 4, 0, Math.PI * 2);
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = "#1f8a4c";
+          ctx.stroke();
+        }
       }
     }
     if (trailOn && !reducedMotion() && dwellKey && dwellProgress > 0 && !dwellFired && !dwellOffAt) {
@@ -1770,7 +1815,9 @@
       pos = pointAlong(slide.ids, u, m);
       bob = Math.sin(u * Math.PI * 4) * m.pitch * 0.04;
     }
-    drawMeeple(pos.x, pos.y - bob, m.pitch * 0.62);
+    if (!drawArtPic("walker", pos.x, pos.y - bob - m.pitch * 0.04, m.pitch * 0.86)) {
+      drawMeeple(pos.x, pos.y - bob, m.pitch * 0.62);
+    }
     if (screen === "rest" && !checking && !reducedMotion()) {
       const age = Math.max(0, clock - restAt);
       const gp = cellCenter(maze.goal, m);
@@ -3244,6 +3291,7 @@
     selfCheck: selfCheck
   };
 
+  loadArt();
   render();
   const params = new URLSearchParams(location.search);
   if (params.has("selfcheck")) {

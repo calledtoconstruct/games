@@ -20,7 +20,7 @@
     overflow: hidden;
     font-family: "Arial Rounded MT Bold", "Trebuchet MS", "Segoe UI", sans-serif;
     color: var(--ink);
-    background: var(--paper);
+    background: var(--paper) url("art/room.jpg") center / cover no-repeat;
     user-select: none;
     -webkit-user-select: none;
     touch-action: none;
@@ -100,8 +100,21 @@
     position: fixed; z-index: 4; pointer-events: none;
     display: flex; flex-direction: column; align-items: center;
     overflow: hidden;
+    background: #f7efd4 url("art/room.jpg") center / cover no-repeat;
+    border-radius: 24px;
+    box-shadow: inset 0 0 0 3px rgba(44, 36, 22, 0.12);
   }
   #bo-svg { width: 100%; flex: 1 1 auto; min-height: 0; }
+  #bo-pic {
+    display: block; width: auto; flex: 1 1 auto; min-height: 0;
+    max-width: 92%; max-height: calc(100% - 88px);
+    object-fit: contain; margin: 4px auto 0; animation: bo-bob 2.4s ease-in-out infinite;
+    pointer-events: none;
+  }
+  @keyframes bo-bob {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
   #bubble {
     flex: 0 0 72px; width: calc(100% - 16px); margin: 0 8px 8px;
     background: var(--card); color: var(--ink);
@@ -123,7 +136,7 @@
     pointer-events: none; max-width: 100%;
   }
   @media (prefers-reduced-motion: reduce) {
-    #bo-svg { animation: none; }
+    #bo-svg, #bo-pic { animation: none; }
   }
 </style>
 </head>
@@ -158,6 +171,7 @@
 </section>
 <div id="play" hidden>
   <div id="stage">
+    <img id="bo-pic" alt="" hidden>
     <svg id="bo-svg" viewBox="0 0 200 220"></svg>
     <div id="bubble" data-kind="face">
       <svg id="bubble-svg" viewBox="0 0 100 100"></svg>
@@ -298,6 +312,7 @@
   const restLine = document.getElementById("rest-line");
   const stageEl = document.getElementById("stage");
   const boSvg = document.getElementById("bo-svg");
+  const boPic = document.getElementById("bo-pic");
   const bubbleEl = document.getElementById("bubble");
   const bubbleSvg = document.getElementById("bubble-svg");
   const bubbleText = document.getElementById("bubble-text");
@@ -359,6 +374,39 @@
   function labelOf(id) {
     if (FACES[id]) return FACES[id].word;
     return WORDS[id] || id;
+  }
+  const ART = {};
+  function artReady(img) {
+    return !!(img && img.complete && img.naturalWidth);
+  }
+  function loadArt() {
+    const names = ["bo", "room", "happy", "sad", "mad", "scared", "tired", "silly", "calm", "surprised", "apple", "banana", "cracker", "carrot", "ball", "bubbles", "blocks", "swing", "hat", "boots", "scarf", "park", "beach", "library", "farm", "drums", "bells", "dance", "quiet", "hug", "heart", "rest", "snack", "music", "note", "water", "milk", "juice", "tea", "house"];
+    for (let i = 0; i < names.length; i++) {
+      const id = names[i];
+      const img = new Image();
+      img.onload = function () {
+        boKey = "";
+        bubbleKey = "";
+        for (let b = 0; b < 4; b++) {
+          const btn = document.getElementById("ans-" + b);
+          if (btn) btn.removeAttribute("data-answer");
+        }
+        if (typeof render === "function") render();
+      };
+      img.src = id === "room" ? "art/room.jpg" : ("art/" + id + ".png");
+      ART[id] = img;
+    }
+  }
+  function putArt(svg, id, x, y, w, h) {
+    if (!artReady(ART[id])) return false;
+    const pic = svgEl("image", {
+      href: "art/" + id + ".png",
+      x: x, y: y, width: w, height: h,
+      preserveAspectRatio: "xMidYMid meet"
+    });
+    pic.setAttributeNS("http://www.w3.org/1999/xlink", "href", "art/" + id + ".png");
+    svg.appendChild(pic);
+    return true;
   }
   function reducedMotion() {
     return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -865,6 +913,7 @@
   }
 
   function drawFace(svg, id) {
+    if (putArt(svg, id, 0, 0, 100, 100)) return;
     svg.appendChild(svgEl("circle", { cx: 50, cy: 50, r: 42, fill: "#ffe7b0", stroke: INK, "stroke-width": 4 }));
     svg.appendChild(svgEl("ellipse", { cx: 32, cy: 58, rx: 7, ry: 4, fill: "#f4b4a0", opacity: 0.8 }));
     svg.appendChild(svgEl("ellipse", { cx: 68, cy: 58, rx: 7, ry: 4, fill: "#f4b4a0", opacity: 0.8 }));
@@ -912,6 +961,7 @@
     }
   }
   function drawPicture(svg, id) {
+    if (putArt(svg, id, 0, 0, 100, 100)) return;
     const s = { fill: "none", stroke: INK, "stroke-width": 4, "stroke-linejoin": "round", "stroke-linecap": "round" };
     function add(name, attrs) { svg.appendChild(svgEl(name, attrs)); }
     if (id === "apple" || id === "snack") {
@@ -1030,6 +1080,14 @@
   }
   function drawBo(svg, which, prop, puff, blink, talk) {
     clearNode(svg);
+    if (putArt(svg, "bo", 28, 8, 144, 200)) {
+      if (prop) {
+        const icon = svgEl("svg", { x: 148, y: 28, width: 46, height: 46, viewBox: "0 0 100 100" });
+        drawPicture(icon, prop);
+        svg.appendChild(icon);
+      }
+      return;
+    }
     const sit = which === "sit";
     const cy = sit ? 132 : 104;
     const cx = 100;
@@ -1154,9 +1212,18 @@
     const puff = reducedMotion() || checking || phase !== "react" ? 1 : (Math.floor(clock / 400) % 2);
     const blink = !(reducedMotion() || checking) && (Math.floor(clock / 180) % 18 === 0);
     const talk = !(reducedMotion() || checking) && phase === "ask" && (Math.floor(clock / 220) % 2 === 0);
-    const key = screen + "|" + which + "|" + (prop || "") + "|" + puff + "|" + blink + "|" + talk;
+    const key = screen + "|" + which + "|" + (prop || "") + "|" + puff + "|" + blink + "|" + talk + "|" + (artReady(ART.bo) ? "art" : "draw");
     if (key === boKey) return;
     boKey = key;
+    if (artReady(ART.bo) && boPic) {
+      boPic.hidden = false;
+      boPic.src = "art/bo.png";
+      boSvg.hidden = true;
+      boSvg.innerHTML = "";
+      return;
+    }
+    if (boPic) boPic.hidden = true;
+    boSvg.hidden = false;
     drawBo(boSvg, which, prop, puff, blink, talk);
   }
   function syncBubble() {
@@ -2301,6 +2368,7 @@
     selfCheck: selfCheck
   };
 
+  loadArt();
   render();
   const params = new URLSearchParams(location.search);
   if (params.has("selfcheck")) {

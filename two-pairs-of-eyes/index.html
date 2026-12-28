@@ -189,6 +189,20 @@
 
   const canvas = document.getElementById("view");
   const ctx = canvas.getContext("2d");
+  const ART = {};
+  function artReady(img) {
+    return !!(img && img.complete && img.naturalWidth);
+  }
+  function loadArt() {
+    const names = ["cave", "rock", "floor", "gem", "puddle", "explorer", "star"];
+    for (let i = 0; i < names.length; i++) {
+      const id = names[i];
+      const img = new Image();
+      img.onload = function () { if (typeof render === "function") render(); };
+      img.src = id === "cave" ? "art/cave.jpg" : "art/" + id + ".png";
+      ART[id] = img;
+    }
+  }
   const muteBtn = document.getElementById("mute");
   const fullBtn = document.getElementById("full");
   const backBtn = document.getElementById("back");
@@ -862,8 +876,14 @@
     }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = "#f4f0d8";
-    ctx.fillRect(0, 0, w, h);
+    if (artReady(ART.cave)) {
+      ctx.drawImage(ART.cave, 0, 0, w, h);
+      ctx.fillStyle = "rgba(16, 14, 20, 0.28)";
+      ctx.fillRect(0, 0, w, h);
+    } else {
+      ctx.fillStyle = "#f4f0d8";
+      ctx.fillRect(0, 0, w, h);
+    }
   }
   function cellOrigin(gridBox, c, r) {
     return {
@@ -879,26 +899,34 @@
         const o = cellOrigin(gridBox, c, r);
         const ch = rows[r].charAt(c);
         if (ch === "#") {
-          const rock = ctx.createLinearGradient(o.x, o.y, o.x + o.s, o.y + o.s);
-          rock.addColorStop(0, "#4a4258");
-          rock.addColorStop(1, "#2c2736");
-          ctx.fillStyle = rock;
-          ctx.fillRect(o.x, o.y, o.s, o.s);
-          ctx.strokeStyle = "#8d8498";
-          ctx.lineWidth = Math.max(2, o.s * 0.06);
-          ctx.strokeRect(o.x + 3, o.y + 3, o.s - 6, o.s - 6);
-          ctx.fillStyle = "rgba(180, 210, 230, 0.35)";
-          ctx.beginPath();
-          ctx.moveTo(o.x + o.s * 0.5, o.y + o.s * 0.12);
-          ctx.lineTo(o.x + o.s * 0.62, o.y + o.s * 0.38);
-          ctx.lineTo(o.x + o.s * 0.38, o.y + o.s * 0.38);
-          ctx.closePath();
-          ctx.fill();
+          if (artReady(ART.rock)) {
+            ctx.drawImage(ART.rock, o.x, o.y, o.s, o.s);
+          } else {
+            const rock = ctx.createLinearGradient(o.x, o.y, o.x + o.s, o.y + o.s);
+            rock.addColorStop(0, "#4a4258");
+            rock.addColorStop(1, "#2c2736");
+            ctx.fillStyle = rock;
+            ctx.fillRect(o.x, o.y, o.s, o.s);
+            ctx.strokeStyle = "#8d8498";
+            ctx.lineWidth = Math.max(2, o.s * 0.06);
+            ctx.strokeRect(o.x + 3, o.y + 3, o.s - 6, o.s - 6);
+            ctx.fillStyle = "rgba(180, 210, 230, 0.35)";
+            ctx.beginPath();
+            ctx.moveTo(o.x + o.s * 0.5, o.y + o.s * 0.12);
+            ctx.lineTo(o.x + o.s * 0.62, o.y + o.s * 0.38);
+            ctx.lineTo(o.x + o.s * 0.38, o.y + o.s * 0.38);
+            ctx.closePath();
+            ctx.fill();
+          }
         } else {
-          ctx.fillStyle = "#e6d5ae";
-          ctx.fillRect(o.x, o.y, o.s, o.s);
-          ctx.fillStyle = "rgba(120, 90, 50, 0.12)";
-          ctx.fillRect(o.x, o.y + o.s * 0.72, o.s, o.s * 0.28);
+          if (artReady(ART.floor)) {
+            ctx.drawImage(ART.floor, o.x, o.y, o.s, o.s);
+          } else {
+            ctx.fillStyle = "#e6d5ae";
+            ctx.fillRect(o.x, o.y, o.s, o.s);
+            ctx.fillStyle = "rgba(120, 90, 50, 0.12)";
+            ctx.fillRect(o.x, o.y + o.s * 0.72, o.s, o.s * 0.28);
+          }
           if (ch === "~") drawPuddle(o.x, o.y, o.s);
           if (ch === "G") drawGem(o.x, o.y, o.s, reveal && reveal(c, r));
           if (ch === "S") {
@@ -912,6 +940,10 @@
     }
   }
   function drawPuddle(x, y, s) {
+    if (artReady(ART.puddle)) {
+      ctx.drawImage(ART.puddle, x + s * 0.12, y + s * 0.18, s * 0.76, s * 0.64);
+      return;
+    }
     const cx = x + s / 2;
     const cy = y + s / 2;
     ctx.fillStyle = "#56B4E9";
@@ -929,6 +961,19 @@
     ctx.stroke();
   }
   function drawGem(x, y, s, checked) {
+    if (artReady(ART.gem)) {
+      ctx.drawImage(ART.gem, x + s * 0.16, y + s * 0.16, s * 0.68, s * 0.68);
+      if (checked) {
+        ctx.strokeStyle = "#2c2416";
+        ctx.lineWidth = Math.max(2, s * 0.05);
+        ctx.beginPath();
+        ctx.moveTo(x + s * 0.32, y + s * 0.52);
+        ctx.lineTo(x + s * 0.46, y + s * 0.66);
+        ctx.lineTo(x + s * 0.7, y + s * 0.34);
+        ctx.stroke();
+      }
+      return;
+    }
     const cx = x + s / 2;
     const cy = y + s / 2;
     const g = s * 0.22;
@@ -956,6 +1001,10 @@
     }
   }
   function drawStar(x, y, s) {
+    if (artReady(ART.star)) {
+      ctx.drawImage(ART.star, x + s * 0.18, y + s * 0.18, s * 0.64, s * 0.64);
+      return;
+    }
     const cx = x + s / 2;
     const cy = y + s / 2;
     const outer = s * 0.28;
@@ -998,6 +1047,11 @@
   function drawExplorer(at) {
     if (!at) return;
     const s = at.s;
+    if (artReady(ART.explorer)) {
+      const bob = reducedMotion() || checking ? 0 : Math.sin(clock / 280) * s * 0.03;
+      ctx.drawImage(ART.explorer, at.x - s * 0.38, at.y - s * 0.52 + bob, s * 0.76, s * 0.92);
+      return;
+    }
     ctx.fillStyle = "#fff6df";
     ctx.strokeStyle = "#2c2416";
     ctx.lineWidth = Math.max(2, s * 0.05);
@@ -2654,6 +2708,7 @@
     selfCheck: selfCheck
   };
 
+  loadArt();
   render();
   const params = new URLSearchParams(location.search);
   if (params.has("selfcheck")) {

@@ -105,11 +105,20 @@
     display: block;
   }
   #play button svg { width: 100%; height: 100%; display: block; pointer-events: none; }
+  #play button img.pic {
+    position: absolute; inset: 4%; width: 92%; height: 92%;
+    object-fit: contain; pointer-events: none; display: block;
+  }
+  #play button.bloom svg, #play button.song svg, #play button.sprout svg {
+    opacity: 0; position: absolute;
+  }
+  #play button.bloom, #play button.song, #play button.sprout { position: fixed; }
   #play button.glow { box-shadow: 0 0 0 5px #fff6df, 0 0 0 9px #e2a62e; }
   #play button.sway { animation: sway 0.6s ease; transform-origin: 50% 80%; }
   .slot {
     position: fixed; z-index: 3; pointer-events: none;
-    border-radius: 18px; background: #efe2b8; border: 3px solid #e2d0b4;
+    border-radius: 18px; border: 3px solid #e2d0b4;
+    background: #efe2b8 url("art/bed.png") center / 92% no-repeat;
   }
   #tune {
     position: fixed; z-index: 4; pointer-events: none;
@@ -550,7 +559,43 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     return ctx;
   }
+  const ART = {};
+  function artReady(img) {
+    return !!(img && img.complete && img.naturalWidth);
+  }
+  function loadArt() {
+    const names = ["garden", "daisy", "tulip", "sun", "bell", "rose", "lily", "poppy", "iris", "sprout", "song", "bed"];
+    for (let i = 0; i < names.length; i++) {
+      const id = names[i];
+      const img = new Image();
+      img.onload = function () { if (typeof render === "function") render(); };
+      img.src = id === "garden" ? "art/garden.jpg" : "art/" + id + ".png";
+      ART[id] = img;
+    }
+  }
+  function dressPic(btn, src) {
+    if (!btn) return;
+    let pic = btn.querySelector("img.pic");
+    if (!pic) {
+      pic = document.createElement("img");
+      pic.className = "pic";
+      pic.alt = "";
+      btn.appendChild(pic);
+    }
+    pic.src = src;
+    pic.onerror = function () {
+      pic.hidden = true;
+      const svg = btn.querySelector("svg");
+      if (svg) { svg.style.opacity = "1"; svg.style.position = "static"; }
+    };
+  }
   function paintGarden(ctx, w, h) {
+    if (artReady(ART.garden)) {
+      ctx.drawImage(ART.garden, 0, 0, w, h);
+      ctx.fillStyle = "rgba(255, 253, 246, 0.08)";
+      ctx.fillRect(0, 0, w, h);
+      return;
+    }
     const sky = ctx.createLinearGradient(0, 0, 0, h);
     sky.addColorStop(0, "#9fd4f2");
     sky.addColorStop(0.42, "#d7efc4");
@@ -1020,6 +1065,7 @@
         btn.setAttribute("data-note", note.id);
         btn.setAttribute("aria-label", SYMBOL_LABEL[note.symbol]);
         btn.appendChild(singingSvg(note));
+        dressPic(btn, "art/" + (note.kind || "daisy") + ".png");
         playEl.appendChild(btn);
       }
     }
@@ -1064,6 +1110,7 @@
         btn.setAttribute("data-stem", stemRatio(box.notes).toFixed(4));
         btn.setAttribute("aria-label", "Song flower");
         btn.appendChild(songSvg(box.notes));
+        dressPic(btn, "art/song.png");
         playEl.appendChild(btn);
       }
       bedKey = key;
@@ -1081,6 +1128,7 @@
     if (key !== sproutKey) {
       while (sproutBtn.firstChild) sproutBtn.removeChild(sproutBtn.firstChild);
       sproutBtn.appendChild(songSvg(sprout.notes));
+      dressPic(sproutBtn, "art/sprout.png");
       sproutBtn.setAttribute("data-shape", petalShape(sprout.notes));
       sproutBtn.setAttribute("data-petals", String(sprout.notes.length * 2));
       sproutKey = key;
@@ -2390,6 +2438,7 @@
     seed: seed,
     selfCheck: selfCheck
   };
+  loadArt();
   render();
   const params = new URLSearchParams(location.search);
   if (params.has("selfcheck")) {

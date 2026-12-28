@@ -192,6 +192,18 @@
   const SHOWN_N = { tiny: 4, little: 6, shop: 9, rush: 12 };
   const SVG_NS = "http://www.w3.org/2000/svg";
   const REST_LINE = "You spied everything.";
+  const ART = {};
+  function artReady(img) { return !!(img && img.complete && img.naturalWidth); }
+  function loadArt() {
+    const names = ["bedroom", "park", "kitchen", "ball", "cat", "shoe", "book", "sock", "clock", "hat", "star", "duck", "key", "cup", "car"];
+    for (let i = 0; i < names.length; i++) {
+      const id = names[i];
+      const img = new Image();
+      img.onload = function () { if (typeof render === "function") render(); };
+      img.src = (id === "bedroom" || id === "park" || id === "kitchen") ? "art/" + id + ".jpg" : "art/" + id + ".png";
+      ART[id] = img;
+    }
+  }
 
   const ITEMS = {
     ball: { name: "ball" },
@@ -550,6 +562,10 @@
     ctx.stroke();
   }
   function paintSceneBg(ctx, kind, w, h, t) {
+    if ((kind === "bedroom" || kind === "park" || kind === "kitchen") && artReady(ART[kind])) {
+      ctx.drawImage(ART[kind], 0, 0, w, h);
+      return;
+    }
     if (kind === "park") paintPark(ctx, w, h, t);
     else if (kind === "kitchen") paintKitchen(ctx, w, h, t);
     else if (kind === "beach") paintBeach(ctx, w, h, t);
@@ -846,6 +862,16 @@
     oval(ctx, s * 0.45, s * 0.32, s * 0.18, s * 0.05, "#f0c8b0");
   }
   function drawItemArt(ctx, id, s, t) {
+    if (artReady(ART[id])) {
+      const bob = reducedMotion() ? 0 : Math.sin(t / 520 + id.length) * s * 0.015;
+      const iw = ART[id].naturalWidth;
+      const ih = ART[id].naturalHeight;
+      const scale = Math.min((s * 0.78) / iw, (s * 0.78) / ih);
+      const dw = iw * scale;
+      const dh = ih * scale;
+      ctx.drawImage(ART[id], (s - dw) / 2, (s - dh) / 2 + bob, dw, dh);
+      return;
+    }
     if (id === "ball") drawBall(ctx, s, t);
     else if (id === "cat") drawCat(ctx, s, t);
     else if (id === "shoe") drawShoe(ctx, s);
@@ -2546,6 +2572,7 @@
     document.body.appendChild(pre);
     document.title = result.ok ? "SELFCHECK_OK" : "SELFCHECK_FAIL";
   } else {
+    loadArt();
     if (params.has("rush")) start("rush");
     else if (params.has("play")) start("tiny");
     connectGaze();

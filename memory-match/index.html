@@ -56,7 +56,7 @@
   }
   #menu-card, #rest-card {
     position: fixed; z-index: 2; pointer-events: none;
-    background: rgba(255, 253, 246, 0.94); border-radius: 28px;
+    background: #fffdf6; border-radius: 28px;
     box-shadow: 0 18px 50px rgba(50, 30, 10, 0.22);
   }
   #screen-menu, #screen-rest, #play, #deck-host, #board, #menu-copy, #rest-line, h1, p, b, small {
@@ -64,6 +64,7 @@
   }
   #menu-copy, #rest-line {
     position: fixed; z-index: 24; margin: 0; text-align: center; overflow: hidden;
+    background: #fffdf6; border-radius: 18px;
   }
   #menu-copy h1 { margin: 0; font-size: 26px; line-height: 28px; }
   #menu-copy p { margin: 0; font-size: 13px; line-height: 15px; }
@@ -115,6 +116,9 @@
   #animals .sample svg, #food .sample svg, #shapes .sample svg, #weather .sample svg, #toys .sample svg, #bugs .sample svg,
   #animals .sample canvas, #food .sample canvas, #shapes .sample canvas, #weather .sample canvas, #toys .sample canvas, #bugs .sample canvas {
     position: absolute; inset: 0;
+  }
+  #animals .sample svg, #food .sample svg, #shapes .sample svg, #weather .sample svg, #toys .sample svg, #bugs .sample svg {
+    opacity: 0;
   }
   #board button {
     border: 4px solid var(--ink); border-radius: 18px; padding: 0;
@@ -310,6 +314,28 @@
     return pts.join(" ");
   }
   const STAR_POINTS = starPoints();
+  const ART = {};
+  const ART_IDS = ["meadow", "back", "cat", "dog", "fish", "bird", "frog", "pig", "bunny", "bee", "apple", "banana", "pear", "grapes", "carrot", "cheese", "bread", "milk", "circle", "square", "triangle", "star", "heart", "moon", "diamond", "cross", "sunny", "cloud", "rain", "snow", "bolt", "rainbow", "wind", "fog", "ball", "kite", "drum", "blocks", "teddy", "yoyo", "puzzle", "robot", "ladybug", "ant", "butterfly", "snail", "worm", "beetle", "dragonfly", "spider"];
+  function artReady(img) {
+    return !!(img && img.complete && img.naturalWidth);
+  }
+  function loadArt() {
+    for (let i = 0; i < ART_IDS.length; i++) {
+      const id = ART_IDS[i];
+      const img = new Image();
+      img.onload = function () { if (typeof render === "function") render(); };
+      img.src = id === "meadow" || id === "back" ? "art/" + id + ".jpg" : "art/" + id + ".png";
+      ART[id] = img;
+    }
+  }
+  function drawCover(ctx, img, w, h) {
+    const iw = img.naturalWidth;
+    const ih = img.naturalHeight;
+    const scale = Math.max(w / iw, h / ih);
+    const dw = iw * scale;
+    const dh = ih * scale;
+    ctx.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
+  }
 
   const FACE = {
     cat: function (svg, color) {
@@ -575,6 +601,12 @@
     g.addColorStop(1, "#f3ead2");
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, s, s);
+    if (artReady(ART[id])) {
+      const bob = reducedMotion() ? 0 : Math.sin(t * 0.003) * 1.6;
+      const pad = s * 0.08;
+      ctx.drawImage(ART[id], pad, pad + bob, s - pad * 2, s - pad * 2);
+      return;
+    }
     ctx.save();
     ctx.translate(s / 2, s / 2 + (reducedMotion() ? 0 : Math.sin(t * 0.003) * 1.4));
     ctx.scale(s / 100, s / 100);
@@ -708,6 +740,10 @@
     ctx.restore();
   }
   function paintBack(ctx, s, t) {
+    if (artReady(ART.back)) {
+      ctx.drawImage(ART.back, 0, 0, s, s);
+      return;
+    }
     const g = ctx.createLinearGradient(0, 0, s, s);
     g.addColorStop(0, "#ffe08a");
     g.addColorStop(1, "#f0b429");
@@ -744,6 +780,10 @@
     const size = sizeCanvas(stageEl, stageCtx);
     const w = size.w;
     const h = size.h;
+    if (artReady(ART.meadow)) {
+      drawCover(stageCtx, ART.meadow, w, h);
+      return;
+    }
     const g = stageCtx.createLinearGradient(0, 0, 0, h);
     g.addColorStop(0, "#7eb6e8");
     g.addColorStop(0.55, "#c9e7b0");
@@ -1380,19 +1420,27 @@
     return btn;
   }
   function drawDeckSamples() {
-    if (deckDrawn) return;
+    if (!deckDrawn) {
+      for (let i = 0; i < DECK_IDS.length; i++) {
+        const id = DECK_IDS[i];
+        const face = DECKS[id][0];
+        const host = document.querySelector("#" + id + " .sample");
+        const svg = svgEl("svg", { viewBox: "0 0 100 100", "aria-hidden": "true" });
+        FACE[face.id](svg, face.color);
+        host.appendChild(svg);
+        const art = document.createElement("canvas");
+        art.setAttribute("aria-hidden", "true");
+        host.appendChild(art);
+      }
+      deckDrawn = true;
+    }
     for (let i = 0; i < DECK_IDS.length; i++) {
       const id = DECK_IDS[i];
       const face = DECKS[id][0];
       const host = document.querySelector("#" + id + " .sample");
-      const svg = svgEl("svg", { viewBox: "0 0 100 100", "aria-hidden": "true" });
-      FACE[face.id](svg, face.color);
-      host.appendChild(svg);
-      const art = document.createElement("canvas");
-      art.setAttribute("aria-hidden", "true");
-      host.appendChild(art);
+      const art = host && host.querySelector("canvas");
+      if (art) drawCanvasFace(art, face.id, face.color);
     }
-    deckDrawn = true;
   }
   function syncCards(boxes) {
     while (boardEl.children.length > cards.length) boardEl.removeChild(boardEl.lastChild);
@@ -2523,6 +2571,7 @@
     selfCheck: selfCheck
   };
 
+  loadArt();
   render();
   const params = new URLSearchParams(location.search);
   if (params.has("selfcheck")) {

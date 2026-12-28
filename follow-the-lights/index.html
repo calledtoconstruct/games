@@ -62,14 +62,16 @@
     display: flex; align-items: center; justify-content: center; gap: 6px;
   }
   #dots i {
-    width: 10px; height: 10px; border-radius: 50%;
-    border: 2px solid var(--ink); background: transparent;
+    width: 28px; height: 28px; border: none; border-radius: 0;
+    background: url("art/star.png") center / contain no-repeat;
+    opacity: 0.88;
     display: block;
+    filter: drop-shadow(0 1px 2px rgba(44, 36, 22, 0.35));
   }
-  #dots i.on { background: var(--ink); }
+  #dots i.on { opacity: 1; }
   #menu-card, #rest-card {
     position: fixed; z-index: 2; pointer-events: none;
-    background: rgba(255, 253, 246, 0.94); border-radius: 28px;
+    background: #fffdf6; border-radius: 28px;
     box-shadow: 0 18px 50px rgba(50, 30, 10, 0.22);
   }
   #screen-menu, #screen-rest, #play, #menu-copy, #rest-line, h1, p, b, small {
@@ -253,6 +255,40 @@
     rush: { pads: 4, start: 3, longest: 9, on: 600, gap: 300 }
   };
   const SVG_NS = "http://www.w3.org/2000/svg";
+  const PAD_ART = {
+    meadow: ["sun", "pond", "leaf", "flower"],
+    night: ["moon", "star", "comet", "planet"],
+    ocean: ["shell", "wave", "fish", "pearl"],
+    candy: ["lolly", "drop", "swirl", "heart"]
+  };
+  const ART = {};
+  function artReady(img) {
+    return !!(img && img.complete && img.naturalWidth);
+  }
+  function loadArt() {
+    const scenes = ["meadow", "night", "ocean", "candy"];
+    for (let i = 0; i < scenes.length; i++) {
+      const img = new Image();
+      img.onload = function () { if (typeof render === "function") render(); };
+      img.src = "art/" + scenes[i] + ".jpg";
+      ART[scenes[i]] = img;
+    }
+    const ids = ["sun", "pond", "leaf", "flower", "moon", "star", "comet", "planet", "shell", "wave", "fish", "pearl", "lolly", "drop", "swirl", "heart"];
+    for (let i = 0; i < ids.length; i++) {
+      const img = new Image();
+      img.onload = function () { if (typeof render === "function") render(); };
+      img.src = "art/" + ids[i] + ".png";
+      ART[ids[i]] = img;
+    }
+  }
+  function drawCover(ctx, img, w, h) {
+    const iw = img.naturalWidth;
+    const ih = img.naturalHeight;
+    const scale = Math.max(w / iw, h / ih);
+    const dw = iw * scale;
+    const dh = ih * scale;
+    ctx.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
+  }
   const STAR = (function () {
     const pts = [];
     for (let i = 0; i < 10; i++) {
@@ -786,7 +822,7 @@
     const frame = spec ? padFrame(w, h, spec.pads) : null;
     const padTop = frame ? frame.top : 128;
     const room = padTop - 80;
-    if (room >= 46) return { x: 16, y: padTop - 16, w: Math.max(72, w - 32), h: 14 };
+    if (room >= 46) return { x: 16, y: padTop - 34, w: Math.max(72, w - 32), h: 30 };
     const ban = bannerBox(w, h);
     const dw = Math.min(180, Math.floor(ban.w * 0.48));
     return { x: ban.x + ban.w - dw, y: ban.y, w: dw, h: ban.h };
@@ -903,6 +939,10 @@
     const w = size.w;
     const h = size.h;
     const spec = sceneSpec();
+    if (artReady(ART[scene])) {
+      drawCover(stageCtx, ART[scene], w, h);
+      return;
+    }
     const g = stageCtx.createLinearGradient(0, 0, 0, h);
     g.addColorStop(0, spec.sky[0]);
     g.addColorStop(1, spec.sky[1]);
@@ -1006,6 +1046,23 @@
     const r = s * (0.34 + pulse);
     const cx = s / 2;
     const cy = s / 2;
+    const artId = (PAD_ART[scene] || PAD_ART.meadow)[index];
+    if (artReady(ART[artId])) {
+      const glow = ctx.createRadialGradient(cx, cy, r * 0.2, cx, cy, r * 1.45);
+      glow.addColorStop(0, on ? skin.glow : "rgba(255,255,255,0.55)");
+      glow.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r * 1.45, 0, Math.PI * 2);
+      ctx.fill();
+      const size = s * (0.86 + pulse);
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(on ? 1.06 : 1, on ? 1.06 : 1);
+      ctx.drawImage(ART[artId], -size / 2, -size / 2, size, size);
+      ctx.restore();
+      return;
+    }
     const glow = ctx.createRadialGradient(cx, cy, r * 0.2, cx, cy, r * 1.35);
     glow.addColorStop(0, on ? skin.glow : "rgba(255,255,255,0.7)");
     glow.addColorStop(1, "rgba(255,255,255,0)");
@@ -2346,6 +2403,7 @@
     selfCheck: selfCheck
   };
 
+  loadArt();
   render();
   const params = new URLSearchParams(location.search);
   if (params.has("selfcheck")) {

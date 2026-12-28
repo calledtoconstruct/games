@@ -95,17 +95,20 @@
     box-shadow: 0 5px 0 var(--sun-d); font-size: 26px;
   }
   #play button.cloud {
-    border: 3px solid #fff;
-    border-radius: 50%;
+    border: 3px solid transparent;
+    border-radius: 28px;
     padding: 0;
-    background: #fff;
-    box-shadow: 0 8px 0 #d5dde6;
+    background: transparent;
+    box-shadow: none;
   }
   #play button.cloud.busy {
-    background: #6f86a6;
-    border-color: #d5dde6;
+    background: transparent;
+    border-color: transparent;
     pointer-events: none;
-    box-shadow: 0 10px 0 #5c7394;
+    box-shadow: none;
+  }
+  #play button.cloud img.pic {
+    width: 100%; height: 100%; object-fit: contain; display: block; pointer-events: none;
   }
   #scene {
     position: fixed; inset: 0; width: 100%; height: 100%;
@@ -230,6 +233,28 @@
   const restCard = document.getElementById("rest-card");
   const restLine = document.getElementById("rest-line");
   const scene = document.getElementById("scene");
+  const ART = {};
+  function artReady(img) {
+    return !!(img && img.complete && img.naturalWidth);
+  }
+  function loadArt() {
+    const names = ["farm", "cloud", "cloud-rain", "sun", "wheat", "carrots", "corn", "pumpkins", "villager", "house", "barn"];
+    for (let i = 0; i < names.length; i++) {
+      const id = names[i];
+      const img = new Image();
+      img.onload = function () {
+        if (typeof render === "function") render();
+      };
+      img.src = id === "farm" ? "art/farm.jpg" : "art/" + id + ".png";
+      ART[id] = img;
+    }
+  }
+  function svgPic(href) {
+    const el = svgEl("image", { preserveAspectRatio: "xMidYMid meet" });
+    el.setAttribute("href", href);
+    el.setAttributeNS("http://www.w3.org/1999/xlink", "href", href);
+    return el;
+  }
   const soundOn = document.getElementById("sound-on");
   const soundOff = document.getElementById("sound-off");
   const doneBtn = document.getElementById("done");
@@ -278,6 +303,10 @@
   let skyRect = null;
   let groundRect = null;
   let sunCircle = null;
+  let farmPic = null;
+  let sunPic = null;
+  let housePics = [];
+  let barnPic = null;
   let houseNodes = [];
   let barnNode = null;
   let squareNode = null;
@@ -313,10 +342,18 @@
     scene.appendChild(skyRect);
     scene.appendChild(sunCircle);
     scene.appendChild(groundRect);
+    farmPic = svgPic("art/farm.jpg");
+    farmPic.setAttribute("preserveAspectRatio", "xMidYMid slice");
+    scene.appendChild(farmPic);
+    sunPic = svgPic("art/sun.png");
+    scene.appendChild(sunPic);
     for (let h = 0; h < 3; h++) {
       const g = svgEl("g");
       g.appendChild(svgEl("rect", { fill: "#fffdf6", stroke: "#2c2416", "stroke-width": "3" }));
       g.appendChild(svgEl("polygon", { fill: "#d55e00", stroke: "#2c2416", "stroke-width": "3" }));
+      const pic = svgPic("art/house.png");
+      g.appendChild(pic);
+      housePics.push(pic);
       houseNodes.push(g);
       scene.appendChild(g);
     }
@@ -332,6 +369,8 @@
       basketNodes.push(basket);
       barnNode.appendChild(basket);
     }
+    barnPic = svgPic("art/barn.png");
+    barnNode.appendChild(barnPic);
     scene.appendChild(barnNode);
     squareNode = svgEl("rect", { fill: "#e6d3a3", stroke: "#2c2416", "stroke-width": "3", rx: "8" });
     scene.appendChild(squareNode);
@@ -364,6 +403,8 @@
       crop.appendChild(body);
       fruits.forEach(function (fr) { crop.appendChild(fr); });
       crop.appendChild(seed);
+      const cropPic = svgPic("art/wheat.png");
+      crop.appendChild(cropPic);
       const rain = svgEl("g");
       for (let r = 0; r < 6; r++) {
         rain.appendChild(svgEl("line", { stroke: "#3d7ea6", "stroke-width": "3", "stroke-linecap": "round", class: "drip" }));
@@ -390,6 +431,8 @@
       villager.appendChild(can);
       const vbasket = svgEl("path", { fill: "#c47b4a", stroke: "#2c2416", "stroke-width": "2" });
       villager.appendChild(vbasket);
+      const villagerPic = svgPic("art/villager.png");
+      villager.appendChild(villagerPic);
       const fieldSun = svgEl("g");
       fieldSun.appendChild(svgEl("circle", { fill: "#ffc857", stroke: "#e2a62e", "stroke-width": "2", r: "8" }));
       for (let s = 0; s < 4; s++) fieldSun.appendChild(svgEl("line", { stroke: "#e2a62e", "stroke-width": "2" }));
@@ -406,7 +449,7 @@
       fieldNodes.push({
         g: g, soil: soil, cracks: cracks, puddle: puddle, crop: crop, seed: seed, body: body,
         fruits: fruits, rain: rain, drops: drops, sign: sign, label: label, villager: villager,
-        can: can, vbasket: vbasket, fieldSun: fieldSun
+        can: can, vbasket: vbasket, fieldSun: fieldSun, cropPic: cropPic, villagerPic: villagerPic
       });
     }
   }
@@ -1029,6 +1072,25 @@
     sunCircle.setAttribute("cx", String(w - 70));
     sunCircle.setAttribute("cy", "46");
     sunCircle.setAttribute("r", String(level === "rush" ? 18 : 24));
+    const farmOn = artReady(ART.farm);
+    show(farmPic, farmOn);
+    show(skyRect, !farmOn);
+    show(groundRect, !farmOn);
+    if (farmPic) {
+      farmPic.setAttribute("x", "0");
+      farmPic.setAttribute("y", "0");
+      farmPic.setAttribute("width", String(w));
+      farmPic.setAttribute("height", String(h));
+    }
+    const sunOn = artReady(ART.sun);
+    show(sunPic, sunOn);
+    show(sunCircle, !sunOn);
+    if (sunPic) {
+      sunPic.setAttribute("x", String(w - 118));
+      sunPic.setAttribute("y", "8");
+      sunPic.setAttribute("width", "88");
+      sunPic.setAttribute("height", "88");
+    }
     const v = geom.village;
     const houseW = Math.max(36, Math.min(70, v.w * 0.18));
     for (let i = 0; i < houseNodes.length; i++) {
@@ -1042,6 +1104,17 @@
       rect.setAttribute("width", String(houseW));
       rect.setAttribute("height", String(Math.max(20, hh - 12)));
       roof.setAttribute("points", hx + "," + (hy + 14) + " " + (hx + houseW / 2) + "," + hy + " " + (hx + houseW) + "," + (hy + 14));
+      const housePic = housePics[i];
+      const houseArt = artReady(ART.house);
+      show(rect, !houseArt);
+      show(roof, !houseArt);
+      if (housePic) {
+        show(housePic, houseArt);
+        housePic.setAttribute("x", String(hx));
+        housePic.setAttribute("y", String(hy));
+        housePic.setAttribute("width", String(houseW));
+        housePic.setAttribute("height", String(hh));
+      }
       show(houseNodes[i], hx + houseW < v.x + v.w * 0.62);
     }
     const barnW = Math.max(54, Math.min(110, v.w * 0.28));
@@ -1060,6 +1133,17 @@
     door.setAttribute("y", String(barnY + barnH * 0.45));
     door.setAttribute("width", String(barnW * 0.3));
     door.setAttribute("height", String(barnH * 0.4));
+    const barnArt = artReady(ART.barn);
+    show(barnRect, !barnArt);
+    show(barnRoof, !barnArt);
+    show(door, !barnArt);
+    if (barnPic) {
+      show(barnPic, barnArt);
+      barnPic.setAttribute("x", String(barnX));
+      barnPic.setAttribute("y", String(barnY));
+      barnPic.setAttribute("width", String(barnW));
+      barnPic.setAttribute("height", String(barnH));
+    }
     for (let b = 0; b < basketNodes.length; b++) {
       const on = b < Math.min(baskets, basketNodes.length);
       show(basketNodes[b], on);
@@ -1115,6 +1199,7 @@
       node.soil.setAttribute("y", String(col.y + col.h * 0.42));
       node.soil.setAttribute("width", String(col.w));
       node.soil.setAttribute("height", String(col.h * 0.58));
+      node.soil.setAttribute("fill", artReady(ART.farm) ? "rgba(92, 62, 32, 0.28)" : "#c4a15a");
       show(node.cracks, thirsty);
       const soilTop = col.y + col.h * 0.55;
       for (let c = 0; c < 3; c++) {
@@ -1132,14 +1217,26 @@
       node.seed.setAttribute("cx", String(draw.cx));
       node.seed.setAttribute("cy", String(draw.base - 4));
       node.seed.setAttribute("r", "5");
-      show(node.body, draw.bodyOn);
+      const cropArt = artReady(ART[f.crop]);
+      if (node.cropPic) {
+        node.cropPic.setAttribute("href", "art/" + f.crop + ".png");
+        node.cropPic.setAttributeNS("http://www.w3.org/1999/xlink", "href", "art/" + f.crop + ".png");
+        const cropH = Math.max(36, col.h * (0.42 + 0.38 * Math.max(0.2, growLook(f))));
+        node.cropPic.setAttribute("x", String(col.x + col.w * 0.12));
+        node.cropPic.setAttribute("y", String(col.y + col.h - cropH - 10));
+        node.cropPic.setAttribute("width", String(col.w * 0.76));
+        node.cropPic.setAttribute("height", String(cropH));
+        show(node.cropPic, cropArt);
+        node.cropPic.setAttribute("opacity", f.stage <= 0 ? "0.55" : f.stage === 1 ? "0.78" : "1");
+      }
+      show(node.body, draw.bodyOn && !cropArt);
       node.body.setAttribute("d", draw.d || "M0 0");
       node.body.setAttribute("fill", f.stage >= 2 ? CROPS[f.crop].colors.sprout : "#7fbf6a");
       if (f.crop === "carrots" && f.stage >= 2) node.body.setAttribute("fill", "#7fbf6a");
       for (let k = 0; k < 3; k++) {
         const fr = node.fruits[k];
         const spec = draw.fruits[k];
-        show(fr, !!spec);
+        show(fr, !!spec && !cropArt);
         if (spec) {
           fr.setAttribute("cx", String(spec.cx));
           fr.setAttribute("cy", String(spec.cy));
@@ -1202,6 +1299,16 @@
       head.setAttribute("cx", String(vx + 10));
       head.setAttribute("cy", String(vy));
       body.setAttribute("d", "M" + vx + " " + (vy + 10) + " L" + (vx + 20) + " " + (vy + 10) + " L" + (vx + 16) + " " + (vy + 32) + " L" + (vx + 4) + " " + (vy + 32) + " Z");
+      const villagerArt = artReady(ART.villager);
+      show(head, !villagerArt);
+      show(body, !villagerArt);
+      if (node.villagerPic) {
+        show(node.villagerPic, villagerArt);
+        node.villagerPic.setAttribute("x", String(vx - 6));
+        node.villagerPic.setAttribute("y", String(vy - 18));
+        node.villagerPic.setAttribute("width", "42");
+        node.villagerPic.setAttribute("height", "56");
+      }
       show(node.can, thirsty);
       const canRect = node.can.children[0];
       canRect.setAttribute("x", String(vx + 18));
@@ -1234,8 +1341,20 @@
   }
   function dressCloud(btn, raining) {
     if (!btn) return;
-    if (btn.getAttribute("data-drawn") === (raining ? "wet" : "dry")) return;
+    const drawn = (raining ? "wet" : "dry") + (artReady(ART[raining ? "cloud-rain" : "cloud"]) ? "-pic" : "-svg");
+    if (btn.getAttribute("data-drawn") === drawn) return;
     while (btn.firstChild) btn.removeChild(btn.firstChild);
+    const picName = raining ? "cloud-rain" : "cloud";
+    if (artReady(ART[picName]) || ART[picName]) {
+      const img = document.createElement("img");
+      img.className = "pic";
+      img.alt = "";
+      img.src = "art/" + picName + ".png";
+      img.onerror = function () {
+        img.hidden = true;
+      };
+      btn.appendChild(img);
+    }
     const svg = svgEl("svg", { viewBox: "0 0 120 80", "aria-hidden": "true" });
     const fill = raining ? "#d5dde6" : "#fffdf6";
     svg.appendChild(svgEl("ellipse", { cx: "38", cy: "46", rx: "26", ry: "18", fill: fill }));
@@ -1247,8 +1366,8 @@
     } else {
       svg.appendChild(svgEl("ellipse", { cx: "48", cy: "32", rx: "12", ry: "7", fill: "#ffffff" }));
     }
-    btn.appendChild(svg);
-    btn.setAttribute("data-drawn", raining ? "wet" : "dry");
+    if (!artReady(ART[picName])) btn.appendChild(svg);
+    btn.setAttribute("data-drawn", drawn);
   }
   function paintArt() {
     const ctx = artCtx();
@@ -1256,7 +1375,15 @@
     const w = window.innerWidth;
     const h = window.innerHeight;
     ctx.clearRect(0, 0, w, h);
-    if (screen !== "play" || !fields.length) return;
+    if (screen !== "play") {
+      if (artReady(ART.farm)) {
+        ctx.drawImage(ART.farm, 0, 0, w, h);
+        ctx.fillStyle = "rgba(244, 240, 216, 0.22)";
+        ctx.fillRect(0, 0, w, h);
+      }
+      return;
+    }
+    if (!fields.length) return;
     const geom = sceneGeom(w, h);
     if (!geom) return;
     const sunX = w - 70;
@@ -2278,6 +2405,7 @@
     selfCheck: selfCheck
   };
 
+  loadArt();
   render();
   const params = new URLSearchParams(location.search);
   if (params.has("selfcheck")) {

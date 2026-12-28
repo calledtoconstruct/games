@@ -248,6 +248,26 @@ const BANDS = {
   const REST_BANNER = "Every room is bright.";
 
   const artEl = document.getElementById("art");
+  const ART = {};
+  function artReady(img) {
+    return !!(img && img.complete && img.naturalWidth);
+  }
+  function loadArt() {
+    const names = ["bedroom", "kitchen", "garden", "toyroom", "window", "lamp", "cat", "clock", "plant", "kettle", "toaster", "radio", "bowl", "moon", "lantern", "owl", "fireflies", "frog", "nightlight", "musicbox", "teddy", "train", "rocket"];
+    for (let i = 0; i < names.length; i++) {
+      const id = names[i];
+      const img = new Image();
+      img.onload = function () { mountKey = ""; if (typeof render === "function") render(); };
+      img.src = (id === "bedroom" || id === "kitchen" || id === "garden" || id === "toyroom") ? "art/" + id + ".jpg" : "art/" + id + ".png";
+      ART[id] = img;
+    }
+  }
+  function svgPic(href, x, y, w, h) {
+    const el = svgEl("image", { x: String(x), y: String(y), width: String(w), height: String(h), preserveAspectRatio: "xMidYMid meet" });
+    el.setAttribute("href", href);
+    el.setAttributeNS("http://www.w3.org/1999/xlink", "href", href);
+    return el;
+  }
   const muteBtn = document.getElementById("mute");
   const fullBtn = document.getElementById("full");
   const backBtn = document.getElementById("back");
@@ -585,7 +605,11 @@ const BANDS = {
     lookHole = svgEl("circle", { cx: "0.5", cy: "0.5", r: "0.35", fill: "url(#look-grad)" });
     mask.appendChild(lookHole);
     const under = svgEl("g", { id: "under" });
-    for (let i = 0; i < scene.background.length; i++) addShape(under, scene.background[i]);
+    if (artReady(ART[scene.id])) {
+      under.appendChild(svgPic("art/" + scene.id + ".jpg", 0, 0, 1, 1));
+    } else {
+      for (let i = 0; i < scene.background.length; i++) addShape(under, scene.background[i]);
+    }
     const over = svgEl("g", { id: "over" });
     const things = activeThings();
     for (let i = 0; i < things.length; i++) {
@@ -613,18 +637,27 @@ const BANDS = {
       const art = svgEl("g", { transform: "translate(" + n.x + " " + n.y + ") scale(" + n.w + " " + n.h + ")" });
       const off = svgEl("g");
       const on = svgEl("g");
-      for (let s = 0; s < thing.off.length; s++) addShape(off, thing.off[s]);
       const pupils = [];
-      for (let s = 0; s < thing.on.length; s++) {
-        const shape = thing.on[s];
-        const el = addShape(on, shape);
-        if (thing.effect === "blink" && shape.c && shape.c[2] <= 0.05 && shape.f === "#2c2416" && el) {
-          pupils.push({ el: el, r: shape.c[2] });
+      const sleepOver = svgEl("g", { transform: "translate(" + n.x + " " + n.y + ") scale(" + n.w + " " + n.h + ")" });
+      if (artReady(ART[thing.id])) {
+        const sleepPic = svgPic("art/" + thing.id + ".png", 0.04, 0.04, 0.92, 0.92);
+        sleepPic.setAttribute("opacity", "0.78");
+        sleepOver.appendChild(sleepPic);
+        on.appendChild(svgPic("art/" + thing.id + ".png", 0.02, 0.02, 0.96, 0.96));
+      } else {
+        for (let s = 0; s < thing.off.length; s++) addShape(off, thing.off[s]);
+        for (let s = 0; s < thing.on.length; s++) {
+          const shape = thing.on[s];
+          const el = addShape(on, shape);
+          if (thing.effect === "blink" && shape.c && shape.c[2] <= 0.05 && shape.f === "#2c2416" && el) {
+            pupils.push({ el: el, r: shape.c[2] });
+          }
         }
       }
       art.appendChild(off);
       art.appendChild(on);
       under.appendChild(art);
+      over.appendChild(sleepOver);
       const warm = svgEl("circle", {
         cx: String(n.x + n.w / 2),
         cy: String(n.y + n.h / 2),
@@ -671,7 +704,7 @@ const BANDS = {
       playEl.appendChild(btn);
       nodes.push({
         thing: thing, off: off, on: on, warm: warm, hole: hole, outline: outline,
-        halo: halo, wisps: wisps, stars: stars, pupils: pupils, btn: btn
+        halo: halo, wisps: wisps, stars: stars, pupils: pupils, btn: btn, sleepOver: sleepOver
       });
     }
     sceneSvg.appendChild(defs);
@@ -707,6 +740,7 @@ const BANDS = {
       const live = isLive(thing);
       node.off.setAttribute("visibility", awakeNow ? "hidden" : "visible");
       node.on.setAttribute("visibility", awakeNow ? "visible" : "hidden");
+      if (node.sleepOver) node.sleepOver.setAttribute("visibility", awakeNow ? "hidden" : "visible");
       node.hole.setAttribute("visibility", awakeNow ? "visible" : "hidden");
       node.warm.setAttribute("opacity", awakeNow ? String(0.55 * (1 - fade)) : "0");
       node.outline.setAttribute("visibility", awakeNow ? "hidden" : "visible");
@@ -813,6 +847,12 @@ const BANDS = {
     }
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
+    const menuPic = scene && ART[scene.id] ? ART[scene.id] : ART.bedroom;
+    if (screen !== "play" && artReady(menuPic)) {
+      ctx.drawImage(menuPic, 0, 0, w, h);
+      ctx.fillStyle = "rgba(244, 240, 216, 0.28)";
+      ctx.fillRect(0, 0, w, h);
+    }
     const sc = screen === "play" ? sceneBox(w, h) : null;
     const glow = sc ? glowPoint(sc) : { x: w * 0.5, y: h * 0.45 };
     const bloom = ctx.createRadialGradient(glow.x, glow.y, 8, glow.x, glow.y, Math.max(w, h) * 0.35);
@@ -1981,6 +2021,7 @@ const BANDS = {
     selfCheck: selfCheck
   };
 
+  loadArt();
   render();
   const params = new URLSearchParams(location.search);
   if (params.has("selfcheck")) {

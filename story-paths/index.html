@@ -20,7 +20,7 @@
     overflow: hidden;
     font-family: "Arial Rounded MT Bold", "Trebuchet MS", "Segoe UI", sans-serif;
     color: var(--ink);
-    background: var(--paper);
+    background: var(--paper) url("art/scene.jpg") center / cover no-repeat;
     user-select: none;
     -webkit-user-select: none;
     touch-action: none;
@@ -98,8 +98,14 @@
     border-radius: 24px;
     box-shadow: 0 8px 24px rgba(50, 30, 10, 0.08), inset 0 0 0 3px rgba(44, 36, 22, 0.12);
   }
-  #scene .fig { position: absolute; }
-  #scene .fig svg { width: 100%; height: 100%; display: block; }
+  #scene .fig { position: absolute; animation: fig-bob 2.8s ease-in-out infinite; }
+  #scene .fig:nth-child(2) { animation-delay: 0.4s; }
+  #scene .fig:nth-child(3) { animation-delay: 0.8s; }
+  #scene .fig svg, #scene .fig img { width: 100%; height: 100%; display: block; object-fit: contain; }
+  @keyframes fig-bob {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
   #sentence {
     position: fixed; z-index: 3; margin: 0; overflow: hidden;
     font-weight: 800; text-align: center;
@@ -111,7 +117,7 @@
     display: flex; align-items: center; justify-content: center; gap: 8px;
   }
   #play button .art { display: block; }
-  #play button .art svg { width: 100%; height: 100%; display: block; }
+  #play button .art svg, #play button .art img { width: 100%; height: 100%; display: block; object-fit: contain; }
   #play button .label { display: block; text-align: center; }
   #play button.story { flex-direction: column; }
   #play button.story .art { width: 54%; height: 62%; }
@@ -322,7 +328,33 @@
     parent.appendChild(el);
     return el;
   }
+  const ART = {};
+  function artReady(img) {
+    return !!(img && img.complete && img.naturalWidth);
+  }
+  function loadArt() {
+    const names = ["scene", "pip", "ball", "room", "bed", "sock", "cat", "box", "garden", "puddle", "dog", "basket", "sun", "sandwich", "apple", "park", "ant", "blanket", "tree", "cloud", "umbrella", "house", "rain", "boat", "sea", "island", "lighthouse", "fish", "shell", "map", "castle", "bird", "star", "cup", "whale", "chest", "heart", "kite", "hill", "wind"];
+    for (let i = 0; i < names.length; i++) {
+      const id = names[i];
+      const img = new Image();
+      img.onload = function () {
+        sceneKey = "";
+        const arts = document.querySelectorAll("#play button .art");
+        for (let a = 0; a < arts.length; a++) arts[a].removeAttribute("data-pic");
+        if (typeof render === "function") render();
+      };
+      img.src = id === "scene" ? "art/scene.jpg" : ("art/" + id + ".png");
+      ART[id] = img;
+    }
+  }
   function picture(name) {
+    if (artReady(ART[name])) {
+      const img = document.createElement("img");
+      img.src = "art/" + name + ".png";
+      img.alt = "";
+      img.setAttribute("aria-hidden", "true");
+      return img;
+    }
     const svg = svgEl("svg", { viewBox: "0 0 100 100", "aria-hidden": "true" });
     const draw = KIT[name];
     if (draw) draw(svg);
@@ -1032,6 +1064,7 @@
       return;
     }
     sceneEl.hidden = false;
+    if (artReady(ART.scene)) sceneEl.style.background = "url('art/scene.jpg') center / cover no-repeat";
     const key = names.join("|");
     if (key !== sceneKey) {
       while (sceneEl.firstChild) sceneEl.removeChild(sceneEl.firstChild);
@@ -2369,6 +2402,7 @@
     selfCheck: selfCheck
   };
 
+  loadArt();
   render();
   const params = new URLSearchParams(location.search);
   if (params.has("selfcheck")) {

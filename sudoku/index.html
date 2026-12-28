@@ -143,6 +143,19 @@
   #undo, #hint, #boxes { z-index: 32; position: fixed; }
   canvas.mark { display: block; width: 100%; height: 100%; pointer-events: none; }
   @media (prefers-reduced-motion: no-preference) {
+    canvas.mark { animation: picbob 2.4s ease-in-out infinite; }
+    .placed canvas.mark { animation: picpop 420ms ease-out; }
+  }
+  @keyframes picbob {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-2px); }
+  }
+  @keyframes picpop {
+    0% { transform: scale(0.72); opacity: 0.4; }
+    70% { transform: scale(1.08); opacity: 1; }
+    100% { transform: scale(1); }
+  }
+  @media (prefers-reduced-motion: no-preference) {
     .pulse { animation: hintpulse 900ms ease-in-out infinite; }
   }
   @keyframes hintpulse {
@@ -678,6 +691,25 @@
   const eyesEl = document.getElementById("eyes");
   const gazeEl = document.getElementById("gaze");
   const letsBtn = document.getElementById("lets-go");
+
+  const ART = {};
+  const ART_NAMES = ["sun", "moon", "star", "heart", "apple", "leaf", "flower", "berry", "circle", "square", "triangle", "diamond", "garden"];
+  function artReady(img) {
+    return !!(img && img.complete && img.naturalWidth);
+  }
+  function loadArt() {
+    for (let i = 0; i < ART_NAMES.length; i++) {
+      const id = ART_NAMES[i];
+      const img = new Image();
+      img.onload = function () {
+        const marks = document.querySelectorAll("[data-stamp]");
+        for (let m = 0; m < marks.length; m++) marks[m].removeAttribute("data-stamp");
+        if (typeof render === "function") render();
+      };
+      img.src = id === "garden" ? "art/garden.jpg" : "art/" + id + ".png";
+      ART[id] = img;
+    }
+  }
 
   try {
     reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -1493,8 +1525,20 @@
     ctx.closePath();
     ctx.fill();
   }
+  function drawArtPic(ctx, name, w, h) {
+    const img = ART[name];
+    if (!artReady(img)) return false;
+    const pad = Math.min(w, h) * 0.06;
+    const box = Math.min(w, h) - pad * 2;
+    const scale = Math.min(box / img.naturalWidth, box / img.naturalHeight);
+    const dw = img.naturalWidth * scale;
+    const dh = img.naturalHeight * scale;
+    ctx.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
+    return true;
+  }
   function drawName(ctx, name, w, h) {
     ctx.clearRect(0, 0, w, h);
+    if (drawArtPic(ctx, name, w, h)) return;
     if (name === "sun") drawSun(ctx, w, h);
     else if (name === "moon") drawMoon(ctx, w, h);
     else if (name === "star") drawStar(ctx, w, h);
@@ -1572,10 +1616,12 @@
   function pieceStamp(item) {
     const pic = picturesOn() ? "p" : "n";
     if (item.role === "given" || item.role === "placed") {
-      return item.role + ":" + puzzle[item.index] + ":" + item.w + "x" + item.h + ":" + pic;
+      const ready = picturesOn() && artReady(ART[nameOf(puzzle[item.index])]) ? "a" : "f";
+      return item.role + ":" + puzzle[item.index] + ":" + item.w + "x" + item.h + ":" + pic + ready;
     }
     if (item.role === "symbol" || item.role === "dim") {
-      return item.role + ":" + item.symbol + ":" + item.w + "x" + item.h + ":" + pic;
+      const ready = picturesOn() && artReady(ART[nameOf(item.symbol)]) ? "a" : "f";
+      return item.role + ":" + item.symbol + ":" + item.w + "x" + item.h + ":" + pic + ready;
     }
     if (item.role === "box") return "box:" + item.box + ":" + item.w + "x" + item.h;
     return "cell";
@@ -1731,12 +1777,23 @@
     }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = "#6b3e1f";
-    ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = "#2f5a32";
-    ctx.fillRect(8, 8, w - 16, h - 16);
-    ctx.fillStyle = "rgba(255, 248, 220, 0.05)";
-    for (let y = 8; y < h - 8; y += 8) ctx.fillRect(8, y, w - 16, 1);
+    if (artReady(ART.garden)) {
+      const gw = ART.garden.naturalWidth;
+      const gh = ART.garden.naturalHeight;
+      const scale = Math.max(w / gw, h / gh);
+      const dw = gw * scale;
+      const dh = gh * scale;
+      ctx.drawImage(ART.garden, (w - dw) / 2, (h - dh) / 2, dw, dh);
+      ctx.fillStyle = "rgba(255, 248, 220, 0.28)";
+      ctx.fillRect(0, 0, w, h);
+    } else {
+      ctx.fillStyle = "#6b3e1f";
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = "#2f5a32";
+      ctx.fillRect(8, 8, w - 16, h - 16);
+      ctx.fillStyle = "rgba(255, 248, 220, 0.05)";
+      for (let y = 8; y < h - 8; y += 8) ctx.fillRect(8, y, w - 16, 1);
+    }
     if ((screenId !== "board" && screenId !== "rest") || !sizeN || !lay) return;
     let minX = w;
     let minY = h;
@@ -1753,9 +1810,9 @@
       if (item.y + item.h > maxY) maxY = item.y + item.h;
     }
     if (!found) return;
-    ctx.fillStyle = "#8a5428";
-    ctx.fillRect(minX - 10, minY - 10, maxX - minX + 20, maxY - minY + 20);
-    ctx.strokeStyle = "rgba(70, 36, 12, 0.35)";
+    ctx.fillStyle = "rgba(138, 84, 40, 0.92)";
+    ctx.fillRect(minX - 12, minY - 12, maxX - minX + 24, maxY - minY + 24);
+    ctx.strokeStyle = "rgba(70, 36, 12, 0.28)";
     ctx.lineWidth = 1;
     for (let gx = minX - 8; gx < maxX + 8; gx += 10) {
       ctx.beginPath();
@@ -1763,6 +1820,9 @@
       ctx.lineTo(gx + 3, maxY + 10);
       ctx.stroke();
     }
+    ctx.strokeStyle = "rgba(255, 236, 190, 0.45)";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(minX - 12, minY - 12, maxX - minX + 24, maxY - minY + 24);
     if (screenId === "rest" && solved && !checking && !reduceMotion) {
       const age = Math.max(0, clock - restAt);
       const cx = (minX + maxX) / 2;
@@ -3170,6 +3230,7 @@
     again: again
   };
 
+  loadArt();
   render();
   const params = new URLSearchParams(location.search);
   if (params.has("selfcheck")) {

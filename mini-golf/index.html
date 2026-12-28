@@ -104,7 +104,7 @@
     display: grid; place-items: center;
     font-weight: 800; font-size: 16px;
   }
-  #play button svg { width: 54%; height: 54%; display: block; pointer-events: none; }
+  #play button svg, #play button img.arrow { width: 62%; height: 62%; display: block; pointer-events: none; object-fit: contain; }
   #play button.power { font-size: 18px; }
   #play button .dots { display: flex; gap: 6px; pointer-events: none; }
   #play button .dots i {
@@ -225,6 +225,23 @@
 
   const canvas = document.getElementById("view");
   const ctx = canvas.getContext("2d");
+  const ART = {};
+  function artReady(img) {
+    return !!(img && img.complete && img.naturalWidth);
+  }
+  function loadArt() {
+    const names = ["meadow", "garden", "pond", "beach", "night", "tree", "flower", "ball", "cup", "bumper", "wall", "arrow"];
+    for (let i = 0; i < names.length; i++) {
+      const id = names[i];
+      const img = new Image();
+      img.onload = function () {
+        if (id === "arrow") refreshArrows();
+        if (typeof render === "function") render();
+      };
+      img.src = (id === "meadow" || id === "garden" || id === "pond" || id === "beach" || id === "night") ? "art/" + id + ".jpg" : "art/" + id + ".png";
+      ART[id] = img;
+    }
+  }
   const muteBtn = document.getElementById("mute");
   const fullBtn = document.getElementById("full");
   const backBtn = document.getElementById("back");
@@ -785,6 +802,17 @@
   }
 
   function arrowNode(id) {
+    const dir = unit(id);
+    const ang = Math.atan2(dir.y, dir.x) * 180 / Math.PI + 90;
+    if (artReady(ART.arrow)) {
+      const img = document.createElement("img");
+      img.className = "arrow";
+      img.src = "art/arrow.png";
+      img.alt = "";
+      img.setAttribute("aria-hidden", "true");
+      img.style.transform = "rotate(" + ang + "deg)";
+      return img;
+    }
     const svg = document.createElementNS(SVG_NS, "svg");
     svg.setAttribute("viewBox", "0 0 100 100");
     svg.setAttribute("aria-hidden", "true");
@@ -792,10 +820,17 @@
     poly.setAttribute("points", "50,8 92,78 68,78 68,92 32,92 32,78 8,78");
     poly.setAttribute("fill", "#2c2416");
     svg.appendChild(poly);
-    const dir = unit(id);
-    const ang = Math.atan2(dir.y, dir.x) * 180 / Math.PI + 90;
     svg.style.transform = "rotate(" + ang + "deg)";
     return svg;
+  }
+  function refreshArrows() {
+    for (let i = 0; i < COMPASS.length; i++) {
+      const id = COMPASS[i][0];
+      const btn = document.getElementById("dir-" + id);
+      if (!btn) continue;
+      while (btn.firstChild) btn.removeChild(btn.firstChild);
+      btn.appendChild(arrowNode(id));
+    }
   }
   function dotsNode(n) {
     const wrap = document.createElement("span");
@@ -872,22 +907,39 @@
     }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
-    if (screen !== "play") return;
     const field = fieldBox(w, h);
     const hole = holeData();
     const theme = hole && hole.theme ? hole.theme : "meadow";
+    const themePic = ART[theme] || ART.meadow;
+    if (screen !== "play") {
+      if (artReady(ART.meadow)) {
+        ctx.drawImage(ART.meadow, 0, 0, w, h);
+        ctx.fillStyle = "rgba(244, 240, 216, 0.28)";
+        ctx.fillRect(0, 0, w, h);
+      }
+      return;
+    }
     const grass = theme === "night" ? "#3d6b4a" : theme === "beach" ? "#d8c48a" : theme === "pond" ? "#6aaa62" : "#7fbf6a";
-    ctx.fillStyle = grass;
-    ctx.fillRect(field.x, field.y, field.w, field.h);
-    ctx.fillStyle = theme === "night" ? "#2c4a38" : theme === "beach" ? "#c4ae72" : "#6eae5c";
-    for (let gy = 0; gy < 8; gy++) {
-      for (let gx = 0; gx < 8; gx++) {
-        if ((gx + gy) % 2 === 0) ctx.fillRect(field.x + gx * field.w / 8, field.y + gy * field.h / 8, field.w / 8, field.h / 8);
+    if (artReady(themePic)) {
+      ctx.drawImage(themePic, field.x, field.y, field.w, field.h);
+    } else {
+      ctx.fillStyle = grass;
+      ctx.fillRect(field.x, field.y, field.w, field.h);
+      ctx.fillStyle = theme === "night" ? "#2c4a38" : theme === "beach" ? "#c4ae72" : "#6eae5c";
+      for (let gy = 0; gy < 8; gy++) {
+        for (let gx = 0; gx < 8; gx++) {
+          if ((gx + gy) % 2 === 0) ctx.fillRect(field.x + gx * field.w / 8, field.y + gy * field.h / 8, field.w / 8, field.h / 8);
+        }
       }
     }
     function px(x) { return field.x + x * field.w; }
     function py(y) { return field.y + y * field.h; }
     function tree(tx, ty, s) {
+      if (artReady(ART.tree)) {
+        const tw = 36 * s;
+        ctx.drawImage(ART.tree, px(tx) - tw / 2, py(ty) - tw * 0.85, tw, tw);
+        return;
+      }
       ctx.fillStyle = "#8c5a2b";
       ctx.fillRect(px(tx) - 3 * s, py(ty), 6 * s, 16 * s);
       ctx.beginPath();
@@ -896,6 +948,10 @@
       ctx.fill();
     }
     function flower(fx, fy, color) {
+      if (artReady(ART.flower)) {
+        ctx.drawImage(ART.flower, px(fx) - 12, py(fy) - 12, 24, 24);
+        return;
+      }
       ctx.fillStyle = color;
       ctx.beginPath();
       ctx.arc(px(fx), py(fy), 4, 0, Math.PI * 2);
@@ -940,51 +996,64 @@
         const y = py(r[1]);
         const rw = r[2] * field.w;
         const rh = r[3] * field.h;
-        ctx.fillRect(x, y, rw, rh);
-        ctx.strokeRect(x, y, rw, rh);
-        ctx.fillStyle = "rgba(255,253,246,0.18)";
-        ctx.fillRect(x + 2, y + 2, Math.max(0, rw - 4), Math.max(0, rh * 0.35));
+        if (artReady(ART.wall)) ctx.drawImage(ART.wall, x, y, rw, rh);
+        else {
+          ctx.fillRect(x, y, rw, rh);
+          ctx.strokeRect(x, y, rw, rh);
+          ctx.fillStyle = "rgba(255,253,246,0.18)";
+          ctx.fillRect(x + 2, y + 2, Math.max(0, rw - 4), Math.max(0, rh * 0.35));
+        }
         ctx.fillStyle = theme === "beach" ? "#c4843a" : "#8C5A2B";
       }
       for (let i = 0; i < hole.bumpers.length; i++) {
         const b = hole.bumpers[i];
-        ctx.beginPath();
-        ctx.fillStyle = "#ffc857";
-        ctx.strokeStyle = "#2c2416";
-        ctx.lineWidth = 3;
-        ctx.arc(px(b[0]), py(b[1]), b[2] * field.w, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.fillStyle = "rgba(255,253,246,0.45)";
-        ctx.arc(px(b[0]) - b[2] * field.w * 0.25, py(b[1]) - b[2] * field.w * 0.25, b[2] * field.w * 0.28, 0, Math.PI * 2);
-        ctx.fill();
+        const brad = b[2] * field.w;
+        if (artReady(ART.bumper)) {
+          ctx.drawImage(ART.bumper, px(b[0]) - brad, py(b[1]) - brad, brad * 2, brad * 2);
+        } else {
+          ctx.beginPath();
+          ctx.fillStyle = "#ffc857";
+          ctx.strokeStyle = "#2c2416";
+          ctx.lineWidth = 3;
+          ctx.arc(px(b[0]), py(b[1]), brad, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.fillStyle = "rgba(255,253,246,0.45)";
+          ctx.arc(px(b[0]) - brad * 0.25, py(b[1]) - brad * 0.25, brad * 0.28, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
       const cr = (phase === "roll" || phase === "sink" ? liveCup : cupRadiusFor(shots)) * field.w;
       const cx = px(hole.cup[0]);
       const cy = py(hole.cup[1]);
-      ctx.beginPath();
-      ctx.fillStyle = "#1a1a1a";
-      ctx.arc(cx, cy, Math.max(4, cr), 0, Math.PI * 2);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.strokeStyle = "#fffdf6";
-      ctx.lineWidth = 2;
-      ctx.arc(cx, cy, Math.max(4, cr) + 3, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.strokeStyle = "#D55E00";
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(cx, cy);
-      ctx.lineTo(cx, cy - 22);
-      ctx.stroke();
-      ctx.fillStyle = "#D55E00";
-      ctx.beginPath();
-      ctx.moveTo(cx, cy - 22);
-      ctx.lineTo(cx + 14, cy - 16);
-      ctx.lineTo(cx, cy - 10);
-      ctx.closePath();
-      ctx.fill();
+      if (artReady(ART.cup)) {
+        const cupS = Math.max(28, cr * 3.2);
+        ctx.drawImage(ART.cup, cx - cupS / 2, cy - cupS * 0.72, cupS, cupS);
+      } else {
+        ctx.beginPath();
+        ctx.fillStyle = "#1a1a1a";
+        ctx.arc(cx, cy, Math.max(4, cr), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.strokeStyle = "#fffdf6";
+        ctx.lineWidth = 2;
+        ctx.arc(cx, cy, Math.max(4, cr) + 3, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = "#D55E00";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx, cy - 22);
+        ctx.stroke();
+        ctx.fillStyle = "#D55E00";
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - 22);
+        ctx.lineTo(cx + 14, cy - 16);
+        ctx.lineTo(cx, cy - 10);
+        ctx.closePath();
+        ctx.fill();
+      }
       let preview = "";
       if (phase === "aim" && dwellKey && dwellKey.indexOf("dir-") === 0 && dwellProgress > 0) preview = dwellKey.slice(4);
       else if (aim && (phase === "power" || phase === "aim")) preview = aim;
@@ -1036,17 +1105,22 @@
         ctx.fillStyle = "rgba(44,36,22,0.22)";
         ctx.ellipse(px(bx) + 2, py(by) + br * 0.7, br * 0.9, br * 0.35, 0, 0, Math.PI * 2);
         ctx.fill();
-        ctx.beginPath();
-        ctx.fillStyle = "#fffdf6";
-        ctx.strokeStyle = "#2c2416";
-        ctx.lineWidth = 3;
-        ctx.arc(px(bx), py(by), br, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.fillStyle = "rgba(255,255,255,0.7)";
-        ctx.arc(px(bx) - br * 0.3, py(by) - br * 0.3, br * 0.28, 0, Math.PI * 2);
-        ctx.fill();
+        if (artReady(ART.ball)) {
+          const drawR = Math.max(br * 1.85, 16);
+          ctx.drawImage(ART.ball, px(bx) - drawR, py(by) - drawR, drawR * 2, drawR * 2);
+        } else {
+          ctx.beginPath();
+          ctx.fillStyle = "#fffdf6";
+          ctx.strokeStyle = "#2c2416";
+          ctx.lineWidth = 3;
+          ctx.arc(px(bx), py(by), br, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.fillStyle = "rgba(255,255,255,0.7)";
+          ctx.arc(px(bx) - br * 0.3, py(by) - br * 0.3, br * 0.28, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
     }
   }
@@ -2321,6 +2395,7 @@
     selfCheck: selfCheck
   };
 
+  loadArt();
   render();
   const params = new URLSearchParams(location.search);
   if (params.has("selfcheck")) {

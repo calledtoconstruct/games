@@ -265,6 +265,26 @@
   let peekAt = 0;
   let outAt = 0;
 
+  const ART = {};
+  function artReady(img) {
+    return !!(img && img.complete && img.naturalWidth);
+  }
+  function loadArt() {
+    const names = ["meadow", "rabbit", "hedgehog", "mouse", "fox", "fawn", "owl", "frog", "squirrel", "turtle", "burrow", "log", "flowers", "bush", "grass", "hollow", "pond", "stump", "reeds"];
+    for (let i = 0; i < names.length; i++) {
+      const id = names[i];
+      const img = new Image();
+      img.onload = function () { if (typeof render === "function") render(); };
+      img.src = id === "meadow" ? "art/meadow.jpg" : ("art/" + id + ".png");
+      ART[id] = img;
+    }
+  }
+  function drawArt(id, x, y, w, h) {
+    if (!artReady(ART[id])) return false;
+    ctx.drawImage(ART[id], x, y, w, h);
+    return true;
+  }
+
   function reducedMotion() {
     return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   }
@@ -331,6 +351,10 @@
     ctx.translate(g.cx, g.cy);
     if (spin) ctx.rotate(spin);
     const s = g.w;
+    if (drawArt(spotId, -s * 0.5, -s * 0.42, s, s * 0.84)) {
+      ctx.restore();
+      return;
+    }
     if (spotId === "burrow") {
       oval(0, s * 0.18, s * 0.42, s * 0.16, "#6b4a2b");
       oval(0, s * 0.2, s * 0.28, s * 0.1, "#2a1a10");
@@ -405,6 +429,16 @@
     const blink = !reducedMotion() && ((t / 1700) % 1) > 0.92;
     ctx.save();
     ctx.translate(x, y);
+    const bob = reducedMotion() ? 0 : Math.sin((t / 700) + (kind.length)) * Math.max(2, h * 0.03);
+    ctx.translate(0, bob);
+    if (drawArt(kind, 0, 0, w, h)) {
+      if (pose === "peek") {
+        ctx.fillStyle = "rgba(44,36,22,0.12)";
+        ctx.fillRect(0, h * 0.72, w, h * 0.28);
+      }
+      ctx.restore();
+      return;
+    }
     if (kind === "rabbit") {
       oval(w * 0.5, h * 0.72, w * 0.26, h * 0.18, "#d8d4cc");
       circ(w * 0.5, h * 0.46, w * 0.16, "#e6e2da");
@@ -506,6 +540,16 @@
   function paintMeadow(scene, t) {
     const s = scene.size;
     const look = meadowLook || MEADOWS[0];
+    if (artReady(ART.meadow)) {
+      ctx.drawImage(ART.meadow, scene.x, scene.y, s, s);
+      if (!reducedMotion()) {
+        const bx = scene.x + s * (0.35 + 0.2 * Math.sin(t / 2600));
+        const by = scene.y + s * (0.28 + 0.04 * Math.sin(t / 900));
+        oval(bx, by, 6, 3, "#f0d84a");
+        oval(bx + 5, by - 2, 4, 2, "#fff6d0");
+      }
+      return;
+    }
     const sky = ctx.createLinearGradient(scene.x, scene.y, scene.x, scene.y + s * 0.5);
     sky.addColorStop(0, look.sky0);
     sky.addColorStop(1, look.sky1);
@@ -2297,6 +2341,7 @@
     selfCheck: selfCheck
   };
 
+  loadArt();
   render();
   const params = new URLSearchParams(location.search);
   if (params.has("selfcheck")) {

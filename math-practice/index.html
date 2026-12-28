@@ -491,6 +491,30 @@
 
   const canvas = document.getElementById("view");
   const ctx = canvas.getContext("2d");
+  const ART = {};
+  const ART_NAMES = ["apple", "orange", "berry", "star", "tray", "room"];
+  function artReady(img) {
+    return !!(img && img.complete && img.naturalWidth);
+  }
+  function loadArt() {
+    for (let i = 0; i < ART_NAMES.length; i++) {
+      const id = ART_NAMES[i];
+      const img = new Image();
+      img.onload = function () { if (typeof render === "function") render(); };
+      img.src = id === "room" ? "art/room.jpg" : "art/" + id + ".png";
+      ART[id] = img;
+    }
+  }
+  function drawArtPic(name, x, y, size) {
+    const img = ART[name];
+    if (!artReady(img)) return false;
+    const scale = Math.min(size / img.naturalWidth, size / img.naturalHeight);
+    const dw = img.naturalWidth * scale;
+    const dh = img.naturalHeight * scale;
+    const bob = checking ? 0 : Math.sin(clock / 480 + x * 0.01) * 1.6;
+    ctx.drawImage(img, x - dw / 2, y - dh / 2 + bob, dw, dh);
+    return true;
+  }
   const muteBtn = document.getElementById("mute");
   const fullBtn = document.getElementById("full");
   const backBtn = document.getElementById("back");
@@ -820,6 +844,7 @@
     ctx.stroke();
   }
   function drawApple(x, y) {
+    if (drawArtPic("apple", x, y, drawCount.size || APPLE_R * 2.6)) return;
     ctx.beginPath();
     ctx.arc(x, y, APPLE_R + 1, 0, Math.PI * 2);
     ctx.fillStyle = INK;
@@ -844,6 +869,7 @@
     ctx.fill();
   }
   function drawOrange(x, y) {
+    if (drawArtPic("orange", x, y, drawCount.size || APPLE_R * 2.6)) return;
     ctx.beginPath();
     ctx.arc(x, y, APPLE_R + 1, 0, Math.PI * 2);
     ctx.fillStyle = INK;
@@ -862,6 +888,7 @@
     ctx.fill();
   }
   function drawBerry(x, y) {
+    if (drawArtPic("berry", x, y, drawCount.size || APPLE_R * 2.6)) return;
     ctx.beginPath();
     ctx.arc(x, y + 1, APPLE_R + 1, 0, Math.PI * 2);
     ctx.fillStyle = INK;
@@ -880,6 +907,7 @@
     ctx.fill();
   }
   function drawStar(x, y) {
+    if (drawArtPic("star", x, y, drawCount.size || APPLE_R * 2.6)) return;
     ctx.beginPath();
     for (let i = 0; i < 10; i++) {
       const ang = -Math.PI / 2 + i * Math.PI / 5;
@@ -905,7 +933,8 @@
     ctx.fillStyle = STAR;
     ctx.fill();
   }
-  function drawCount(x, y, empty) {
+  function drawCount(x, y, empty, size) {
+    drawCount.size = size || 0;
     if (empty) {
       drawEmptyMark(x, y);
       return;
@@ -917,18 +946,23 @@
     else drawApple(x, y);
   }
   function paintTray(x, y, w, h, count, emptyPlaces) {
-    roundRect(x, y, w, h, 16);
-    ctx.fillStyle = CARD;
-    ctx.fill();
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = INK;
-    ctx.stroke();
+    if (artReady(ART.tray)) {
+      ctx.drawImage(ART.tray, x, y, w, h);
+    } else {
+      roundRect(x, y, w, h, 16);
+      ctx.fillStyle = CARD;
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = INK;
+      ctx.stroke();
+    }
     if (count <= 0) return;
-    const step = APPLE_R * 2 + 8;
+    const size = Math.max(28, Math.min(h * 0.52, (w - 24) / Math.max(1, count) - 6));
+    const step = size + 8;
     const rowW = count * step - 8;
-    let ax = x + (w - rowW) / 2 + APPLE_R;
+    let ax = x + (w - rowW) / 2 + size / 2;
     const ay = y + h / 2 + 4;
-    for (let i = 0; i < count; i++) drawCount(ax + i * step, ay, false);
+    for (let i = 0; i < count; i++) drawCount(ax + i * step, ay, false, size);
     if (emptyPlaces) {
       /* tray stays empty of outline marks; the tray itself is the blank */
     }
@@ -948,19 +982,20 @@
       return;
     }
     const n = problem.a + 1;
-    const step = APPLE_R * 2 + 10;
+    const size = Math.max(32, Math.min(rect.h * 0.42, (rect.w - 24) / Math.max(1, n) - 8));
+    const step = size + 10;
     const rowW = n * step - 10;
-    const x = rect.left + (rect.w - rowW) / 2 + APPLE_R;
+    const x = rect.left + (rect.w - rowW) / 2 + size / 2;
     const y = rect.top + rect.h / 2 + 4;
-    for (let i = 0; i < problem.a; i++) drawCount(x + i * step, y, false);
-    if (!show || fill < 0.12) drawCount(x + problem.a * step, y, true);
+    for (let i = 0; i < problem.a; i++) drawCount(x + i * step, y, false, size);
+    if (!show || fill < 0.12) drawCount(x + problem.a * step, y, true, size);
     else {
       ctx.save();
       ctx.globalAlpha = fill;
       const s = 0.72 + 0.28 * fill;
       ctx.translate(x + problem.a * step, y);
       ctx.scale(s, s);
-      drawCount(0, 0, false);
+      drawCount(0, 0, false, size);
       ctx.restore();
     }
   }
@@ -1066,6 +1101,10 @@
     }
   }
   function paintPlate(box) {
+    if (artReady(ART.tray)) {
+      ctx.drawImage(ART.tray, box.left, box.top, box.w, box.h);
+      return;
+    }
     roundRect(box.left + 1, box.top + 1, box.w - 2, box.h - 2, 18);
     ctx.fillStyle = CARD;
     ctx.fill();
@@ -1078,11 +1117,12 @@
     if (!problem) return;
     if (problem.kind === "quantity") {
       const n = value;
-      const step = APPLE_R * 2 + 8;
+      const size = Math.max(36, Math.min(box.h * 0.52, (box.w - 36) / Math.max(1, n) - 8));
+      const step = size + 8;
       const rowW = n * step - 8;
-      const x = box.left + (box.w - rowW) / 2 + APPLE_R;
+      const x = box.left + (box.w - rowW) / 2 + size / 2;
       const y = box.top + box.h / 2 + 4;
-      for (let i = 0; i < n; i++) drawCount(x + i * step, y, false);
+      for (let i = 0; i < n; i++) drawCount(x + i * step, y, false, size);
       return;
     }
     if (level === "little") {
@@ -1108,8 +1148,19 @@
   function paint() {
     const view = resizeCanvas();
     ctx.clearRect(0, 0, view.w, view.h);
-    ctx.fillStyle = CREAM;
-    ctx.fillRect(0, 0, view.w, view.h);
+    if (artReady(ART.room)) {
+      const gw = ART.room.naturalWidth;
+      const gh = ART.room.naturalHeight;
+      const scale = Math.max(view.w / gw, view.h / gh);
+      const dw = gw * scale;
+      const dh = gh * scale;
+      ctx.drawImage(ART.room, (view.w - dw) / 2, (view.h - dh) / 2, dw, dh);
+      ctx.fillStyle = "rgba(255, 248, 230, 0.28)";
+      ctx.fillRect(0, 0, view.w, view.h);
+    } else {
+      ctx.fillStyle = CREAM;
+      ctx.fillRect(0, 0, view.w, view.h);
+    }
     const lay = layoutFor(view.w, view.h);
     if ((screenId === "ask" || screenId === "rest") && lay.stem && problem) {
       if (problem.kind === "quantity") paintQuantity(lay.stem);
@@ -2390,6 +2441,7 @@
     next: next
   };
 
+  loadArt();
   render();
   const params = new URLSearchParams(location.search);
   if (params.has("selfcheck")) {

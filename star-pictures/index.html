@@ -69,7 +69,8 @@
   }
   #dots b {
     position: fixed; z-index: 4; pointer-events: none;
-    background: #fff; border-radius: 50%;
+    background: url("art/star-button.png") center / contain no-repeat;
+    border-radius: 0;
   }
   #menu-copy, #rest-line {
     position: fixed; z-index: 24; margin: 0; text-align: center; overflow: hidden;
@@ -110,9 +111,9 @@
     border: none; padding: 0; background: transparent;
     color: var(--ink); font-weight: 800; font-size: 28px; line-height: 1;
   }
-  #play button.star svg {
+  #play button.star svg, #play button.star img {
     position: absolute; inset: 0; width: 100%; height: 100%;
-    pointer-events: none; display: block;
+    pointer-events: none; display: block; object-fit: contain;
     animation: star-bob 1.35s ease-in-out infinite;
     transform-origin: 50% 60%;
   }
@@ -121,7 +122,7 @@
     50% { transform: scale(1.08, 0.92); }
   }
   @media (prefers-reduced-motion: reduce) {
-    #play button.star svg { animation: none; }
+    #play button.star svg, #play button.star img { animation: none; }
   }
   #play button.star span {
     position: absolute; inset: 0; display: grid; place-items: center;
@@ -232,6 +233,28 @@
   }
   function playSeed(clockMs, n) {
     return (Math.imul(((clockMs >>> 0) ^ Math.imul(n >>> 0, 0x9E3779B9)), 0x85EBCA6B)) >>> 0;
+  }
+  const ART = {};
+  const ART_IDS = ["sky", "star-button", "tent", "kite", "house", "star", "gem", "crown", "fish", "boat", "tree", "heart", "cat", "rocket", "butterfly", "castle", "moon", "apple", "cloud", "bird", "duck", "leaf", "owl", "snail", "hat", "whale", "mushroom", "bell", "cup"];
+  function artReady(img) {
+    return !!(img && img.complete && img.naturalWidth);
+  }
+  function loadArt() {
+    for (let i = 0; i < ART_IDS.length; i++) {
+      const id = ART_IDS[i];
+      const img = new Image();
+      img.onload = function () { if (typeof render === "function") render(); };
+      img.src = id === "sky" ? "art/sky.jpg" : "art/" + id + ".png";
+      ART[id] = img;
+    }
+  }
+  function drawCover(target, img, w, h) {
+    const iw = img.naturalWidth;
+    const ih = img.naturalHeight;
+    const scale = Math.max(w / iw, h / ih);
+    const dw = iw * scale;
+    const dh = ih * scale;
+    target.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
   }
 
   const canvas = document.getElementById("view");
@@ -594,9 +617,16 @@
     poly.setAttribute("stroke-width", "5");
     poly.setAttribute("stroke-linejoin", "round");
     svg.appendChild(poly);
+    const pic = document.createElement("img");
+    pic.alt = "";
+    pic.setAttribute("aria-hidden", "true");
+    pic.src = "art/star-button.png";
+    pic.onload = function () { svg.style.display = "none"; };
+    pic.onerror = function () { pic.hidden = true; };
     const span = document.createElement("span");
     span.textContent = mark;
     btn.appendChild(svg);
+    btn.appendChild(pic);
     btn.appendChild(span);
     return btn;
   }
@@ -628,7 +658,7 @@
     for (let i = 0; i < n; i++) {
       if (!named && i === index) continue;
       const p = pointPx(sq, pic.points[i]);
-      const d = i < index ? 24 : 16;
+      const d = i < index ? 40 : 32;
       const dot = document.createElement("b");
       dot.style.left = (p.x - d / 2) + "px";
       dot.style.top = (p.y - d / 2) + "px";
@@ -743,6 +773,9 @@
     if (sparks.length > 90) sparks = sparks.slice(sparks.length - 90);
   }
   function drawSky(w, h) {
+    if (artReady(ART.sky)) {
+      drawCover(ctx, ART.sky, w, h);
+    } else {
     const g = ctx.createLinearGradient(0, 0, 0, h);
     g.addColorStop(0, "#0d1630");
     g.addColorStop(0.55, "#1b2a4a");
@@ -773,6 +806,7 @@
     ctx.lineTo(w, h);
     ctx.closePath();
     ctx.fill();
+    }
     for (let i = 0; i < TWINKLES.length; i++) {
       const tw = TWINKLES[i];
       let alpha = 0.75;
@@ -800,6 +834,12 @@
     ctx.lineCap = "round";
     ctx.strokeStyle = "rgba(44, 36, 22, 0.55)";
     ctx.lineWidth = Math.max(2, s * 0.008);
+    if (artReady(ART[id])) {
+      const bob = (!checking && !reducedMotion()) ? Math.sin(clock / 700) * s * 0.012 : 0;
+      ctx.drawImage(ART[id], x + s * 0.08, y + s * 0.08 + bob, s * 0.84, s * 0.84);
+      ctx.restore();
+      return;
+    }
     if (id === "tent") {
       ctx.fillStyle = "#c98412";
       ctx.beginPath();
@@ -1030,27 +1070,13 @@
     const w = window.innerWidth;
     const h = window.innerHeight;
     ctx.clearRect(0, 0, w, h);
-    const sky = screen === "play" || screen === "rest";
-    if (!sky) {
-      const g = ctx.createLinearGradient(0, 0, 0, h);
-      g.addColorStop(0, "#f7f1d8");
-      g.addColorStop(1, "#e8d7b0");
-      ctx.fillStyle = g;
+    drawSky(w, h);
+    if (screen !== "play" && screen !== "rest") {
+      ctx.fillStyle = "rgba(13, 22, 48, 0.28)";
       ctx.fillRect(0, 0, w, h);
-      ctx.fillStyle = "rgba(27, 42, 74, 0.12)";
-      ctx.beginPath();
-      ctx.ellipse(w * 0.5, h * 0.92, w * 0.4, h * 0.08, 0, 0, Math.PI * 2);
-      ctx.fill();
-      for (let i = 0; i < 8; i++) {
-        const a = 0.35 + 0.4 * (0.5 + 0.5 * Math.sin((clock || 0) / 500 + i));
-        ctx.fillStyle = "rgba(255, 200, 87, " + a + ")";
-        ctx.beginPath();
-        ctx.arc((0.12 + i * 0.1) * w, 0.12 * h, 3, 0, Math.PI * 2);
-        ctx.fill();
-      }
+      drawSparks();
       return;
     }
-    drawSky(w, h);
     const pic = pictureNow();
     if (screen !== "play" || !pic) {
       drawSparks();
@@ -2106,6 +2132,7 @@
     selfCheck: selfCheck
   };
 
+  loadArt();
   render();
   const params = new URLSearchParams(location.search);
   if (params.has("selfcheck")) {
