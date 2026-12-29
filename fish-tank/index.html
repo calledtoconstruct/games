@@ -223,9 +223,12 @@
   const MAX_SMUDGES = 3;
   const BAND_IDS = ["tiny", "little", "shop", "rush"];
   const FOOD_AT = [0.5, 0.1];
-  const FLAKE_XS = [460, 520, 490];
-  const FLAKE_Y0 = [180, 140, 200];
-  const FLAKE_DY = [620, 640, 600];
+  const DROP_COUNT = 4;
+  const FLAKE_FALL_MS = 4000;
+  const FLAKE_LINGER_MS = 2500;
+  const FLAKE_SAND = 820;
+  const EAT_DIST = 62;
+  const SWIM_PER_MS = 0.00032;
   const SPOT_AT = [[0.15, 0.88], [0.38, 0.88], [0.62, 0.88], [0.85, 0.88], [0.27, 0.7], [0.73, 0.7]];
   const SMUDGE_AT = [[0.15, 0.3], [0.5, 0.3], [0.85, 0.3], [0.15, 0.52], [0.5, 0.52], [0.85, 0.52]];
   const FISH = [
@@ -308,7 +311,9 @@
   let tool = null;
   let chooser = null;
   let pending = -1;
-  let flakeAt = -100000;
+  let flakes = [];
+  let flakeSeq = 1;
+  let swim = {};
   let tankScene = "";
   let pin = null;
   let counter = 1;
@@ -479,16 +484,38 @@
     tool = null;
     chooser = null;
     pending = -1;
-    flakeAt = -100000;
+    flakes = [];
+    flakeSeq = 1;
+    resetSwim();
     go("play");
+  }
+  function resetSwim() {
+    swim = {};
+    for (let i = 0; i < tankFish.length; i++) {
+      const pose = cruisePose(tankFish[i], careMs);
+      swim[tankFish[i]] = { x: pose.x, y: pose.y, face: pose.face };
+    }
+  }
+  function dropFood() {
+    for (let i = 0; i < DROP_COUNT; i++) {
+      const y0 = 130 + (i % 2) * 36;
+      flakes.push({
+        id: flakeSeq,
+        x: 230 + i * 170 + ((flakeSeq * 19) % 36),
+        y0: y0,
+        dy: FLAKE_SAND - y0,
+        born: careMs
+      });
+      flakeSeq += 1;
+    }
+    while (flakes.length > 32) flakes.shift();
   }
   function doFeed() {
     if (screen !== "play") {
       render();
       return;
     }
-    for (let i = 0; i < tankFish.length; i++) fedAt[tankFish[i]] = careMs;
-    flakeAt = clock;
+    dropFood();
     playFeed();
     render();
   }
@@ -594,6 +621,8 @@
     }
     tankFish.push(id);
     fedAt[id] = careMs;
+    const born = cruisePose(id, careMs);
+    swim[id] = { x: born.x, y: born.y, face: born.face };
     playPop();
     if (fishHappy(fishById(id))) playWish();
     const left = [];
@@ -622,6 +651,9 @@
       if (smudges.length < MAX_SMUDGES) spawnSmudge();
       smudgeNext += SMUDGE_EVERY_MS;
     }
+    updateSwim(gap);
+    eatFlakes();
+    pruneFlakes();
   }
 
   function overlaps(a, b) {
@@ -1052,26 +1084,125 @@
     }
     return node;
   }
-  function flakeFall() {
-    return clock - flakeAt;
+  function flakeAge(flake) {
+    return careMs - flake.born;
   }
-  function flakesShowing() {
-    const fall = flakeFall();
-    return fall >= 0 && fall < 2000;
+  function flakeLive(flake) {
+    const age = flakeAge(flake);
+    return age >= 0 && age < FLAKE_FALL_MS + FLAKE_LINGER_MS;
   }
-  function flakeProgress() {
-    if (!flakesShowing()) return 0;
-    if (reducedMotion()) return 1;
-    return flakeFall() / 2000;
+  function flakeXY(flake) {
+    const age = Math.max(0, flakeAge(flake));
+    const fallMs = reducedMotion() ? 200 : FLAKE_FALL_MS;
+    const p = Math.min(1, age / fallMs);
+    return { x: flake.x, y: flake.y0 + flake.dy * p };
   }
-  function flakeCentroid(p) {
-    let sx = 0;
-    let sy = 0;
-    for (let i = 0; i < FLAKE_XS.length; i++) {
-      sx += FLAKE_XS[i];
-      sy += FLAKE_Y0[i] + FLAKE_DY[i] * p;
+  function pruneFlakes() {
+    const keep = [];
+    for (let i = 0; i < flakes.length; i++) if (flakeLive(flakes[i])) keep.push(flakes[i]);
+    flakes = keep;
+  }
+  function nearestFlake(x, y) {
+    let best = null;
+    let bestD = Infinity;
+    for (let i = 0; i < flakes.length; i++) {
+      if (!flakeLive(flakes[i])) continue;
+      const p = flakeXY(flakes[i]);
+      const d = Math.hypot(p.x - x * 1000, p.y - y * 1000);
+      if (d < bestD) {
+        bestD = d;
+        best = flakes[i];
+      }
     }
-    return { x: sx / FLAKE_XS.length, y: sy / FLAKE_XS.length };
+    return best;
+  }
+  function updateSwim(gap) {
+    const stepLen = (reducedMotion() ? 0.002 : SWIM_PER_MS) * Math.max(0, gap);
+    for (let i = 0; i < tankFish.length; i++) {
+      const id = tankFish[i];
+      if (!swim[id]) {
+        const born = cruisePose(id, careMs);
+        swim[id] = { x: born.x, y: born.y, face: born.face };
+      }
+      const home = cruisePose(id, careMs);
+      let tx = home.x;
+      let ty = home.y;
+      let face = home.face;
+      if (fishHungry(id) && flakes.length) {
+        const food = nearestFlake(swim[id].x, swim[id].y);
+        if (food) {
+          const p = flakeXY(food);
+          tx = p.x / 1000;
+          ty = p.y / 1000;
+          face = tx >= swim[id].x ? 1 : -1;
+        }
+      }
+      const dx = tx - swim[id].x;
+      const dy = ty - swim[id].y;
+      const dist = Math.hypot(dx, dy);
+      if (!(dist > stepLen) || dist === 0) {
+        swim[id].x = tx;
+        swim[id].y = ty;
+      } else {
+        swim[id].x += dx / dist * stepLen;
+        swim[id].y += dy / dist * stepLen;
+      }
+      swim[id].face = face;
+    }
+  }
+  function eatFlakes() {
+    const left = [];
+    for (let i = 0; i < flakes.length; i++) {
+      const flake = flakes[i];
+      if (!flakeLive(flake)) continue;
+      const p = flakeXY(flake);
+      let eaten = false;
+      for (let f = 0; f < tankFish.length; f++) {
+        const id = tankFish[f];
+        const pose = swim[id];
+        if (!pose) continue;
+        if (Math.hypot(p.x - pose.x * 1000, p.y - pose.y * 1000) <= EAT_DIST) {
+          fedAt[id] = careMs;
+          eaten = true;
+          break;
+        }
+      }
+      if (!eaten) left.push(flake);
+    }
+    flakes = left;
+  }
+  function drawFlake(svg, flake) {
+    const p = flakeXY(flake);
+    svg.appendChild(svgEl("ellipse", {
+      "data-flake": String(flake.id),
+      cx: p.x,
+      cy: p.y,
+      rx: 14, ry: 8, fill: "#e2a62e", stroke: "#2c2416", "stroke-width": 3
+    }));
+  }
+  function syncFlakes(svg) {
+    const live = {};
+    for (let i = 0; i < flakes.length; i++) {
+      const flake = flakes[i];
+      live[String(flake.id)] = true;
+      let node = svg.querySelector('[data-flake="' + flake.id + '"]');
+      if (!node) {
+        const before = svg.querySelector("[data-fish]") || svg.querySelector("[data-smudge]");
+        node = svgEl("ellipse", {
+          "data-flake": String(flake.id),
+          rx: 14, ry: 8, fill: "#e2a62e", stroke: "#2c2416", "stroke-width": 3
+        });
+        if (before) svg.insertBefore(node, before);
+        else svg.appendChild(node);
+      }
+      const p = flakeXY(flake);
+      node.setAttribute("cx", String(p.x));
+      node.setAttribute("cy", String(p.y));
+    }
+    const nodes = svg.querySelectorAll("[data-flake]");
+    for (let i = 0; i < nodes.length; i++) {
+      if (!live[nodes[i].getAttribute("data-flake")]) nodes[i].parentNode.removeChild(nodes[i]);
+    }
   }
   function cruisePose(id, ms) {
     const index = fishIndex(id);
@@ -1099,20 +1230,7 @@
     const hungry = fishHungry(id);
     const spec = fishById(id);
     const showHeart = fishHappy(spec) && (reducedMotion() || (Math.floor(careMs / 400) % 8) < 3);
-    let pose = cruisePose(id, careMs);
-    if (hungry) pose = { x: pose.x, y: 0.2, face: pose.face };
-    if (flakesShowing()) {
-      const start = cruisePose(id, fedAt[id] || 0);
-      const aim = flakeCentroid(1);
-      const p = flakeProgress();
-      const ax = aim.x / 1000;
-      const ay = aim.y / 1000;
-      pose = {
-        x: start.x + (ax - start.x) * p,
-        y: start.y + (ay - start.y) * p,
-        face: ax >= start.x ? 1 : -1
-      };
-    }
+    const pose = swim[id] || cruisePose(id, careMs);
     return { x: pose.x, y: pose.y, face: pose.face, hungry: hungry, heart: showHeart };
   }
   function drawFish(svg, spec, pose) {
@@ -1322,7 +1440,6 @@
     for (let i = 0; i < placed.length; i++) parts.push(placed[i] || "");
     const showFoodBtn = tool === "feed" && !bandSpec().oneStep && !chooser;
     parts.push(showFoodBtn ? "nobowl" : "bowl");
-    parts.push(flakesShowing() ? "flakes" : "");
     for (let i = 0; i < tankFish.length; i++) parts.push(tankFish[i]);
     for (let i = 0; i < smudges.length; i++) parts.push("m" + smudges[i]);
     return parts.join("|");
@@ -1360,13 +1477,7 @@
       const ang = reducedMotion() ? 0 : Math.sin((careMs + phase * 380) / 640) * 8;
       plants[i].setAttribute("transform", "rotate(" + ang.toFixed(2) + " 0 36)");
     }
-    if (!flakesShowing()) return;
-    const p = flakeProgress();
-    const nodes = svg.querySelectorAll("[data-flake]");
-    for (let i = 0; i < nodes.length; i++) {
-      const n = Number(nodes[i].getAttribute("data-flake"));
-      nodes[i].setAttribute("cy", String(FLAKE_Y0[n] + FLAKE_DY[n] * p));
-    }
+    syncFlakes(svg);
   }
   function drawTankBg(tank) {
     const canvas = document.getElementById("tank-bg");
@@ -1460,17 +1571,7 @@
           cx: 500, cy: 100, r: 78, fill: "none", stroke: "#2c2416", "stroke-width": 6, "stroke-dasharray": "16 12"
         }));
       }
-      if (flakesShowing()) {
-        const p = flakeProgress();
-        for (let i = 0; i < FLAKE_XS.length; i++) {
-          svg.appendChild(svgEl("ellipse", {
-            "data-flake": String(i),
-            cx: FLAKE_XS[i],
-            cy: FLAKE_Y0[i] + FLAKE_DY[i] * p,
-            rx: 14, ry: 8, fill: "#e2a62e", stroke: "#2c2416", "stroke-width": 3
-          }));
-        }
-      }
+      for (let i = 0; i < flakes.length; i++) drawFlake(svg, flakes[i]);
       for (let i = 0; i < tankFish.length; i++) {
         const spec = fishById(tankFish[i]);
         if (spec) drawFish(svg, spec, fishPose(spec.id));
@@ -2123,6 +2224,17 @@
       for (let i = 0; i < snap.fish.length; i++) if (snap.fish[i].id === id) return snap.fish[i];
       return null;
     }
+    function flakeCount() {
+      return tankEl.querySelectorAll("[data-flake]").length;
+    }
+    function waitUntilFed(name) {
+      let waited = 0;
+      while (state().fish.some(function (f) { return f.hungry; }) && waited < 16000) {
+        advance(200);
+        waited += 200;
+      }
+      if (state().fish.some(function (f) { return f.hungry; })) fail(name, "The fish did not catch the food.");
+    }
     run("family-guards", function () {
       if (!checking || !suppressReconnect || gazeSock) fail("family-guards", "Checking was off, reconnect was allowed, or a socket existed.");
     });
@@ -2167,9 +2279,11 @@
         step(t0 + 200);
         if (Math.abs(dwell() - 200 / PLAY_DWELL_MS) > 0.03) fail("family-play-dwell", "The ring at 200 ms was not 200/650.");
         step(t0 + 640);
+        if (flakeCount()) fail("family-play-dwell", "640 ms dropped food.");
         if (!state().fish.every(function (f) { return f.hungry; })) fail("family-play-dwell", "640 ms fed the fish.");
         step(t0 + 660);
-        if (!state().fish.every(function (f) { return !f.hungry; })) fail("family-play-dwell", "660 ms did not feed the fish.");
+        if (flakeCount() !== 4) fail("family-play-dwell", "660 ms did not drop food.");
+        else waitUntilFed("family-play-dwell");
       }
       resetInput();
       seed(1);
@@ -2178,7 +2292,8 @@
       advance(HUNGER_MS);
       const again = targetById(centers().targets, "tool-feed");
       tap(again.nx, again.ny);
-      if (!state().fish.every(function (f) { return !f.hungry; })) fail("family-play-dwell", "A tap did not feed the fish.");
+      if (flakeCount() !== 4) fail("family-play-dwell", "A tap did not drop food.");
+      else waitUntilFed("family-play-dwell");
     });
     run("family-menu-dwell", function () {
       resetInput();
@@ -2224,7 +2339,8 @@
       const t0 = clock + 1000;
       enterLook(box, t0);
       step(t0 + 660);
-      if (!state().fish.every(function (f) { return !f.hungry; })) fail("family-pointer-blocks", "A fresh look after release did not feed.");
+      if (flakeCount() !== 4) fail("family-pointer-blocks", "A fresh look after release did not drop food.");
+      else waitUntilFed("family-pointer-blocks");
     });
     run("family-stale", function () {
       resetInput();
@@ -2358,7 +2474,8 @@
       if (state().tool !== "feed") fail("feed", "Feed did not select.");
       if (!state().fish.every(function (f) { return f.hungry; })) fail("feed", "Selecting Feed fed the fish.");
       press("feed", "food");
-      if (state().fish.some(function (f) { return f.hungry; })) fail("feed", "The Food spot did not reset hunger.");
+      if (flakeCount() !== 4) fail("feed", "The Food spot did not drop 4 pieces.");
+      else waitUntilFed("feed");
       press("feed", "tool-feed");
       if (state().tool !== null) fail("feed", "Looking at Feed again did not deselect it.");
       resetInput();
@@ -2368,7 +2485,8 @@
       advance(HUNGER_MS);
       if (targetById(centers().targets, "food")) fail("feed", "Tiny showed a Food spot.");
       press("feed", "tool-feed");
-      if (state().fish.some(function (f) { return f.hungry; })) fail("feed", "Tiny Feed did not act at once.");
+      if (flakeCount() !== 4) fail("feed", "Tiny Feed did not drop food at once.");
+      else waitUntilFed("feed");
       if (state().tool !== null) fail("feed", "Tiny Feed stayed selected.");
     });
     run("feed-swim", function () {
@@ -2394,7 +2512,8 @@
         enterLook(food, t1);
         step(t1 + 660);
       }
-      if (state().fish.some(function (f) { return f.hungry; })) fail("feed-swim", "Feed did not reset hunger.");
+      if (flakeCount() !== 4) fail("feed-swim", "Food did not drop 4 pieces.");
+      else {
       function readFish() {
         const nodes = tankEl.querySelectorAll("[data-fish]");
         const out = [];
@@ -2410,43 +2529,22 @@
         }
         return out;
       }
-      const aimX = (FLAKE_XS[0] + FLAKE_XS[1] + FLAKE_XS[2]) / 3;
-      const aimY = (FLAKE_Y0[0] + FLAKE_DY[0] + FLAKE_Y0[1] + FLAKE_DY[1] + FLAKE_Y0[2] + FLAKE_DY[2]) / 3;
-      function apart(p) { return Math.hypot(p.x - aimX, p.y - aimY); }
-      const early = readFish();
-      if (early.length !== state().fish.length) fail("feed-swim", "A fish was not drawn during the flake window.");
-      const earlyNode = {};
-      const earlyDist = {};
-      for (let i = 0; i < early.length; i++) {
-        if (!Number.isFinite(early[i].x) || !Number.isFinite(early[i].y)) fail("feed-swim", "A fish had no place to swim from.");
-        earlyNode[early[i].id] = early[i].node;
-        earlyDist[early[i].id] = apart(early[i]);
+      function nearestFood(p) {
+        const flakes = tankEl.querySelectorAll("[data-flake]");
+        let best = Infinity;
+        for (let i = 0; i < flakes.length; i++) {
+          const d = Math.hypot(p.x - Number(flakes[i].getAttribute("cx")), p.y - Number(flakes[i].getAttribute("cy")));
+          if (d < best) best = d;
+        }
+        return best;
       }
-      step(clock + 1000);
-      const mid = readFish();
-      if (mid.length !== early.length) fail("feed-swim", "A fish left during the flake window.");
-      const midDist = {};
-      for (let i = 0; i < mid.length; i++) {
-        const id = mid[i].id;
-        midDist[id] = apart(mid[i]);
-        if (!(midDist[id] < earlyDist[id] - 1)) fail("feed-swim", id + " did not move toward the flakes.");
-        if (mid[i].node !== earlyNode[id]) fail("feed-swim", id + " was replaced while the flakes fell.");
-      }
-      step(clock + 800);
-      const late = readFish();
-      if (late.length !== early.length) fail("feed-swim", "A fish left before the flakes settled.");
-      for (let i = 0; i < late.length; i++) {
-        const id = late[i].id;
-        if (!(apart(late[i]) < midDist[id] - 1)) fail("feed-swim", id + " stopped short of the flakes.");
-        if (late[i].node !== earlyNode[id]) fail("feed-swim", id + " was replaced while the flakes fell.");
-      }
-      const svg = tankEl.querySelector("svg");
-      const kids = svg ? svg.children : [];
+      const svgNow = tankEl.querySelector("svg");
+      const kidsNow = svgNow ? svgNow.children : [];
       let lastFish = -1;
       let lastFlake = -1;
       const smudgeAt = [];
-      for (let i = 0; i < kids.length; i++) {
-        const el = kids[i];
+      for (let i = 0; i < kidsNow.length; i++) {
+        const el = kidsNow[i];
         if (el.getAttribute("data-fish")) lastFish = i;
         if (el.hasAttribute("data-flake")) lastFlake = i;
         if (el.hasAttribute("data-smudge")) smudgeAt.push(i);
@@ -2455,7 +2553,94 @@
       for (let i = 0; i < smudgeAt.length; i++) {
         if (smudgeAt[i] < lastFish || smudgeAt[i] < lastFlake) fail("feed-swim", "A smudge was painted before the fish or the flakes.");
       }
-      if (state().fish.some(function (f) { return f.hungry; })) fail("feed-swim", "Hunger came back while the flakes fell.");
+      const early = readFish();
+      if (early.length !== state().fish.length) fail("feed-swim", "A fish was not drawn during the flake window.");
+      const earlyNode = {};
+      const earlyDist = {};
+      for (let i = 0; i < early.length; i++) {
+        if (!Number.isFinite(early[i].x) || !Number.isFinite(early[i].y)) fail("feed-swim", "A fish had no place to swim from.");
+        earlyNode[early[i].id] = early[i].node;
+        earlyDist[early[i].id] = nearestFood(early[i]);
+      }
+      step(clock + 1000);
+      const mid = readFish();
+      if (mid.length !== early.length) fail("feed-swim", "A fish left during the flake window.");
+      for (let i = 0; i < mid.length; i++) {
+        const id = mid[i].id;
+        if (state().fish.some(function (f) { return f.id === id && f.hungry; }) && flakeCount()) {
+          if (!(nearestFood(mid[i]) < earlyDist[id] - 1)) fail("feed-swim", id + " did not move toward the flakes.");
+        }
+        if (mid[i].node !== earlyNode[id]) fail("feed-swim", id + " was replaced while the flakes fell.");
+      }
+      waitUntilFed("feed-swim");
+      const late = readFish();
+      if (late.length !== early.length) fail("feed-swim", "A fish left after the food was eaten.");
+      for (let i = 0; i < late.length; i++) {
+        if (late[i].node !== earlyNode[late[i].id]) fail("feed-swim", late[i].id + " was replaced while catching food.");
+      }
+      }
+    });
+    run("feed-again", function () {
+      resetInput();
+      seed(1);
+      start("little");
+      step(10000);
+      advance(HUNGER_MS);
+      press("feed-again", "tool-feed");
+      press("feed-again", "food");
+      const first = tankEl.querySelectorAll("[data-flake]");
+      if (first.length !== 4) fail("feed-again", "The first drop was not 4 pieces of food.");
+      const firstIds = [];
+      const firstY = {};
+      for (let i = 0; i < first.length; i++) {
+        const id = first[i].getAttribute("data-flake");
+        firstIds.push(id);
+        firstY[id] = Number(first[i].getAttribute("cy"));
+      }
+      const fishNodes = {};
+      const drawn = tankEl.querySelectorAll("[data-fish]");
+      for (let i = 0; i < drawn.length; i++) {
+        fishNodes[drawn[i].getAttribute("data-fish")] = drawn[i];
+      }
+      step(clock + 400);
+      let falling = null;
+      let fallingId = "";
+      for (let i = 0; i < firstIds.length; i++) {
+        const node = tankEl.querySelector('[data-flake="' + firstIds[i] + '"]');
+        if (node) {
+          falling = node;
+          fallingId = firstIds[i];
+          break;
+        }
+      }
+      if (!falling) fail("feed-again", "The first food vanished before a second drop.");
+      const y1 = falling ? Number(falling.getAttribute("cy")) : 0;
+      if (falling && !(y1 > firstY[fallingId] + 1)) fail("feed-again", "The first food did not keep falling.");
+      const midCount = tankEl.querySelectorAll("[data-flake]").length;
+      const beforeSecond = {};
+      const still = tankEl.querySelectorAll("[data-fish]");
+      for (let i = 0; i < still.length; i++) {
+        beforeSecond[still[i].getAttribute("data-fish")] = still[i].getAttribute("transform") || "";
+      }
+      press("feed-again", "food");
+      const after = tankEl.querySelectorAll("[data-flake]");
+      if (after.length !== midCount + 4) fail("feed-again", "A second drop did not add 4 more pieces.");
+      const kept = fallingId ? tankEl.querySelector('[data-flake="' + fallingId + '"]') : null;
+      if (!kept) fail("feed-again", "The second drop cleared the first food.");
+      if (kept && !(Number(kept.getAttribute("cy")) > firstY[fallingId] + 1)) fail("feed-again", "The second drop sent the first food back to the top.");
+      const moved = tankEl.querySelectorAll("[data-fish]");
+      for (let i = 0; i < moved.length; i++) {
+        const id = moved[i].getAttribute("data-fish");
+        if (moved[i] !== fishNodes[id]) fail("feed-again", id + " was replaced after the second drop.");
+        const now = moved[i].getAttribute("transform") || "";
+        const prev = beforeSecond[id] || "";
+        const a = /translate\(\s*([-\d.eE]+)\s+([-\d.eE]+)/.exec(prev);
+        const b = /translate\(\s*([-\d.eE]+)\s+([-\d.eE]+)/.exec(now);
+        if (!a || !b) fail("feed-again", id + " had no place after the second drop.");
+        else if (Math.hypot(Number(b[1]) - Number(a[1]), Number(b[2]) - Number(a[2])) > 40) {
+          fail("feed-again", id + " jumped when more food was dropped.");
+        }
+      }
     });
     run("hunger-harmless", function () {
       const bands = ["tiny", "little", "shop", "rush"];
