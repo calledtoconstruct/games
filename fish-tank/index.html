@@ -229,6 +229,9 @@
   const FLAKE_SAND = 820;
   const EAT_DIST = 22;
   const SWIM_PER_MS = 0.00032;
+  const CHASE_PER_MS = 0.00068;
+  const HEART_MS = 2800;
+  const TILT_MAX = 14;
   const FALLBACK_MOUTH = [38, 12];
   const ART_MOUTH = {
     goldie: [78, 8],
@@ -313,6 +316,7 @@
   let muted = false;
   let tankFish = [];
   let fedAt = {};
+  let heartUntil = {};
   let placed = [];
   let smudges = [];
   let smudgeNext = SMUDGE_EVERY_MS;
@@ -484,6 +488,7 @@
     const spec = BANDS[band];
     tankFish = spec.fish.slice();
     fedAt = {};
+    heartUntil = {};
     careMs = 0;
     for (let i = 0; i < tankFish.length; i++) fedAt[tankFish[i]] = 0;
     placed = [];
@@ -504,7 +509,7 @@
     swim = {};
     for (let i = 0; i < tankFish.length; i++) {
       const pose = cruisePose(tankFish[i], careMs);
-      swim[tankFish[i]] = { x: pose.x, y: pose.y, face: pose.face };
+      swim[tankFish[i]] = { x: pose.x, y: pose.y, face: pose.face, vx: pose.face, vy: 0 };
     }
   }
   function dropFood() {
@@ -632,8 +637,9 @@
     }
     tankFish.push(id);
     fedAt[id] = careMs;
+    heartUntil[id] = 0;
     const born = cruisePose(id, careMs);
-    swim[id] = { x: born.x, y: born.y, face: born.face };
+    swim[id] = { x: born.x, y: born.y, face: born.face, vx: born.face, vy: 0 };
     playPop();
     if (fishHappy(fishById(id))) playWish();
     const left = [];
@@ -1120,13 +1126,45 @@
   function fishBob(id) {
     return reducedMotion() ? 0 : Math.sin((careMs + fishIndex(id) * 220) / 280) * 10;
   }
-  function mouthWorld(id) {
+  function fishTilt(id) {
+    if (reducedMotion()) return 0;
+    const pose = swim[id];
+    if (!pose) return 0;
+    const vx = pose.drawnVx != null ? pose.drawnVx : (pose.vx || 0);
+    const vy = pose.drawnVy != null ? pose.drawnVy : (pose.vy || 0);
+    if (Math.hypot(vx, vy) < 0.00001) return 0;
+    const ang = Math.atan2(vy, Math.abs(vx) || 0.00001) * 180 / Math.PI;
+    if (ang > TILT_MAX) return TILT_MAX;
+    if (ang < -TILT_MAX) return -TILT_MAX;
+    return ang;
+  }
+  function mouthShift(id) {
     const pose = swim[id] || cruisePose(id, careMs);
     const mouth = mouthLocal(id);
+    const tilt = fishTilt(id) * Math.PI / 180;
+    const rx = mouth[0] * Math.cos(tilt) - mouth[1] * Math.sin(tilt);
+    const ry = mouth[0] * Math.sin(tilt) + mouth[1] * Math.cos(tilt);
+    return { x: pose.face * rx, y: ry };
+  }
+  function mouthWorld(id) {
+    const pose = swim[id] || cruisePose(id, careMs);
+    const shift = mouthShift(id);
     return {
-      x: pose.x * 1000 + pose.face * mouth[0],
-      y: pose.y * 1000 + fishBob(id) + mouth[1]
+      x: pose.x * 1000 + shift.x,
+      y: pose.y * 1000 + fishBob(id) + shift.y
     };
+  }
+  function swimPace(id) {
+    if (reducedMotion()) return 0.002;
+    const wave = 0.5 + 0.5 * Math.sin((careMs + fishIndex(id) * 170) / 150);
+    if (fishHungry(id) && flakes.length) return CHASE_PER_MS * (0.62 + 0.5 * wave);
+    return SWIM_PER_MS * (0.88 + 0.16 * wave);
+  }
+  function tiltBox(id) {
+    return svgEl("g", {
+      "data-tilt": "1",
+      transform: "rotate(" + fishTilt(id).toFixed(2) + ")"
+    });
   }
   function nearestFlake(x, y) {
     let best = null;
@@ -1143,12 +1181,12 @@
     return best;
   }
   function updateSwim(gap) {
-    const stepLen = (reducedMotion() ? 0.002 : SWIM_PER_MS) * Math.max(0, gap);
+    const span = Math.max(0, gap);
     for (let i = 0; i < tankFish.length; i++) {
       const id = tankFish[i];
       if (!swim[id]) {
         const born = cruisePose(id, careMs);
-        swim[id] = { x: born.x, y: born.y, face: born.face };
+        swim[id] = { x: born.x, y: born.y, face: born.face, vx: born.face, vy: 0 };
       }
       const home = cruisePose(id, careMs);
       let tx = home.x;
@@ -1159,21 +1197,31 @@
         const food = nearestFlake(mouth.x, mouth.y);
         if (food) {
           const p = flakeXY(food);
-          const local = mouthLocal(id);
           face = p.x >= mouth.x ? 1 : -1;
-          tx = (p.x - face * local[0]) / 1000;
-          ty = (p.y - fishBob(id) - local[1]) / 1000;
+          swim[id].face = face;
+          const shift = mouthShift(id);
+          tx = (p.x - shift.x) / 1000;
+          ty = (p.y - fishBob(id) - shift.y) / 1000;
         }
       }
-      const dx = tx - swim[id].x;
-      const dy = ty - swim[id].y;
+      const fromX = swim[id].x;
+      const fromY = swim[id].y;
+      const dx = tx - fromX;
+      const dy = ty - fromY;
       const dist = Math.hypot(dx, dy);
+      const stepLen = swimPace(id) * span;
       if (!(dist > stepLen) || dist === 0) {
         swim[id].x = tx;
         swim[id].y = ty;
       } else {
         swim[id].x += dx / dist * stepLen;
         swim[id].y += dy / dist * stepLen;
+      }
+      swim[id].vx = swim[id].x - fromX;
+      swim[id].vy = swim[id].y - fromY;
+      if (Math.hypot(swim[id].vx, swim[id].vy) < 0.00001) {
+        swim[id].vx = dx;
+        swim[id].vy = dy;
       }
       swim[id].face = face;
     }
@@ -1192,6 +1240,7 @@
         const mouth = mouthWorld(id);
         if (Math.hypot(p.x - mouth.x, p.y - mouth.y) <= EAT_DIST) {
           fedAt[id] = careMs;
+          heartUntil[id] = careMs + HEART_MS;
           eaten = true;
           break;
         }
@@ -1258,7 +1307,9 @@
   function fishPose(id) {
     const hungry = fishHungry(id);
     const spec = fishById(id);
-    const showHeart = fishHappy(spec) && (reducedMotion() || (Math.floor(careMs / 400) % 8) < 3);
+    const ateHeart = careMs < (heartUntil[id] || 0);
+    const wishHeart = fishHappy(spec) && (reducedMotion() || (Math.floor(careMs / 400) % 8) < 3);
+    const showHeart = ateHeart || wishHeart;
     const pose = swim[id] || cruisePose(id, careMs);
     return { x: pose.x, y: pose.y, face: pose.face, hungry: hungry, heart: showHeart };
   }
@@ -1268,6 +1319,8 @@
       "data-fish": spec.id,
       transform: "translate(" + (pose.x * 1000) + " " + (pose.y * 1000) + ") scale(" + pose.face + " 1)"
     });
+    const body = tiltBox(spec.id);
+    g.appendChild(body);
     if (artReady(ART[spec.id])) {
       const pic = svgEl("image", {
         href: "art/" + spec.id + ".png",
@@ -1275,14 +1328,14 @@
         preserveAspectRatio: "xMidYMid meet"
       });
       pic.setAttributeNS("http://www.w3.org/1999/xlink", "href", "art/" + spec.id + ".png");
-      g.appendChild(pic);
+      body.appendChild(pic);
       const artMouth = mouthLocal(spec.id);
-      g.appendChild(svgEl("circle", {
+      body.appendChild(svgEl("circle", {
         "data-mouth-point": "1",
         cx: artMouth[0], cy: artMouth[1], r: 3,
         fill: "none", stroke: "none"
       }));
-      g.appendChild(svgEl("path", {
+      body.appendChild(svgEl("path", {
         "data-heart": "1",
         d: "M 0 -78 C -18 -100 -36 -86 -10 -64 L 0 -52 L 10 -64 C 36 -86 18 -100 0 -78 Z",
         fill: "#CC79A7", stroke: "#2c2416", "stroke-width": 3,
@@ -1297,39 +1350,39 @@
     const tail = svgEl("g", { "data-tail": "1", transform: "rotate(" + wag + " -60 0)" });
     if (spec.body === "round") {
       tail.appendChild(svgEl("polygon", { points: "-62,-18 -108,0 -62,18", fill: color, stroke: ink, "stroke-width": 4 }));
-      g.appendChild(tail);
-      g.appendChild(svgEl("ellipse", { cx: 4, cy: 10, rx: 28, ry: 16, fill: "#fff6df", opacity: 0.45 }));
-      g.appendChild(svgEl("circle", { cx: 0, cy: 0, r: 46, fill: color, stroke: ink, "stroke-width": 6 }));
-      g.appendChild(svgEl("path", { d: "M -8 -40 Q 8 -62 28 -36", fill: color, stroke: ink, "stroke-width": 4 }));
+      body.appendChild(tail);
+      body.appendChild(svgEl("ellipse", { cx: 4, cy: 10, rx: 28, ry: 16, fill: "#fff6df", opacity: 0.45 }));
+      body.appendChild(svgEl("circle", { cx: 0, cy: 0, r: 46, fill: color, stroke: ink, "stroke-width": 6 }));
+      body.appendChild(svgEl("path", { d: "M -8 -40 Q 8 -62 28 -36", fill: color, stroke: ink, "stroke-width": 4 }));
     } else if (spec.body === "long") {
       tail.appendChild(svgEl("polygon", { points: "-78,-16 -120,0 -78,16", fill: color, stroke: ink, "stroke-width": 4 }));
-      g.appendChild(tail);
-      g.appendChild(svgEl("ellipse", { cx: 10, cy: 12, rx: 50, ry: 16, fill: "#fff6df", opacity: 0.4 }));
-      g.appendChild(svgEl("ellipse", { cx: 8, cy: 0, rx: 88, ry: 40, fill: color, stroke: ink, "stroke-width": 6 }));
-      g.appendChild(svgEl("path", { d: "M -10 -36 Q 18 -58 40 -28", fill: color, stroke: ink, "stroke-width": 4 }));
+      body.appendChild(tail);
+      body.appendChild(svgEl("ellipse", { cx: 10, cy: 12, rx: 50, ry: 16, fill: "#fff6df", opacity: 0.4 }));
+      body.appendChild(svgEl("ellipse", { cx: 8, cy: 0, rx: 88, ry: 40, fill: color, stroke: ink, "stroke-width": 6 }));
+      body.appendChild(svgEl("path", { d: "M -10 -36 Q 18 -58 40 -28", fill: color, stroke: ink, "stroke-width": 4 }));
     } else if (spec.body === "slim") {
       tail.appendChild(svgEl("polygon", { points: "-70,-4 -118,-26 -96,0", fill: color, stroke: ink, "stroke-width": 4 }));
       tail.appendChild(svgEl("polygon", { points: "-70,4 -118,26 -96,0", fill: color, stroke: ink, "stroke-width": 4 }));
-      g.appendChild(tail);
-      g.appendChild(svgEl("ellipse", { cx: 12, cy: 0, rx: 86, ry: 20, fill: color, stroke: ink, "stroke-width": 6 }));
+      body.appendChild(tail);
+      body.appendChild(svgEl("ellipse", { cx: 12, cy: 0, rx: 86, ry: 20, fill: color, stroke: ink, "stroke-width": 6 }));
     } else {
       tail.appendChild(svgEl("polygon", { points: "-50,-10 -86,0 -50,10", fill: color, stroke: ink, "stroke-width": 4 }));
-      g.appendChild(tail);
-      g.appendChild(svgEl("circle", { cx: 0, cy: 0, r: 44, fill: color, stroke: ink, "stroke-width": 6 }));
+      body.appendChild(tail);
+      body.appendChild(svgEl("circle", { cx: 0, cy: 0, r: 44, fill: color, stroke: ink, "stroke-width": 6 }));
     }
     if (spec.pattern === "stripes" || spec.body === "long" && spec.pattern === "stripes") {
       for (let s = -1; s <= 1; s++) {
-        g.appendChild(svgEl("line", { x1: s * 24, y1: -28, x2: s * 24, y2: 28, stroke: ink, "stroke-width": 5 }));
+        body.appendChild(svgEl("line", { x1: s * 24, y1: -28, x2: s * 24, y2: 28, stroke: ink, "stroke-width": 5 }));
       }
     }
     if (spec.pattern === "dots") {
       const dots = [[-12, -8], [14, 8], [2, 16], [16, -16]];
       for (let i = 0; i < dots.length; i++) {
-        g.appendChild(svgEl("circle", { cx: dots[i][0], cy: dots[i][1], r: 7, fill: "#fffdf6", stroke: ink, "stroke-width": 2 }));
+        body.appendChild(svgEl("circle", { cx: dots[i][0], cy: dots[i][1], r: 7, fill: "#fffdf6", stroke: ink, "stroke-width": 2 }));
       }
     }
     if (spec.pattern === "longfin") {
-      g.appendChild(svgEl("path", {
+      body.appendChild(svgEl("path", {
         d: "M -30 8 C -90 46 -140 18 -160 58 C -110 28 -70 40 -28 16 Z",
         fill: color, stroke: ink, "stroke-width": 4
       }));
@@ -1343,23 +1396,23 @@
         const b1y = Math.sin(a + 0.28) * 46;
         const b2x = Math.cos(a - 0.28) * 46;
         const b2y = Math.sin(a - 0.28) * 46;
-        g.appendChild(svgEl("polygon", {
+        body.appendChild(svgEl("polygon", {
           points: b1x + "," + b1y + " " + tipX + "," + tipY + " " + b2x + "," + b2y,
           fill: color, stroke: ink, "stroke-width": 3
         }));
       }
     }
-    g.appendChild(svgEl("circle", { cx: 22, cy: -8, r: 8, fill: "#fffdf6", stroke: ink, "stroke-width": 3 }));
-    g.appendChild(svgEl("circle", { cx: 24, cy: -8, r: 3, fill: ink }));
-    g.appendChild(svgEl("ellipse", {
+    body.appendChild(svgEl("circle", { cx: 22, cy: -8, r: 8, fill: "#fffdf6", stroke: ink, "stroke-width": 3 }));
+    body.appendChild(svgEl("circle", { cx: 24, cy: -8, r: 3, fill: ink }));
+    body.appendChild(svgEl("ellipse", {
       "data-mouth": "open", cx: 38, cy: 12, rx: 8, ry: 7, fill: "#1a1a1a", stroke: ink, "stroke-width": 2,
       display: pose.hungry ? "inline" : "none"
     }));
-    g.appendChild(svgEl("path", {
+    body.appendChild(svgEl("path", {
       "data-mouth": "shut", d: "M 30 12 Q 38 18 46 12", fill: "none", stroke: ink, "stroke-width": 3,
       display: pose.hungry ? "none" : "inline"
     }));
-    g.appendChild(svgEl("path", {
+    body.appendChild(svgEl("path", {
       "data-heart": "1",
       d: "M 0 -62 C -18 -84 -36 -70 -10 -48 L 0 -36 L 10 -48 C 36 -70 18 -84 0 -62 Z",
       fill: "#CC79A7", stroke: ink, "stroke-width": 3,
@@ -1486,7 +1539,19 @@
       if (!g) continue;
       const pose = fishPose(id);
       const bob = fishBob(id);
-      g.setAttribute("transform", "translate(" + (pose.x * 1000) + " " + (pose.y * 1000 + bob) + ") scale(" + pose.face + " 1)");
+      const drawnX = pose.x * 1000;
+      const drawnY = pose.y * 1000 + bob;
+      if (swim[id]) {
+        if (swim[id].drawnX != null) {
+          swim[id].drawnVx = drawnX - swim[id].drawnX;
+          swim[id].drawnVy = drawnY - swim[id].drawnY;
+        }
+        swim[id].drawnX = drawnX;
+        swim[id].drawnY = drawnY;
+      }
+      g.setAttribute("transform", "translate(" + drawnX + " " + drawnY + ") scale(" + pose.face + " 1)");
+      const tilt = g.querySelector("[data-tilt]");
+      if (tilt) tilt.setAttribute("transform", "rotate(" + fishTilt(id).toFixed(2) + ")");
       const open = g.querySelector('[data-mouth="open"]');
       const shut = g.querySelector('[data-mouth="shut"]');
       const heart = g.querySelector("[data-heart]");
@@ -2701,7 +2766,12 @@
         const mark = node.querySelector('[data-mouth-point], [data-mouth="open"]');
         const lx = mark && mark.hasAttribute("cx") ? Number(mark.getAttribute("cx")) : 38;
         const ly = mark && mark.hasAttribute("cy") ? Number(mark.getAttribute("cy")) : 12;
-        return { x: Number(m[1]) + face * lx, y: Number(m[2]) + ly, cx: Number(m[1]), cy: Number(m[2]) };
+        const tiltNode = node.querySelector("[data-tilt]");
+        const tiltMatch = tiltNode ? /rotate\(\s*([-\d.eE]+)/.exec(tiltNode.getAttribute("transform") || "") : /rotate\(\s*([-\d.eE]+)/.exec(tr);
+        const tilt = tiltMatch ? Number(tiltMatch[1]) * Math.PI / 180 : 0;
+        const rx = lx * Math.cos(tilt) - ly * Math.sin(tilt);
+        const ry = lx * Math.sin(tilt) + ly * Math.cos(tilt);
+        return { x: Number(m[1]) + face * rx, y: Number(m[2]) + ry, cx: Number(m[1]), cy: Number(m[2]) };
       }
       function flakeMap() {
         const flakes = tankEl.querySelectorAll("[data-flake]");
@@ -2719,8 +2789,8 @@
       let prevHungry = {};
       const startHungry = state().fish;
       for (let i = 0; i < startHungry.length; i++) prevHungry[startHungry[i].id] = startHungry[i].hungry;
-      for (let n = 0; n < 40; n++) {
-        step(clock + 80);
+      for (let n = 0; n < 320; n++) {
+        step(clock + 10);
         const nowFlakes = flakeMap();
         const nowHungry = {};
         const snap = state().fish;
@@ -2755,6 +2825,163 @@
       }
       if (!sawEat) fail("feed-mouth", "No fish caught the falling food with its mouth.");
       waitUntilFed("feed-mouth");
+    });
+    run("feed-heart", function () {
+      function heartOn(id) {
+        const node = tankEl.querySelector('[data-fish="' + id + '"] [data-heart]');
+        return !!(node && node.getAttribute("display") !== "none");
+      }
+      resetInput();
+      seed(1);
+      start("little");
+      step(10000);
+      const startFish = state().fish;
+      for (let i = 0; i < startFish.length; i++) {
+        if (heartOn(startFish[i].id)) fail("feed-heart", startFish[i].id + " showed a heart before eating.");
+      }
+      advance(HUNGER_MS);
+      press("feed-heart", "tool-feed");
+      press("feed-heart", "food");
+      if (flakeCount() !== 4) {
+        fail("feed-heart", "Food did not drop 4 pieces.");
+        return;
+      }
+      let eater = "";
+      for (let n = 0; n < 80 && !eater; n++) {
+        step(clock + 80);
+        const snap = state().fish;
+        for (let i = 0; i < snap.length; i++) {
+          if (!snap[i].hungry) eater = snap[i].id;
+        }
+      }
+      if (!eater) {
+        fail("feed-heart", "No fish ate a piece of food.");
+        return;
+      }
+      if (!heartOn(eater)) fail("feed-heart", eater + " did not show a heart after eating.");
+    });
+    run("feed-excited", function () {
+      function places() {
+        const nodes = tankEl.querySelectorAll("[data-fish]");
+        const out = {};
+        for (let i = 0; i < nodes.length; i++) {
+          const tr = nodes[i].getAttribute("transform") || "";
+          const m = /translate\(\s*([-\d.eE]+)\s+([-\d.eE]+)/.exec(tr);
+          out[nodes[i].getAttribute("data-fish")] = m ? { x: Number(m[1]), y: Number(m[2]) } : null;
+        }
+        return out;
+      }
+      function travel(before, after) {
+        let sum = 0;
+        const ids = Object.keys(before);
+        for (let i = 0; i < ids.length; i++) {
+          const a = before[ids[i]];
+          const b = after[ids[i]];
+          if (!a || !b) return NaN;
+          sum += Math.hypot(b.x - a.x, b.y - a.y);
+        }
+        return sum;
+      }
+      resetInput();
+      seed(1);
+      start("little");
+      step(10000);
+      advance(HUNGER_MS);
+      const cruise0 = places();
+      step(clock + 500);
+      const cruise1 = places();
+      const cruise = travel(cruise0, cruise1);
+      press("feed-excited", "tool-feed");
+      press("feed-excited", "food");
+      if (flakeCount() !== 4) {
+        fail("feed-excited", "Food did not drop 4 pieces.");
+        return;
+      }
+      const chase0 = places();
+      const bursts = [];
+      for (let n = 0; n < 6; n++) {
+        const a = places();
+        step(clock + 80);
+        bursts.push(travel(a, places()));
+      }
+      const chase1 = places();
+      const chase = travel(chase0, chase1);
+      if (!(chase > cruise + 8)) fail("feed-excited", "The fish did not swim faster toward the food.");
+      let minBurst = Infinity;
+      let maxBurst = 0;
+      for (let i = 0; i < bursts.length; i++) {
+        if (!(bursts[i] > 0)) fail("feed-excited", "A fish stopped while food was falling.");
+        if (bursts[i] < minBurst) minBurst = bursts[i];
+        if (bursts[i] > maxBurst) maxBurst = bursts[i];
+      }
+      if (!(maxBurst > minBurst * 1.2)) fail("feed-excited", "The fish did not swim faster and slower toward the food.");
+      const flakes = tankEl.querySelectorAll("[data-flake]");
+      if (!flakes.length) return;
+      const hungry = state().fish;
+      for (let i = 0; i < hungry.length; i++) {
+        if (!hungry[i].hungry) continue;
+        const start = chase0[hungry[i].id];
+        const end = chase1[hungry[i].id];
+        if (!start || !end) {
+          fail("feed-excited", hungry[i].id + " had no place while chasing food.");
+          continue;
+        }
+        let startBest = Infinity;
+        let endBest = Infinity;
+        for (let f = 0; f < flakes.length; f++) {
+          const fx = Number(flakes[f].getAttribute("cx"));
+          const fy = Number(flakes[f].getAttribute("cy"));
+          startBest = Math.min(startBest, Math.hypot(start.x - fx, start.y - fy));
+          endBest = Math.min(endBest, Math.hypot(end.x - fx, end.y - fy));
+        }
+        if (!(endBest < startBest - 4)) fail("feed-excited", hungry[i].id + " did not swim more toward the food.");
+      }
+    });
+    run("swim-tilt", function () {
+      function poseOf(node) {
+        const tr = node.getAttribute("transform") || "";
+        const m = /translate\(\s*([-\d.eE]+)\s+([-\d.eE]+)/.exec(tr);
+        const tiltNode = node.querySelector("[data-tilt]");
+        const tiltSrc = tiltNode ? (tiltNode.getAttribute("transform") || "") : tr;
+        const r = /rotate\(\s*([-\d.eE]+)/.exec(tiltSrc);
+        return {
+          y: m ? Number(m[2]) : NaN,
+          tilt: r ? Number(r[1]) : 0
+        };
+      }
+      resetInput();
+      seed(1);
+      start("little");
+      step(10000);
+      const nodes = tankEl.querySelectorAll("[data-fish]");
+      const prev = {};
+      for (let i = 0; i < nodes.length; i++) prev[nodes[i].getAttribute("data-fish")] = poseOf(nodes[i]);
+      let sawUp = false;
+      let sawDown = false;
+      for (let n = 0; n < 50; n++) {
+        step(clock + 100);
+        const nowNodes = tankEl.querySelectorAll("[data-fish]");
+        for (let i = 0; i < nowNodes.length; i++) {
+          const id = nowNodes[i].getAttribute("data-fish");
+          const now = poseOf(nowNodes[i]);
+          const before = prev[id];
+          if (!before || !Number.isFinite(now.y) || !Number.isFinite(before.y)) {
+            fail("swim-tilt", id + " had no place to tilt from.");
+            continue;
+          }
+          const dy = now.y - before.y;
+          if (dy < -2) {
+            sawUp = true;
+            if (!(now.tilt < -1)) fail("swim-tilt", id + " did not tilt up while swimming up.");
+          }
+          if (dy > 2) {
+            sawDown = true;
+            if (!(now.tilt > 1)) fail("swim-tilt", id + " did not tilt down while swimming down.");
+          }
+          prev[id] = now;
+        }
+      }
+      if (!sawUp || !sawDown) fail("swim-tilt", "The fish did not swim both up and down.");
     });
     run("hunger-harmless", function () {
       const bands = ["tiny", "little", "shop", "rush"];
