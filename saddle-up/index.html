@@ -4006,9 +4006,24 @@
     });
   }
 
+  function cowFaceDir(cow, w, h) {
+    if (cow.entering) return -1;
+    if (cow.state === "loop") {
+      const pen = penRect(w, h);
+      return cow.xFrac * w >= pen.x + pen.w / 2 ? -1 : 1;
+    }
+    return cow.dir < 0 ? -1 : 1;
+  }
   function paintCow(cow, w, h) {
     const x = cow.xFrac * w;
     const y = cow.yFrac * h;
+    const face = cowFaceDir(cow, w, h);
+    ctx.save();
+    if (face < 0) {
+      ctx.translate(x, 0);
+      ctx.scale(-1, 1);
+      ctx.translate(-x, 0);
+    }
     if (artReady(ART.cow)) {
       const moving = !!(cow.entering || cow.state === "out" || cow.state === "loop");
       const gait = moving && !reduceMotion ? "walk" : "stand";
@@ -4029,6 +4044,7 @@
         ctx.lineWidth = 4;
         ctx.stroke();
       }
+      ctx.restore();
       return;
     }
     ctx.fillStyle = "#6b3a22";
@@ -4080,6 +4096,7 @@
       ctx.lineWidth = 4;
       ctx.stroke();
     }
+    ctx.restore();
   }
 
   function paintCattle(w, h) {

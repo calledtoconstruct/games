@@ -158,7 +158,7 @@ If a gaze daemon is listening at `ws://127.0.0.1:7081` (start it with `--ws 127.
 
 ## Music Maker
 
-A music game for ages 2 and up. Look at a bell or a drum to play it. Bells has four bells. Band adds more notes and a drum. Loop lets you put sounds on eight steps that play over and over. Studio adds a beats lane and a tempo. There are no wrong notes.
+A music game for ages 2 and up. Look at a bell or a drum to play it. Bells has four bells. Band adds more notes and a drum. Loop lets you put sounds on eight steps that play over and over. Studio has two lanes, tempo, and a 16-step song with left and right arrows. There are no wrong notes.
 
 Open `music-maker/index.html` in a browser, or play [Music Maker](https://calledtoconstruct.github.io/games/music-maker/).
 

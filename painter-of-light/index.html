@@ -648,7 +648,7 @@ const BANDS = {
       if (artReady(ART[thing.id])) {
         const sleepPic = svgPic("art/" + thing.id + ".png", 0.04, 0.04, 0.92, 0.92);
         sleepPic.setAttribute("opacity", "0.78");
-        sleepOver.appendChild(sleepPic);
+        off.appendChild(sleepPic);
         on.appendChild(svgPic("art/" + thing.id + ".png", 0.02, 0.02, 0.96, 0.96));
       } else {
         for (let s = 0; s < thing.off.length; s++) addShape(off, thing.off[s]);
@@ -746,10 +746,10 @@ const BANDS = {
       const live = isLive(thing);
       node.off.setAttribute("visibility", awakeNow ? "hidden" : "visible");
       node.on.setAttribute("visibility", awakeNow ? "visible" : "hidden");
-      if (node.sleepOver) node.sleepOver.setAttribute("visibility", awakeNow ? "hidden" : "visible");
+      if (node.sleepOver) node.sleepOver.setAttribute("visibility", "hidden");
       node.hole.setAttribute("visibility", awakeNow ? "visible" : "hidden");
       node.warm.setAttribute("opacity", awakeNow ? String(0.55 * (1 - fade)) : "0");
-      node.outline.setAttribute("visibility", awakeNow ? "hidden" : "visible");
+      node.outline.setAttribute("visibility", "hidden");
       node.outline.setAttribute("stroke-width", String(2 * unit));
       node.outline.setAttribute("stroke-dasharray", locked ? (8 * unit) + " " + (5 * unit) : (1.5 * unit) + " " + (4 * unit));
       paintEffect(node, thing, awakeNow);

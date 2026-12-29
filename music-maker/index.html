@@ -175,8 +175,8 @@
   <button id="tab-loop" type="button">Loop</button>
   <p id="lane-bells" hidden>Bells</p>
   <p id="lane-beats" hidden>Beats</p>
-  <button id="page-prev" type="button">Previous</button>
-  <button id="page-next" type="button">Next</button>
+  <button id="page-prev" type="button" aria-label="Left">←</button>
+  <button id="page-next" type="button" aria-label="Right">→</button>
   <button id="tempo-slow" type="button">Slow</button>
   <button id="tempo-medium" type="button">Medium</button>
   <button id="tempo-fast" type="button">Fast</button>
@@ -218,6 +218,8 @@
     rush:   { sounds: ["c", "d", "e", "g", "a", "drum", "shaker", "clap"], loop: "two", tempos: { slow: 500, medium: 400, fast: 300 } }
   };
   const SOUND_IDS = ["c", "d", "e", "g", "a", "hiC", "drum", "shaker", "clap"];
+  const STUDIO_STEPS = 16;
+  const LOOP_STEPS = 8;
   const STAR = (function () {
     const pts = [];
     for (let i = 0; i < 10; i++) {
@@ -309,9 +311,9 @@
   let dwellOffAt = 0;
   let trailOn = false;
   let selected = null;
-  let loopOne = blankSteps();
-  let bells = blankSteps();
-  let beats = blankSteps();
+  let loopOne = blankSteps(LOOP_STEPS);
+  let bells = blankSteps(STUDIO_STEPS);
+  let beats = blankSteps(STUDIO_STEPS);
   let playing = false;
   let playhead = null;
   let playOrigin = 0;
@@ -320,14 +322,34 @@
   let heard = [];
   let lastSound = null;
   let slotPage = 0;
+  let lastStudioVis = 8;
   let playTab = "sounds";
   let tempoName = "medium";
   let bounce = null;
   let layoutFault = "";
   const managed = [];
 
-  function blankSteps() {
-    return [null, null, null, null, null, null, null, null];
+  function blankSteps(count) {
+    const steps = [];
+    for (let i = 0; i < count; i++) steps.push(null);
+    return steps;
+  }
+  function stepLimit(lane) {
+    return lane === "one" ? LOOP_STEPS : STUDIO_STEPS;
+  }
+  function visibleStudioCount(w) {
+    return w >= 700 ? 8 : 4;
+  }
+  function studioPageCount(w) {
+    return STUDIO_STEPS / visibleStudioCount(w);
+  }
+  function studioPageButtons(w) {
+    const pages = studioPageCount(w);
+    const page = Math.max(0, Math.min(slotPage, pages - 1));
+    const ids = [];
+    if (page > 0) ids.push("page-prev");
+    if (page < pages - 1) ids.push("page-next");
+    return ids;
   }
   function reducedMotion() {
     return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -667,8 +689,8 @@
     managed.push(btn);
   }
   for (let i = 0; i < SOUND_IDS.length; i++) makeSound(SOUND_IDS[i]);
-  for (let i = 0; i < 8; i++) {
-    makeSlot("slot-" + i, "one", i);
+  for (let i = 0; i < LOOP_STEPS; i++) makeSlot("slot-" + i, "one", i);
+  for (let i = 0; i < STUDIO_STEPS; i++) {
     makeSlot("bell-" + i, "bells", i);
     makeSlot("beat-" + i, "beats", i);
   }
@@ -679,9 +701,9 @@
 
   function resetSitting() {
     selected = null;
-    loopOne = blankSteps();
-    bells = blankSteps();
-    beats = blankSteps();
+    loopOne = blankSteps(LOOP_STEPS);
+    bells = blankSteps(STUDIO_STEPS);
+    beats = blankSteps(STUDIO_STEPS);
     playing = false;
     playhead = null;
     playOrigin = 0;
@@ -796,7 +818,7 @@
   }
   function placeAt(lane, index) {
     const arr = laneArray(lane);
-    if (!arr || index < 0 || index > 7 || !selected) {
+    if (!arr || index < 0 || index >= stepLimit(lane) || !selected) {
       render();
       return;
     }
@@ -813,9 +835,9 @@
     render();
   }
   function clearAll() {
-    loopOne = blankSteps();
-    bells = blankSteps();
-    beats = blankSteps();
+    loopOne = blankSteps(LOOP_STEPS);
+    bells = blankSteps(STUDIO_STEPS);
+    beats = blankSteps(STUDIO_STEPS);
     render();
   }
   function togglePlay() {
@@ -861,12 +883,13 @@
     render();
   }
   function flipPage(dir) {
-    if (!(level === "rush" && window.innerWidth < 700)) {
+    if (level !== "rush") {
       render();
       return;
     }
+    const pages = studioPageCount(window.innerWidth);
     const next = slotPage + dir;
-    if (next < 0 || next > 1) {
+    if (next < 0 || next >= pages) {
       render();
       return;
     }
@@ -898,12 +921,28 @@
     if (n <= loopGen) return;
     if (n > loopGen + 64) n = loopGen + 64;
     for (let ev = loopGen + 1; ev <= n; ev++) {
-      const idx = (ev - 1) % 8;
+      const idx = (ev - 1) % (level === "rush" ? STUDIO_STEPS : LOOP_STEPS);
       playhead = idx;
       remember(visits, idx);
       fireStep(idx);
     }
     loopGen = n;
+    if (level === "rush") followPlayhead();
+  }
+  function followPlayhead() {
+    if (level !== "rush" || playhead === null) return;
+    slotPage = Math.floor(playhead / visibleStudioCount(window.innerWidth));
+  }
+  function clampStudioPage(w) {
+    const vis = visibleStudioCount(w);
+    if (level === "rush") {
+      if (playing && playhead !== null) slotPage = Math.floor(playhead / vis);
+      else slotPage = Math.floor((slotPage * lastStudioVis) / vis);
+      const pages = studioPageCount(w);
+      if (slotPage > pages - 1) slotPage = pages - 1;
+      if (slotPage < 0) slotPage = 0;
+    }
+    lastStudioVis = vis;
   }
 
   function intersects(a, b) {
@@ -1202,7 +1241,7 @@
     let pageStart = 0;
     let pageCount = 8;
     const slotCols = wide ? 8 : 4;
-    const paging = loop === "two" && !wide;
+    const paging = loop === "two" && STUDIO_STEPS > visibleStudioCount(w);
     if (loop) {
       slotWant = wide ? 100 : 80;
       slotW = cellWidth(slotCols, bounds, wide ? 100 : 83);
@@ -1211,10 +1250,14 @@
         return null;
       }
       if (paging) {
-        pageStart = Math.max(0, Math.min(slotPage, 1)) * 4;
-        pageCount = 4;
+        const vis = visibleStudioCount(w);
+        const pages = studioPageCount(w);
+        pageStart = Math.max(0, Math.min(slotPage, pages - 1)) * vis;
+        pageCount = vis;
+        lastStudioVis = vis;
       }
     }
+    const pageIds = paging ? studioPageButtons(w) : [];
     function soundParts() {
       const parts = [];
       for (let i = 0; i < soundRows.length; i++) parts.push(rowPart(soundRows[i], spec.cols, soundW, spec.h));
@@ -1265,7 +1308,7 @@
       const slotsP = slotParts(true);
       for (let i = 0; i < slotsP.length; i++) stacked.push(slotsP[i]);
       const extra = controlParts([
-        ["page-prev", "page-next"],
+        pageIds,
         ["tempo-slow", "tempo-medium", "tempo-fast"],
         ["play-toggle", "clear", "done"]
       ]);
@@ -1282,7 +1325,7 @@
       if (playTab === "loop") {
         body = slotParts(true);
         const rows = controlParts([
-          ["page-prev", "page-next"],
+          pageIds,
           ["tempo-slow", "tempo-medium", "tempo-fast"],
           ["play-toggle", "clear", "done"]
         ]);
@@ -1302,14 +1345,13 @@
     if (loop) {
       const slotsP = slotParts(true);
       parts = parts.concat(slotsP);
-      if (paging) {
-        const page = controlParts([["page-prev", "page-next"]]);
-        if (!page) return null;
-        parts = parts.concat(page);
-      }
     }
+    const tempoRow = [];
+    if (paging && pageIds.indexOf("page-prev") >= 0) tempoRow.push("page-prev");
+    tempoRow.push("tempo-slow", "tempo-medium", "tempo-fast");
+    if (paging && pageIds.indexOf("page-next") >= 0) tempoRow.push("page-next");
     const controls = loop === "two"
-      ? [["tempo-slow", "tempo-medium", "tempo-fast"], ["play-toggle", "clear", "done"]]
+      ? [tempoRow, ["play-toggle", "clear", "done"]]
       : loop === "one"
         ? [["play-toggle", "clear", "done"]]
         : [["done"]];
@@ -1318,9 +1360,11 @@
     if (split) placed = tryList(parts.concat(split));
     if (!placed && loop === "two") {
       const bare = soundParts().concat(slotParts(false));
-      const merged = controlParts([[
-        "tempo-slow", "tempo-medium", "tempo-fast", "play-toggle", "clear", "done"
-      ]]);
+      const mergedIds = [];
+      if (paging && pageIds.indexOf("page-prev") >= 0) mergedIds.push("page-prev");
+      mergedIds.push("tempo-slow", "tempo-medium", "tempo-fast", "play-toggle", "clear", "done");
+      if (paging && pageIds.indexOf("page-next") >= 0) mergedIds.push("page-next");
+      const merged = controlParts([mergedIds]);
       if (merged) placed = tryList(bare.concat(merged));
     }
     if (!placed && loop !== "two") {
@@ -1388,7 +1432,7 @@
     const lane = btn.getAttribute("data-lane");
     const index = +btn.getAttribute("data-index");
     const arr = laneArray(lane);
-    if (!arr || !(index >= 0 && index < 8)) return null;
+    if (!arr || !(index >= 0 && index < stepLimit(lane))) return null;
     return arr[index];
   }
   function syncSlot(btn) {
@@ -2371,28 +2415,29 @@
       tapId("sound-c");
       openTab("tab-loop");
       tapId("bell-0");
+      if (targetById(centers().targets, "bell-15")) tapId("bell-15");
       tapId("tempo-slow");
       if (state().tempo !== 500) fail("rush-tempo", "Slow was not 500 ms per step.");
       const t0 = 200000;
       step(t0);
       tapId("play-toggle");
       if (!state().playing) fail("rush-tempo", "Play did not start.");
-      step(t0 + 4000);
+      step(t0 + 8000);
       const slow = state();
-      if (slow.visits.join(",") !== "0,1,2,3,4,5,6,7") fail("rush-tempo", "4000 ms at Slow did not advance through all 8 slots once.");
-      if (slow.playhead !== 7) fail("rush-tempo", "The playhead did not finish on the last slot.");
+      if (slow.visits.join(",") !== "0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15") fail("rush-tempo", "8000 ms at Slow did not advance through all 16 slots once.");
+      if (slow.playhead !== 15) fail("rush-tempo", "The playhead did not finish on the last slot.");
       const visitsSlow = slow.visits.length;
       const heardSlow = slow.heard.length;
       tapId("tempo-fast");
       if (state().tempo !== 300) fail("rush-tempo", "Fast was not 300 ms per step.");
       if (state().visits.length !== visitsSlow || state().heard.length !== heardSlow) fail("rush-tempo", "Changing tempo scheduled notes.");
-      step(t0 + 4000 + 299);
+      step(t0 + 8000 + 299);
       if (state().visits.length !== visitsSlow || state().heard.length !== heardSlow) fail("rush-tempo", "Speeding up scheduled a backlog of notes.");
-      step(t0 + 4000 + 300);
+      step(t0 + 8000 + 300);
       const sped = state();
       if (sped.visits.length !== visitsSlow + 1 || sped.visits[sped.visits.length - 1] !== 0) fail("rush-tempo", "The next step did not wait one fast interval.");
       if (sped.heard.length !== heardSlow + 1) fail("rush-tempo", "The next step did not play its sound.");
-      const fastMark = t0 + 4000 + 300;
+      const fastMark = t0 + 8000 + 300;
       tapId("tempo-slow");
       if (state().tempo !== 500) fail("rush-tempo", "Slow did not return to 500 ms per step.");
       if (state().visits.length !== sped.visits.length) fail("rush-tempo", "Slowing down scheduled notes.");
@@ -2410,6 +2455,49 @@
       const resumed = state();
       if (resumed.visits.length !== slowed.visits.length + 1) fail("rush-tempo", "The loop did not resume one step after a 120s gap.");
       if (resumed.heard.length !== slowed.heard.length) fail("rush-tempo", "The empty step after a 120s gap played a sound.");
+    });
+    run("studio-arrows", function () {
+      resetInput();
+      start("rush");
+      openTab("tab-loop");
+      if (targetById(centers().targets, "page-prev")) tapId("page-prev");
+      if (state().page !== 0) fail("studio-arrows", "Left on the first window moved the view.");
+      tapId("page-next");
+      if (state().page !== 1) fail("studio-arrows", "Right did not move to the next window.");
+    });
+    run("studio-follow", function () {
+      resetInput();
+      start("rush");
+      openTab("tab-sounds");
+      tapId("sound-c");
+      openTab("tab-loop");
+      tapId("bell-0");
+      tapId("tempo-fast");
+      const t0 = 300000;
+      step(t0);
+      tapId("play-toggle");
+      step(t0 + 300 * 9);
+      const snap = state();
+      if (snap.playhead !== 8) fail("studio-follow", "The playhead did not reach step 9.");
+      if (window.innerWidth >= 700 && snap.page !== 1) fail("studio-follow", "The wide view did not follow the playhead onto steps 9 to 16.");
+      if (window.innerWidth < 700 && snap.page !== 2) fail("studio-follow", "The narrow view did not follow the playhead onto steps 9 to 12.");
+    });
+    run("studio-length", function () {
+      resetInput();
+      start("rush");
+      if (!state().bells || state().bells.length !== 16 || state().beats.length !== 16) {
+        fail("studio-length", "Studio did not keep 16 steps on both lanes.");
+      }
+      openTab("tab-sounds");
+      tapId("sound-c");
+      openTab("tab-loop");
+      while (targetById(centers().targets, "page-next")) tapId("page-next");
+      tapId("bell-15");
+      if (state().bells[15] !== "c") fail("studio-length", "A bell did not place on Studio step 16.");
+      tapId("clear");
+      if (state().bells[15] !== null || state().beats[0] !== null) fail("studio-length", "Clear all left a Studio step filled.");
+      start("shop");
+      if (!state().steps || state().steps.length !== 8) fail("studio-length", "Loop lost its 8 steps.");
     });
     run("sizes", function () {
       resetInput();
@@ -2457,14 +2545,16 @@
             if (!page0.ok) fail("sizes", band + " loop page 0 at " + w + " by " + h + " was not ok. " + (page0.fault || ""));
             else {
               checkBoxes(page0.targets, w, h, band + " page 0");
-              expectIds(page0.targets, ["bell-0", "bell-1", "bell-2", "bell-3", "beat-0", "beat-1", "beat-2", "beat-3", "page-prev", "page-next"], band + " page 0");
+              expectIds(page0.targets, ["bell-0", "bell-1", "bell-2", "bell-3", "beat-0", "beat-1", "beat-2", "beat-3", "page-next"], band + " page 0");
+              if (targetById(page0.targets, "page-prev")) fail("sizes", band + " page 0 showed Left at " + w + " by " + h + ".");
             }
-            slotPage = 1;
+            slotPage = 3;
             const page1 = targetsAt(w, h);
-            if (!page1.ok) fail("sizes", band + " loop page 1 at " + w + " by " + h + " was not ok. " + (page1.fault || ""));
+            if (!page1.ok) fail("sizes", band + " loop last page at " + w + " by " + h + " was not ok. " + (page1.fault || ""));
             else {
-              checkBoxes(page1.targets, w, h, band + " page 1");
-              expectIds(page1.targets, ["bell-4", "bell-5", "bell-6", "bell-7", "beat-4", "beat-5", "beat-6", "beat-7", "page-prev", "page-next"], band + " page 1");
+              checkBoxes(page1.targets, w, h, band + " last page");
+              expectIds(page1.targets, ["bell-12", "bell-13", "bell-14", "bell-15", "beat-12", "beat-13", "beat-14", "beat-15", "page-prev"], band + " last page");
+              if (targetById(page1.targets, "page-next")) fail("sizes", band + " last page showed Right at " + w + " by " + h + ".");
             }
             playTab = "sounds";
             slotPage = 0;
@@ -2485,7 +2575,24 @@
                   slots.push("bell-" + s);
                   slots.push("beat-" + s);
                 }
+                slots.push("page-next");
                 expectIds(lay.targets, slots, band);
+                if (targetById(lay.targets, "page-prev")) fail("sizes", band + " first window showed Left at " + w + " by " + h + ".");
+                slotPage = 1;
+                const last = targetsAt(w, h);
+                if (!last.ok) fail("sizes", band + " last window at " + w + " by " + h + " was not ok. " + (last.fault || ""));
+                else {
+                  checkBoxes(last.targets, w, h, band + " last window");
+                  const later = [];
+                  for (let s = 8; s < 16; s++) {
+                    later.push("bell-" + s);
+                    later.push("beat-" + s);
+                  }
+                  later.push("page-prev");
+                  expectIds(last.targets, later, band + " last window");
+                  if (targetById(last.targets, "page-next")) fail("sizes", band + " last window showed Right at " + w + " by " + h + ".");
+                }
+                slotPage = 0;
               }
             }
           }
@@ -2614,7 +2721,10 @@
 
   loadArt();
   render();
-  function onViewport() { render(); }
+  function onViewport() {
+    clampStudioPage(window.innerWidth);
+    render();
+  }
   window.addEventListener("resize", onViewport);
   window.addEventListener("orientationchange", onViewport);
   if (window.visualViewport) window.visualViewport.addEventListener("resize", onViewport);
