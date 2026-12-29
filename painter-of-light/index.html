@@ -129,10 +129,10 @@
     <p>Look, tap, or touch. Light follows you.</p>
     <p>Wake sleeping things. Ages 2 and up.</p>
   </div>
-  <button id="tiny" type="button" aria-pressed="true"><b>Little Light</b><small>Ages 2 to 3. A big glow, three things.</small></button>
-  <button id="little" type="button" aria-pressed="false"><b>Lamp Light</b><small>Ages 4 to 5. Four things in the room.</small></button>
-  <button id="shop" type="button" aria-pressed="false"><b>Morning Light</b><small>Ages 6 to 8. Some things wait for others.</small></button>
-  <button id="rush" type="button" aria-pressed="false"><b>Starlight</b><small>Ages 9 and up. Darker rooms, smaller glow.</small></button>
+  <button id="tiny" type="button" aria-pressed="true"><b>Little Light</b><small>Ages 2 to 3. A big glow, three things, two rooms.</small></button>
+  <button id="little" type="button" aria-pressed="false"><b>Lamp Light</b><small>Ages 4 to 5. Four things, three rooms.</small></button>
+  <button id="shop" type="button" aria-pressed="false"><b>Morning Light</b><small>Ages 6 to 8. Five things. Some wait.</small></button>
+  <button id="rush" type="button" aria-pressed="false"><b>Starlight</b><small>Ages 9 and up. Six things, darker rooms.</small></button>
   <button id="lets-go" type="button">Let's go</button>
 </section>
 <div id="play" hidden>
@@ -164,7 +164,13 @@ const SCENES = [
         on:  [{c:[.5,.5,.4],f:"#fffdf6",s:"#2c2416",w:.04},{l:[.5,.5,.5,.2],s:"#2c2416",w:.05},{l:[.5,.5,.72,.5],s:"#2c2416",w:.05}] },
       { id: "plant", cell: [0,3], effect: "rise", tone: 440, after: "window",
         off: [{p:[[.3,.6],[.7,.6],[.65,.95],[.35,.95]],f:"#D55E00"},{e:[.5,.5,.08,.15],f:"#3f6b45"}],
-        on:  [{p:[[.3,.6],[.7,.6],[.65,.95],[.35,.95]],f:"#D55E00"},{e:[.35,.35,.15,.25],f:"#009E73"},{e:[.65,.35,.15,.25],f:"#009E73"},{e:[.5,.25,.1,.25],f:"#009E73"}] }
+        on:  [{p:[[.3,.6],[.7,.6],[.65,.95],[.35,.95]],f:"#D55E00"},{e:[.35,.35,.15,.25],f:"#009E73"},{e:[.65,.35,.15,.25],f:"#009E73"},{e:[.5,.25,.1,.25],f:"#009E73"}] },
+      { id: "nightlight", cell: [0,0], effect: "glow", tone: 392, after: "cat",
+        off: [{c:[.5,.5,.3],f:"#7a7a7a"}],
+        on:  [{c:[.5,.5,.3],f:"#F0E442"},{p:[[.5,.3],[.56,.45],[.7,.45],[.58,.55],[.62,.7],[.5,.6],[.38,.7],[.42,.55],[.3,.45],[.44,.45]],f:"#fffdf6"}] },
+      { id: "teddy", cell: [2,1], effect: "blink", tone: 262, after: "lamp",
+        off: [{c:[.5,.62,.3],f:"#8C5A2B"},{c:[.5,.3,.2],f:"#8C5A2B"},{c:[.33,.15,.08],f:"#8C5A2B"},{c:[.67,.15,.08],f:"#8C5A2B"}],
+        on:  [{c:[.5,.62,.3],f:"#C89B5B"},{c:[.5,.3,.2],f:"#C89B5B"},{c:[.33,.15,.08],f:"#C89B5B"},{c:[.67,.15,.08],f:"#C89B5B"},{c:[.43,.28,.03],f:"#2c2416"},{c:[.57,.28,.03],f:"#2c2416"},{e:[.5,.38,.06,.04],f:"#8C5A2B"}] }
     ] },
   { id: "kitchen", name: "Kitchen", ending: "Breakfast is ready.",
     background: [{r:[0,0,1,.55,0],f:"#efe3c6"},{r:[0,.55,1,.08,0],f:"#8C5A2B"},{r:[0,.63,1,.37,0],f:"#d8c49a"},{r:[.04,.08,.22,.16,.02],f:"#c9b48a"},{r:[.72,.08,.22,.2,.02],f:"#b08958"},{c:[.82,.78,.05],f:"#8a6230"}],
@@ -183,7 +189,13 @@ const SCENES = [
         on:  [{r:[.1,.3,.8,.55,.06],f:"#D55E00"},{c:[.35,.58,.15],f:"#2c2416"},{l:[.6,.45,.8,.45],s:"#fffdf6",w:.04},{l:[.6,.58,.8,.58],s:"#fffdf6",w:.04}] },
       { id: "bowl", cell: [1,3], effect: "glow", tone: 440, after: "kettle",
         off: [{p:[[.1,.45],[.9,.45],[.7,.85],[.3,.85]],f:"#8a7a5a"}],
-        on:  [{e:[.5,.45,.38,.1],f:"#F0E442"},{p:[[.1,.45],[.9,.45],[.7,.85],[.3,.85]],f:"#CC79A7"}] }
+        on:  [{e:[.5,.45,.38,.1],f:"#F0E442"},{p:[[.1,.45],[.9,.45],[.7,.85],[.3,.85]],f:"#CC79A7"}] },
+      { id: "lamp", cell: [3,3], effect: "glow", tone: 330,
+        off: [{p:[[.3,.1],[.7,.1],[.85,.45],[.15,.45]],f:"#8a7a5a"},{r:[.45,.45,.1,.4,0],f:"#2c2416"},{r:[.25,.85,.5,.08,.02],f:"#2c2416"}],
+        on:  [{p:[[.3,.1],[.7,.1],[.85,.45],[.15,.45]],f:"#F0E442"},{c:[.5,.28,.08],f:"#fff6df"},{r:[.45,.45,.1,.4,0],f:"#2c2416"},{r:[.25,.85,.5,.08,.02],f:"#2c2416"}] },
+      { id: "plant", cell: [0,0], effect: "rise", tone: 440, after: "window",
+        off: [{p:[[.3,.6],[.7,.6],[.65,.95],[.35,.95]],f:"#D55E00"},{e:[.5,.5,.08,.15],f:"#3f6b45"}],
+        on:  [{p:[[.3,.6],[.7,.6],[.65,.95],[.35,.95]],f:"#D55E00"},{e:[.35,.35,.15,.25],f:"#009E73"},{e:[.65,.35,.15,.25],f:"#009E73"},{e:[.5,.25,.1,.25],f:"#009E73"}] }
     ] },
   { id: "garden", name: "Night garden", ending: "The garden says goodnight.",
     background: [{r:[0,0,1,.55,0],f:"#2a3a63"},{r:[0,.55,1,.45,0],f:"#4f7a4a"},{c:[.12,.12,.015],f:"#fffdf6"},{c:[.28,.08,.012],f:"#fffdf6"},{c:[.46,.16,.01],f:"#fffdf6"},{c:[.7,.1,.014],f:"#fffdf6"},{e:[.2,.7,.18,.06],f:"#3d6a3a"},{e:[.78,.78,.2,.07],f:"#3d6a3a"}],
@@ -202,7 +214,13 @@ const SCENES = [
         on:  [{r:[.3,.3,.4,.55,.06],f:"#cfe8c0"},{r:[.32,.22,.36,.08,.02],f:"#2c2416"},{c:[.42,.5,.04],f:"#F0E442"},{c:[.58,.62,.04],f:"#F0E442"},{c:[.48,.72,.04],f:"#F0E442"}] },
       { id: "frog", cell: [3,3], effect: "rise", tone: 330, after: "lantern",
         off: [{e:[.5,.75,.4,.12],f:"#2a4a6a"},{e:[.5,.62,.2,.12],f:"#3a5a3a"}],
-        on:  [{e:[.5,.75,.4,.12],f:"#56B4E9"},{e:[.5,.5,.25,.15],f:"#009E73"},{c:[.4,.4,.06],f:"#fffdf6"},{c:[.6,.4,.06],f:"#fffdf6"}] }
+        on:  [{e:[.5,.75,.4,.12],f:"#56B4E9"},{e:[.5,.5,.25,.15],f:"#009E73"},{c:[.4,.4,.06],f:"#fffdf6"},{c:[.6,.4,.06],f:"#fffdf6"}] },
+      { id: "plant", cell: [0,3], effect: "rise", tone: 440,
+        off: [{p:[[.3,.6],[.7,.6],[.65,.95],[.35,.95]],f:"#D55E00"},{e:[.5,.5,.08,.15],f:"#3f6b45"}],
+        on:  [{p:[[.3,.6],[.7,.6],[.65,.95],[.35,.95]],f:"#D55E00"},{e:[.35,.35,.15,.25],f:"#009E73"},{e:[.65,.35,.15,.25],f:"#009E73"},{e:[.5,.25,.1,.25],f:"#009E73"}] },
+      { id: "teddy", cell: [1,0], effect: "blink", tone: 262, after: "owl",
+        off: [{c:[.5,.62,.3],f:"#8C5A2B"},{c:[.5,.3,.2],f:"#8C5A2B"},{c:[.33,.15,.08],f:"#8C5A2B"},{c:[.67,.15,.08],f:"#8C5A2B"}],
+        on:  [{c:[.5,.62,.3],f:"#C89B5B"},{c:[.5,.3,.2],f:"#C89B5B"},{c:[.33,.15,.08],f:"#C89B5B"},{c:[.67,.15,.08],f:"#C89B5B"},{c:[.43,.28,.03],f:"#2c2416"},{c:[.57,.28,.03],f:"#2c2416"},{e:[.5,.38,.06,.04],f:"#8C5A2B"}] }
     ] },
   { id: "toyroom", name: "Toy room", ending: "The toys are awake.",
     background: [{r:[0,0,1,.6,0],f:"#e3d6f0"},{r:[0,.6,1,.4,0],f:"#c9a77a"},{r:[.06,.08,.2,.14,.03],f:"#d7c4ea"},{c:[.86,.16,.05],f:"#CC79A7"},{r:[.7,.7,.22,.12,.03],f:"#b08958"}],
@@ -221,14 +239,20 @@ const SCENES = [
         on:  [{r:[.1,.45,.6,.3,.04],f:"#0072B2"},{r:[.55,.25,.2,.25,.02],f:"#D55E00"},{c:[.25,.8,.08],f:"#2c2416"},{c:[.55,.8,.08],f:"#2c2416"}] },
       { id: "rocket", cell: [1,1], effect: "rise", tone: 523, after: "musicbox",
         off: [{p:[[.5,.05],[.68,.35],[.68,.8],[.32,.8],[.32,.35]],f:"#6a6a6a"}],
-        on:  [{p:[[.5,.05],[.68,.35],[.68,.8],[.32,.8],[.32,.35]],f:"#fffdf6",s:"#D55E00",w:.04},{c:[.5,.4,.08],f:"#56B4E9"},{p:[[.38,.8],[.62,.8],[.5,.98]],f:"#E69F00"}] }
+        on:  [{p:[[.5,.05],[.68,.35],[.68,.8],[.32,.8],[.32,.35]],f:"#fffdf6",s:"#D55E00",w:.04},{c:[.5,.4,.08],f:"#56B4E9"},{p:[[.38,.8],[.62,.8],[.5,.98]],f:"#E69F00"}] },
+      { id: "lamp", cell: [3,1], effect: "glow", tone: 330,
+        off: [{p:[[.3,.1],[.7,.1],[.85,.45],[.15,.45]],f:"#8a7a5a"},{r:[.45,.45,.1,.4,0],f:"#2c2416"},{r:[.25,.85,.5,.08,.02],f:"#2c2416"}],
+        on:  [{p:[[.3,.1],[.7,.1],[.85,.45],[.15,.45]],f:"#F0E442"},{c:[.5,.28,.08],f:"#fff6df"},{r:[.45,.45,.1,.4,0],f:"#2c2416"},{r:[.25,.85,.5,.08,.02],f:"#2c2416"}] },
+      { id: "cat", cell: [2,0], effect: "stretch", tone: 262, after: "nightlight",
+        off: [{e:[.5,.65,.4,.2],f:"#E69F00"},{c:[.2,.55,.15],f:"#E69F00"},{l:[.12,.55,.2,.55],s:"#2c2416",w:.03}],
+        on:  [{e:[.55,.6,.4,.18],f:"#E69F00"},{c:[.18,.42,.16],f:"#E69F00"},{p:[[.08,.32],[.1,.18],[.18,.28]],f:"#E69F00"},{p:[[.2,.28],[.28,.16],[.3,.3]],f:"#E69F00"},{c:[.14,.42,.03],f:"#2c2416"},{c:[.22,.42,.03],f:"#2c2416"},{e:[.78,.62,.16,.06],f:"#C89B5B"}] }
     ] }
 ];
 const BANDS = {
   tiny:   { count: 3, radius: 0.35, dark: 0.70, order: false, scenes: 2 },
   little: { count: 4, radius: 0.30, dark: 0.78, order: false, scenes: 3 },
-  shop:   { count: 5, radius: 0.25, dark: 0.85, order: true,  scenes: 3 },
-  rush:   { count: 5, radius: 0.20, dark: 0.90, order: true,  scenes: 4 }
+  shop:   { count: 5, radius: 0.25, dark: 0.85, order: true,  scenes: 4 },
+  rush:   { count: 6, radius: 0.20, dark: 0.90, order: true,  scenes: 4 }
 };
 
 
@@ -252,7 +276,7 @@ const BANDS = {
   function artReady(img) {
     return !!(img && img.complete && img.naturalWidth);
   }
-  function drawCover(img, x, y, w, h) {
+  function drawCover(ctx, img, x, y, w, h) {
     const scale = Math.max(w / img.naturalWidth, h / img.naturalHeight);
     const dw = img.naturalWidth * scale;
     const dh = img.naturalHeight * scale;
@@ -308,6 +332,8 @@ const BANDS = {
   let picture = null;
   let pin = null;
   let counter = 1;
+  let sittingRng = null;
+  let sittingScenes = [];
   let checking = false;
   let suppressReconnect = false;
   let ac = null;
@@ -352,15 +378,123 @@ const BANDS = {
     counter += 1;
     return s >>> 0;
   }
+  function makeRng(seed) {
+    let state = seed >>> 0;
+    return {
+      uint: function () {
+        state = (state + 0x6D2B79F5) >>> 0;
+        let t = Math.imul(state ^ (state >>> 15), state | 1);
+        t = t ^ (t + Math.imul(t ^ (t >>> 7), t | 61));
+        return (t ^ (t >>> 14)) >>> 0;
+      }
+    };
+  }
+  function rngInt(rng, lo, hi) {
+    return lo + (rng.uint() % (hi - lo + 1));
+  }
+  function rngShuffle(rng, items) {
+    const a = items.slice();
+    for (let i = a.length - 1; i >= 1; i--) {
+      const j = rngInt(rng, 0, i);
+      const tmp = a[i];
+      a[i] = a[j];
+      a[j] = tmp;
+    }
+    return a;
+  }
+  function allCells() {
+    const cells = [];
+    for (let y = 0; y < 4; y++) {
+      for (let x = 0; x < 4; x++) cells.push([x, y]);
+    }
+    return cells;
+  }
+  function cloneThing(thing, cell) {
+    return {
+      id: thing.id,
+      cell: [cell[0], cell[1]],
+      effect: thing.effect,
+      tone: thing.tone,
+      after: thing.after || "",
+      off: thing.off,
+      on: thing.on
+    };
+  }
+  function thingById(pool, id) {
+    for (let i = 0; i < pool.length; i++) if (pool[i].id === id) return pool[i];
+    return null;
+  }
+  function pickThings(rng, pool, spec) {
+    const shuffled = rngShuffle(rng, pool);
+    const picked = shuffled.slice(0, Math.min(spec.count, pool.length));
+    if (spec.order) {
+      const have = {};
+      for (let i = 0; i < picked.length; i++) have[picked[i].id] = true;
+      for (let i = 0; i < picked.length; i++) {
+        const need = picked[i].after;
+        if (!need || have[need]) continue;
+        const pre = thingById(pool, need);
+        if (!pre) {
+          picked[i] = cloneThing(picked[i], picked[i].cell || [0, 0]);
+          picked[i].after = "";
+          continue;
+        }
+        let replaced = false;
+        for (let j = picked.length - 1; j >= 0; j--) {
+          if (picked[j].id === picked[i].id) continue;
+          if (picked[j].after) continue;
+          let needed = false;
+          for (let k = 0; k < picked.length; k++) if (picked[k].after === picked[j].id) needed = true;
+          if (needed) continue;
+          have[picked[j].id] = false;
+          picked[j] = pre;
+          have[pre.id] = true;
+          replaced = true;
+          break;
+        }
+        if (!replaced) {
+          picked[i] = cloneThing(picked[i], picked[i].cell || [0, 0]);
+          picked[i].after = "";
+        }
+      }
+    }
+    const cells = rngShuffle(rng, allCells());
+    const out = [];
+    for (let i = 0; i < picked.length; i++) out.push(cloneThing(picked[i], cells[i]));
+    return out;
+  }
+  function dealScene() {
+    const src = sittingScenes[sceneIndex];
+    scene = {
+      id: src.id,
+      name: src.name,
+      ending: src.ending,
+      background: src.background,
+      things: pickThings(sittingRng, src.things, BANDS[level])
+    };
+  }
+  function beginSitting() {
+    sittingRng = makeRng(takePageSeed());
+    sittingScenes = rngShuffle(sittingRng, SCENES).slice(0, BANDS[level].scenes);
+    sceneIndex = 0;
+    dealScene();
+  }
+  function sceneById(id) {
+    for (let i = 0; i < SCENES.length; i++) if (SCENES[i].id === id) return SCENES[i];
+    return null;
+  }
   function activeThings() {
     if (!scene) return [];
-    const spec = BANDS[level];
-    return scene.things.slice(0, spec.count);
+    return scene.things;
   }
   function isAwake(id) { return awake.indexOf(id) >= 0; }
   function isLocked(thing) {
     if (!BANDS[level].order) return false;
     if (!thing.after) return false;
+    const things = activeThings();
+    let present = false;
+    for (let i = 0; i < things.length; i++) if (things[i].id === thing.after) present = true;
+    if (!present) return false;
     return awake.indexOf(thing.after) < 0;
   }
   function isLive(thing) {
@@ -855,7 +989,7 @@ const BANDS = {
     ctx.fillRect(0, 0, w, h);
     const menuPic = scene && ART[scene.id] ? ART[scene.id] : ART.bedroom;
     if (screen !== "play" && artReady(menuPic)) {
-      drawCover(menuPic, 0, 0, w, h);
+      drawCover(ctx, menuPic, 0, 0, w, h);
       ctx.fillStyle = "rgba(244, 240, 216, 0.28)";
       ctx.fillRect(0, 0, w, h);
     }
@@ -914,7 +1048,8 @@ const BANDS = {
     place(eyesEl, eyesBox(w));
     eyesEl.hidden = !eyesOn();
     if (screen === "play" && scene) {
-      const key = scene.id + "|" + level;
+      const ids = activeThings().map(function (t) { return t.id + ":" + t.cell[0] + "," + t.cell[1]; }).join("|");
+      const key = scene.id + "|" + level + "|" + ids;
       if (key !== mountKey) {
         mountScene();
         mountKey = key;
@@ -954,9 +1089,7 @@ const BANDS = {
       return;
     }
     level = band;
-    takePageSeed();
-    sceneIndex = 0;
-    scene = SCENES[0];
+    beginSitting();
     awake = [];
     awakeAt = {};
     litAt = null;
@@ -969,18 +1102,23 @@ const BANDS = {
     awakeAt = {};
     litAt = null;
     mountKey = "";
-    if (next >= BANDS[level].scenes || next >= SCENES.length) {
+    if (next >= sittingScenes.length || next >= BANDS[level].scenes) {
       sceneIndex = next;
       scene = null;
       go("rest");
       return;
     }
     sceneIndex = next;
-    scene = SCENES[sceneIndex];
+    dealScene();
     render();
   }
   function state() {
     const things = activeThings().map(function (t) { return t.id; });
+    const locks = [];
+    const liveThings = activeThings();
+    for (let i = 0; i < liveThings.length; i++) {
+      if (liveThings[i].after) locks.push({ id: liveThings[i].id, after: liveThings[i].after });
+    }
     const snap = {
       level: level,
       screen: screen,
@@ -991,7 +1129,8 @@ const BANDS = {
       cap: BANDS[level].scenes,
       things: things,
       awake: awake.slice(),
-      order: BANDS[level].order
+      order: BANDS[level].order,
+      locks: locks
     };
     render();
     return snap;
@@ -1786,19 +1925,41 @@ const BANDS = {
     });
     run("order", function () {
       function listed(id) { return !!targetById(centers().targets, "thing-" + id); }
+      function wakeLive() {
+        let guard = 0;
+        while (guard < 12) {
+          const live = centers().targets.filter(function (t) { return t.play; });
+          if (!live.length) break;
+          tap(live[0].nx, live[0].ny);
+          guard += 1;
+        }
+      }
       resetInput();
       seed(1);
       start("shop");
-      if (listed("clock") || listed("plant")) fail("order", "Morning Light offered a thing before the one it follows.");
-      if (!listed("window") || !listed("lamp") || !listed("cat")) fail("order", "Morning Light hid a free thing.");
-      const win = targetById(centers().targets, "thing-window");
-      tap(win.nx, win.ny);
-      if (!listed("clock") || !listed("plant")) fail("order", "Morning Light kept a thing asleep after the window woke.");
-      if (state().awake.indexOf("clock") >= 0) fail("order", "The clock woke with the window.");
+      const shop = state();
+      if (shop.order !== true) fail("order", "Morning Light skipped order rules.");
+      if (!shop.locks.length) fail("order", "Morning Light had nothing waiting.");
+      for (let i = 0; i < shop.locks.length; i++) {
+        if (listed(shop.locks[i].id)) fail("order", "Morning Light offered " + shop.locks[i].id + " before " + shop.locks[i].after + ".");
+      }
+      const firstLock = shop.locks[0];
+      if (listed(firstLock.after)) {
+        const pre = targetById(centers().targets, "thing-" + firstLock.after);
+        tap(pre.nx, pre.ny);
+        if (state().awake.indexOf(firstLock.id) >= 0) fail("order", firstLock.id + " woke with " + firstLock.after + ".");
+      }
+      wakeLive();
+      if (state().awake.length !== shop.things.length) fail("order", "Morning Light could not wake every thing.");
       resetInput();
       seed(1);
       start("rush");
-      if (listed("clock")) fail("order", "Starlight offered the clock before the window.");
+      const rush = state();
+      if (rush.order !== true) fail("order", "Starlight skipped order rules.");
+      if (!rush.locks.length) fail("order", "Starlight had nothing waiting.");
+      for (let i = 0; i < rush.locks.length; i++) {
+        if (listed(rush.locks[i].id)) fail("order", "Starlight offered " + rush.locks[i].id + " before " + rush.locks[i].after + ".");
+      }
       resetInput();
       seed(1);
       start("tiny");
@@ -1807,20 +1968,22 @@ const BANDS = {
       for (let i = 0; i < tinyIds.length; i++) {
         if (!listed(tinyIds[i])) fail("order", "Little Light hid " + tinyIds[i] + ".");
       }
-      if (listed("clock")) fail("order", "Little Light showed a thing past the first three.");
       resetInput();
       seed(1);
       start("little");
       if (state().order !== false) fail("order", "Lamp Light used order rules.");
-      if (!listed("clock")) fail("order", "Lamp Light hid the clock even though order is off.");
-      if (state().awake.indexOf("window") >= 0) fail("order", "The window was already awake.");
+      const littleIds = state().things;
+      for (let i = 0; i < littleIds.length; i++) {
+        if (!listed(littleIds[i])) fail("order", "Lamp Light hid " + littleIds[i] + ".");
+      }
+      if (state().awake.length !== 0) fail("order", "A thing was already awake.");
     });
     run("band-counts", function () {
       const expect = {
         tiny: { n: 3, r: 0.35, d: 0.70, order: false, cap: 2 },
         little: { n: 4, r: 0.30, d: 0.78, order: false, cap: 3 },
-        shop: { n: 5, r: 0.25, d: 0.85, order: true, cap: 3 },
-        rush: { n: 5, r: 0.20, d: 0.90, order: true, cap: 4 }
+        shop: { n: 5, r: 0.25, d: 0.85, order: true, cap: 4 },
+        rush: { n: 6, r: 0.20, d: 0.90, order: true, cap: 4 }
       };
       const ids = BAND_IDS;
       for (let b = 0; b < ids.length; b++) {
@@ -1830,9 +1993,8 @@ const BANDS = {
         seed(1);
         start(band);
         const snap = state();
-        const want = SCENES[0].things.slice(0, spec.n).map(function (t) { return t.id; });
-        if (snap.things.length !== spec.n || snap.things.join("|") !== want.join("|")) {
-          fail("band-counts", band + " did not use the first " + spec.n + " things.");
+        if (snap.things.length !== spec.n) {
+          fail("band-counts", band + " did not use " + spec.n + " things.");
         }
         if (snap.cap !== spec.cap || snap.order !== spec.order) fail("band-counts", band + " band settings did not match.");
         const buttons = playEl.querySelectorAll("button");
@@ -1853,20 +2015,28 @@ const BANDS = {
         start(band);
         const cap = BANDS[band].scenes;
         const count = BANDS[band].count;
+        const opened = [];
         for (let s = 0; s < cap; s++) {
           const t0 = cursor;
           step(t0);
-          if (state().screen !== "play" || state().scene !== SCENES[s].id) {
+          const here = state().scene;
+          const room = sceneById(here);
+          if (state().screen !== "play" || !room) {
             fail("scene-done", band + " did not open scene " + s + ".");
           }
-          const ids = SCENES[s].things.slice(0, count).map(function (t) { return t.id; });
-          for (let i = 0; i < ids.length; i++) {
-            const box = targetById(centers().targets, "thing-" + ids[i]);
-            if (!box) fail("scene-done", band + " " + SCENES[s].id + " hid " + ids[i] + ".");
-            else tap(box.nx, box.ny);
+          if (opened.indexOf(here) >= 0) fail("scene-done", band + " repeated " + here + ".");
+          opened.push(here);
+          if (state().things.length !== count) fail("scene-done", band + " " + here + " did not keep " + count + " things.");
+          let guard = 0;
+          while (guard < 16) {
+            const live = centers().targets.filter(function (t) { return t.play; });
+            if (!live.length) break;
+            tap(live[0].nx, live[0].ny);
+            guard += 1;
           }
-          if (state().banner !== SCENES[s].ending || state().screen !== "play") {
-            fail("scene-done", band + " did not show the ending line for " + SCENES[s].id + ".");
+          if (state().awake.length !== count) fail("scene-done", band + " " + here + " left a thing asleep.");
+          if (!room || state().banner !== room.ending || state().screen !== "play") {
+            fail("scene-done", band + " did not show the ending line for " + here + ".");
           }
           if (band === "tiny" && s === 0 && !reducedMotion()) {
             const op0 = parseFloat(document.getElementById("dark-layer").getAttribute("opacity"));
@@ -1874,11 +2044,11 @@ const BANDS = {
             step(t0 + FADE_MS);
             const op1 = parseFloat(document.getElementById("dark-layer").getAttribute("opacity"));
             if (op1 > 0.02) fail("scene-done", "The dark layer had not faded at 1500 ms.");
-            if (state().scene !== SCENES[s].id) fail("scene-done", "The scene changed during the fade.");
+            if (state().scene !== here) fail("scene-done", "The scene changed during the fade.");
           }
           step(t0 + NEXT_MS - 1);
-          if (state().scene !== SCENES[s].id || state().screen !== "play") {
-            fail("scene-done", band + " left " + SCENES[s].id + " before 2500 ms.");
+          if (state().scene !== here || state().screen !== "play") {
+            fail("scene-done", band + " left " + here + " before 2500 ms.");
           }
           step(t0 + NEXT_MS);
           cursor = t0 + NEXT_MS + 500;
@@ -1894,10 +2064,13 @@ const BANDS = {
       const effects = { glow: 1, rise: 1, stretch: 1, steam: 1, sparkle: 1, blink: 1 };
       for (let s = 0; s < SCENES.length; s++) {
         const things = SCENES[s].things;
-        if (things.length !== 5) fail("data-valid", SCENES[s].id + " did not have 5 things.");
+        if (things.length < 6) fail("data-valid", SCENES[s].id + " did not have enough things.");
         const seen = {};
+        const ids = {};
         for (let i = 0; i < things.length; i++) {
           total += 1;
+          if (ids[things[i].id]) fail("data-valid", SCENES[s].id + " reused " + things[i].id + ".");
+          ids[things[i].id] = true;
           const cell = things[i].cell;
           if (!cell || cell.length !== 2 || cell[0] < 0 || cell[0] > 3 || cell[1] < 0 || cell[1] > 3) {
             fail("data-valid", things[i].id + " had a cell outside the grid.");
@@ -1909,11 +2082,121 @@ const BANDS = {
           if (things[i].after) {
             let at = -1;
             for (let j = 0; j < things.length; j++) if (things[j].id === things[i].after) at = j;
-            if (at < 0 || at >= i) fail("data-valid", things[i].id + " follows something that is not earlier.");
+            if (at < 0) fail("data-valid", things[i].id + " follows something that is not in the room.");
           }
         }
       }
-      if (total !== 20) fail("data-valid", "The thing count was not 20.");
+      if (total < 24) fail("data-valid", "The thing count was under 24.");
+    });
+    run("room-scene", function () {
+      resetInput();
+      go("menu");
+      if (!artReady(ART.bedroom)) fail("room-scene", "The bedroom picture was not ready.");
+      let threw = "";
+      try { render(); }
+      catch (err) { threw = err && err.message ? err.message : "The room paint threw."; }
+      if (threw) fail("room-scene", "Painting the room threw: " + threw);
+      seed(1);
+      start("tiny");
+      threw = "";
+      try { render(); }
+      catch (err) { threw = err && err.message ? err.message : "The play paint threw."; }
+      if (threw) fail("room-scene", "Painting play threw: " + threw);
+      const canvas = document.getElementById("art");
+      const ctx = canvas && canvas.getContext("2d");
+      if (!ctx) fail("room-scene", "The room canvas was missing.");
+      else {
+        try {
+          const px = ctx.getImageData(24, 24, 1, 1).data;
+          if (px[3] < 200) fail("room-scene", "The room background stayed empty.");
+        } catch (err) {
+          if (!(err && err.name === "SecurityError")) {
+            fail("room-scene", err && err.message ? err.message : "The room pixels could not be read.");
+          }
+        }
+      }
+    });
+    run("seed-same", function () {
+      function snap() {
+        const s = state();
+        const places = [];
+        for (let i = 0; i < s.things.length; i++) {
+          const btn = document.getElementById("thing-" + s.things[i]);
+          places.push(s.things[i] + "@" + (btn ? btn.style.left + "," + btn.style.top : "?"));
+        }
+        return s.scene + "|" + places.join(";");
+      }
+      resetInput();
+      seed(1);
+      start("tiny");
+      const a = snap();
+      resetInput();
+      seed(1);
+      start("tiny");
+      const b = snap();
+      if (a !== b) fail("seed-same", "The same seed opened a different room.");
+    });
+    run("seed-varies", function () {
+      function snap(band) {
+        const s = state();
+        const places = [];
+        for (let i = 0; i < s.things.length; i++) {
+          const btn = document.getElementById("thing-" + s.things[i]);
+          places.push(s.things[i] + "@" + (btn ? btn.style.left + "," + btn.style.top : "?"));
+        }
+        return s.scene + "|" + s.things.slice().sort().join(",") + "|" + places.join(";");
+      }
+      const seeds = [1, 2, 3, 5, 8, 13, 21];
+      const seen = {};
+      let distinct = 0;
+      for (let i = 0; i < seeds.length; i++) {
+        resetInput();
+        seed(seeds[i]);
+        start("tiny");
+        const key = snap("tiny");
+        if (!seen[key]) {
+          seen[key] = true;
+          distinct += 1;
+        }
+      }
+      if (distinct < 3) fail("seed-varies", "Little Light sittings stayed the same across seeds.");
+      const shopSeen = {};
+      let shopDistinct = 0;
+      for (let i = 0; i < seeds.length; i++) {
+        resetInput();
+        seed(seeds[i]);
+        start("shop");
+        const key = snap("shop");
+        if (!shopSeen[key]) {
+          shopSeen[key] = true;
+          shopDistinct += 1;
+        }
+      }
+      if (shopDistinct < 3) fail("seed-varies", "Morning Light sittings stayed the same across seeds.");
+    });
+    run("band-progress", function () {
+      const expect = {
+        tiny: { n: 3, scenes: 2 },
+        little: { n: 4, scenes: 3 },
+        shop: { n: 5, scenes: 4 },
+        rush: { n: 6, scenes: 4 }
+      };
+      let prevN = 0;
+      let prevScenes = 0;
+      for (let b = 0; b < BAND_IDS.length; b++) {
+        const band = BAND_IDS[b];
+        resetInput();
+        seed(1);
+        start(band);
+        const snap = state();
+        if (snap.things.length !== expect[band].n) fail("band-progress", band + " woke " + snap.things.length + " things.");
+        if (snap.cap !== expect[band].scenes) fail("band-progress", band + " used " + snap.cap + " rooms.");
+        if (!(snap.things.length > prevN)) fail("band-progress", band + " did not add more things.");
+        if (snap.cap < prevScenes) fail("band-progress", band + " used fewer rooms.");
+        prevN = snap.things.length;
+        prevScenes = snap.cap;
+      }
+      if (!(BANDS.rush.count > BANDS.shop.count)) fail("band-progress", "Starlight did not ask for more things than Morning Light.");
     });
     run("sizes", function () {
       const views = [[390, 700], [1024, 768]];
@@ -1931,7 +2214,7 @@ const BANDS = {
           const lay = targetsAt(w, h);
           if (!lay.ok) fail("sizes", BAND_IDS[b] + " at " + w + " by " + h + " was not ok.");
           const sc = sceneBox(w, h);
-          const things = SCENES[0].things.slice(0, BANDS[BAND_IDS[b]].count);
+          const things = activeThings();
           for (let i = 0; i < things.length; i++) {
             const g = thingGeom(sc, things[i].cell);
             if (Math.min(g.w, g.h) < 72) fail("sizes", things[i].id + " was under 72 at " + w + ".");
@@ -2041,16 +2324,34 @@ const BANDS = {
       try { gazeSock.close(); } catch (err) {}
       gazeSock = null;
     }
-    let result;
-    try { result = selfCheck(); }
-    catch (err) {
-      result = { ok: false, failures: ["self-check: " + (err && err.message ? err.message : "The check threw.")] };
+    function artSettled() {
+      const names = ["bedroom", "kitchen", "garden", "toyroom", "window", "lamp", "cat", "clock", "plant", "kettle", "toaster", "radio", "bowl", "moon", "lantern", "owl", "fireflies", "frog", "nightlight", "musicbox", "teddy", "train", "rocket"];
+      for (let i = 0; i < names.length; i++) {
+        const img = ART[names[i]];
+        if (!img || !img.complete) return false;
+      }
+      return true;
     }
-    const pre = document.createElement("pre");
-    pre.id = "selfcheck-result";
-    pre.textContent = JSON.stringify(result);
-    document.body.appendChild(pre);
-    document.title = result.ok ? "SELFCHECK_OK" : "SELFCHECK_FAIL";
+    function finishSelfCheck() {
+      let result;
+      try { result = selfCheck(); }
+      catch (err) {
+        result = { ok: false, failures: ["self-check: " + (err && err.message ? err.message : "The check threw.")] };
+      }
+      const pre = document.createElement("pre");
+      pre.id = "selfcheck-result";
+      pre.textContent = JSON.stringify(result);
+      document.body.appendChild(pre);
+      document.title = result.ok ? "SELFCHECK_OK" : "SELFCHECK_FAIL";
+    }
+    function waitArt() {
+      if (!artSettled()) {
+        setTimeout(waitArt, 30);
+        return;
+      }
+      finishSelfCheck();
+    }
+    waitArt();
   } else {
     if (params.has("rush")) start("rush");
     else if (params.has("play")) start("tiny");

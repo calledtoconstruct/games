@@ -206,7 +206,7 @@ If a gaze daemon is listening at `ws://127.0.0.1:7081` (start it with `--ws 127.
 
 ## Painter of Light
 
-A looking game for ages 2 and up. A dark room lights up where you look. The window brings dawn, the lamp glows, and the sleeping cat wakes and stretches. Little Light and Lamp Light wake a few things. Morning Light and Starlight wait until the thing they follow is awake. Nothing can go wrong, and nothing is saved.
+A looking game for ages 2 and up. A dark room lights up where you look. Things stay hidden until the light finds them. Each sitting shuffles the rooms, the things, and where they sit. Little Light wakes three things in two rooms. Lamp Light wakes four things in three rooms. Morning Light wakes five things in four rooms, and some wait until the thing they follow is awake. Starlight wakes six things in darker rooms with a smaller glow. Nothing can go wrong, and nothing is saved.
 
 Open `painter-of-light/index.html` in a browser, or play [Painter of Light](https://calledtoconstruct.github.io/games/painter-of-light/).
 
