@@ -69,7 +69,7 @@
   #menu-copy h1, #setup-copy h1 { margin: 0; font-size: 26px; line-height: 28px; }
   #menu-copy p, #setup-copy p, #setup-note { margin: 0; font-size: 14px; line-height: 16px; }
   #rest-line, #wait-line { font-size: 26px; font-weight: 800; line-height: 30px; }
-  #mute, #full, #back, #lets-go, #tiny, #little, #shop, #rush, #another,
+  #mute, #full, #back, #lets-go, #tiny, #little, #shop, #rush, #den, #abyss, #another,
   #open-helper, #one-screen, #solo, #helper, #code-go, #code-clear, #play button,
   #code-pad button {
     position: fixed; z-index: 30; pointer-events: auto;
@@ -83,19 +83,20 @@
   #another { background: var(--sun); box-shadow: 0 5px 0 var(--sun-d); font-size: 22px; }
   #mute { display: grid; place-items: center; padding: 0; }
   #mute svg { width: 34px; height: 34px; display: block; }
-  #tiny, #little, #shop, #rush, #open-helper, #one-screen, #solo, #helper {
+  #tiny, #little, #shop, #rush, #den, #abyss, #open-helper, #one-screen, #solo, #helper {
     border: 3px solid transparent; border-radius: 18px;
     background: #fffdf6; color: var(--ink); text-align: left;
     padding: 4px 10px; box-shadow: 0 4px 0 #e2d0b4; overflow: hidden;
   }
-  #tiny b, #little b, #shop b, #rush b,
+  #tiny b, #little b, #shop b, #rush b, #den b, #abyss b,
   #open-helper b, #one-screen b, #solo b, #helper b { display: block; font-size: 18px; line-height: 20px; }
-  #tiny small, #little small, #shop small, #rush small,
+  #tiny small, #little small, #shop small, #rush small, #den small, #abyss small,
   #open-helper small, #one-screen small, #solo small, #helper small {
     display: block; font-size: 12px; line-height: 14px; color: #5c4e3a; font-weight: 800;
   }
   #tiny[aria-pressed="true"], #little[aria-pressed="true"],
-  #shop[aria-pressed="true"], #rush[aria-pressed="true"] {
+  #shop[aria-pressed="true"], #rush[aria-pressed="true"],
+  #den[aria-pressed="true"], #abyss[aria-pressed="true"] {
     border-color: var(--ink); background: #fff6df;
   }
   #lets-go, #code-go {
@@ -144,10 +145,12 @@
     <p>Walk the dark cave. A helper opens it with the code.</p>
     <p>Ages 2 and up.</p>
   </div>
-  <button id="tiny" type="button" aria-pressed="true"><b>Little Cave</b><small>Ages 2 to 3 (with a grown-up helper). A small cave, one gem.</small></button>
+  <button id="tiny" type="button" aria-pressed="true"><b>Little Cave</b><small>Ages 2 to 3 (with a grown-up helper). One gem.</small></button>
   <button id="little" type="button" aria-pressed="false"><b>Cozy Cave</b><small>Ages 4 to 5. Two gems.</small></button>
-  <button id="shop" type="button" aria-pressed="false"><b>Deep Cave</b><small>Ages 6 to 8. Three gems and puddles.</small></button>
-  <button id="rush" type="button" aria-pressed="false"><b>Giant Cave</b><small>Ages 9 and up. Four gems.</small></button>
+  <button id="shop" type="button" aria-pressed="false"><b>Deep Cave</b><small>Ages 6 to 7. Three gems and puddles.</small></button>
+  <button id="rush" type="button" aria-pressed="false"><b>Giant Cave</b><small>Ages 8 to 9. A wider cave.</small></button>
+  <button id="den" type="button" aria-pressed="false"><b>Dark Cave</b><small>Ages 10 to 11. Four gems.</small></button>
+  <button id="abyss" type="button" aria-pressed="false"><b>Endless Cave</b><small>Ages 12 and up. Five gems.</small></button>
   <button id="lets-go" type="button">Let's go</button>
   <button id="helper" type="button"><b>Helper</b><small>Enter the code. See the open cave.</small></button>
   <button id="solo" type="button"><b>Solo</b><small>See the map and walk alone.</small></button>
@@ -198,21 +201,28 @@
   const MENU_DWELL_MS = 1300;
   const GAZE_FRESH_MS = 500;
   const LEAVE_MS = 280;
-  const BAND_IDS = ["tiny", "little", "shop", "rush"];
-  const GEM_COUNT = { tiny: 1, little: 2, shop: 3, rush: 4 };
-  const LIGHT = { tiny: 2, little: 2, shop: 1, rush: 1 };
-  const DIM = { tiny: [4, 4], little: [5, 5], shop: [6, 6], rush: [8, 6] };
+  const BAND_IDS = ["tiny", "little", "shop", "rush", "den", "abyss"];
+  const GEM_COUNT = { tiny: 1, little: 2, shop: 3, rush: 3, den: 4, abyss: 5 };
+  const LIGHT = { tiny: 1.25, little: 1.12, shop: 1, rush: 0.9, den: 0.8, abyss: 0.7 };
+  const DIM = { tiny: [4, 4], little: [5, 5], shop: [6, 6], rush: [7, 7], den: [8, 7], abyss: [9, 8] };
+  const WALLS = { tiny: 28, little: 32, shop: 35, rush: 38, den: 40, abyss: 42 };
+  const PUDDLES = { tiny: 0, little: 0, shop: 1, rush: 2, den: 2, abyss: 3 };
+  const MIN_WALK = { tiny: 3, little: 4, shop: 5, rush: 5, den: 8, abyss: 9 };
   const CAVES = {
-    tiny: ["S..#", ".#..", ".#.#", "...G"],
-    little: ["S...#", ".##.G", ".#...", ".#.#.", "G..#."],
-    shop: ["S.#...", "..#.#G", ".~..#.", "##.##.", "G..~..", ".#..#G"],
-    rush: ["S..#....", ".#.#.##G", ".#...~..", ".####.#.", "G~..#...", ".#.G..#G"]
+    tiny: ["#..#", ".S..", "##..", ".#.G"],
+    little: ["#G.#.", "...##", "G..#.", ".#..#", "#S..#"],
+    shop: ["S....#", "####.#", "G....#", "#.##.#", "#..~.#", "#G..G#"],
+    rush: ["...##..", "#...#..", "...G##.", "GG.#...", "..#..~.", "#..#...", "..~.S#."],
+    den: ["S......#", "######.#", ".......#", "#.####.#", "#......#", "#.####.#", "G~G..G~G"],
+    abyss: ["S.......#", "#######.#", "........#", "#.#####.#", "#G......#", "#.#####.#", "#.......#", "G~G~#G~G#"]
   };
   const CAVES_MORE = {
-    tiny: ["S.#.", "...#", ".#..", "G..."],
-    little: ["S..#.", ".#...", ".#.#G", ".#...", "G...."],
-    shop: ["S.....", ".##.#.", ".~...G", ".#.#..", "G..~#.", ".#..#G"],
-    rush: ["S.#.....", ".#.#.##G", "...#.~..", ".###..#.", "G~..#.#.", ".#G...#G"]
+    tiny: ["S.#.", "...#", ".#..", "#.G."],
+    little: ["S.#..", "..#.#", ".#...", ".#.#G", "G...."],
+    shop: ["S.#...", "..#.#.", ".~.#.#", ".#...#", "....G.", ".G..#G"],
+    rush: ["S..#...", ".#.#.#.", "....~..", ".###.#.", ".~.....", ".#G..#.", "G....#G"],
+    den: ["S......#", "###.#.#.", "....~.#.", ".#...#..", "..~.#.#.", "G.#....G", ".#G.G.#."],
+    abyss: ["S.......#", "#######.#", "........#", "#.#####.#", "#G......#", "#.#####.#", "#.......#", "G~G~#G~G#"]
   };
   const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
   const DIR_NAMES = ["up", "down", "left", "right"];
@@ -378,6 +388,17 @@
   function flipRows(rows) {
     return rows.map(function (row) { return row.split("").reverse().join(""); });
   }
+  function landAfterStep(rows, c, r, dir) {
+    const ch = charAt(rows, c, r);
+    if (!passable(ch)) return null;
+    if (ch === "~") {
+      const d = DIRS[dir];
+      const sc = c + d[0];
+      const sr = r + d[1];
+      if (passable(charAt(rows, sc, sr))) return [sc, sr];
+    }
+    return [c, r];
+  }
   function reachesGems(rows) {
     const start = findStart(rows);
     const gems = listGems(rows);
@@ -390,13 +411,14 @@
       guard += 1;
       const cur = q.shift();
       for (let i = 0; i < DIR_NAMES.length; i++) {
-        const d = DIRS[DIR_NAMES[i]];
-        const c = cur[0] + d[0];
-        const r = cur[1] + d[1];
-        const key = c + "," + r;
-        if (seen[key] || !passable(charAt(rows, c, r))) continue;
+        const dir = DIR_NAMES[i];
+        const d = DIRS[dir];
+        const land = landAfterStep(rows, cur[0] + d[0], cur[1] + d[1], dir);
+        if (!land) continue;
+        const key = land[0] + "," + land[1];
+        if (seen[key]) continue;
         seen[key] = true;
-        q.push([c, r]);
+        q.push(land);
       }
     }
     for (let i = 0; i < gems.length; i++) {
@@ -486,9 +508,10 @@
     if (countChar(rows, "S") !== 1) return false;
     if (countChar(rows, "G") !== GEM_COUNT[band]) return false;
     const puddles = countChar(rows, "~");
-    if ((band === "tiny" || band === "little") && puddles !== 0) return false;
-    if ((band === "shop" || band === "rush") && puddles < 1) return false;
-    if (band === "shop" || band === "rush") {
+    const needPuddles = PUDDLES[band] || 0;
+    if (needPuddles === 0 && puddles !== 0) return false;
+    if (needPuddles > 0 && puddles < needPuddles) return false;
+    if (needPuddles > 0) {
       const spots = findChar(rows, "~");
       let slide = false;
       for (let i = 0; i < spots.length && !slide; i++) {
@@ -506,17 +529,70 @@
       }
       if (!slide) return false;
     }
-    return reachesGems(rows);
+    if (!reachesGems(rows)) return false;
+    return nearestGemWalk(rows) >= (MIN_WALK[band] || 1);
+  }
+  function walkMap(rows) {
+    const start = findStart(rows);
+    const dist = {};
+    if (!start) return dist;
+    const q = [{ at: start, n: 0 }];
+    dist[start[0] + "," + start[1]] = 0;
+    let guard = 0;
+    while (q.length && guard < 400) {
+      guard += 1;
+      const cur = q.shift();
+      for (let i = 0; i < DIR_NAMES.length; i++) {
+        const dir = DIR_NAMES[i];
+        const d = DIRS[dir];
+        const land = landAfterStep(rows, cur.at[0] + d[0], cur.at[1] + d[1], dir);
+        if (!land) continue;
+        const key = land[0] + "," + land[1];
+        if (dist[key] !== undefined) continue;
+        dist[key] = cur.n + 1;
+        q.push({ at: land, n: cur.n + 1 });
+      }
+    }
+    return dist;
+  }
+  function nearestGemWalk(rows) {
+    const start = findStart(rows);
+    const gems = listGems(rows);
+    if (!start || !gems.length) return 0;
+    const need = {};
+    for (let i = 0; i < gems.length; i++) need[gems[i][0] + "," + gems[i][1]] = true;
+    const seen = {};
+    const q = [{ at: start, n: 0 }];
+    seen[start[0] + "," + start[1]] = true;
+    let guard = 0;
+    while (q.length && guard < 400) {
+      guard += 1;
+      const cur = q.shift();
+      if (need[cur.at[0] + "," + cur.at[1]]) return cur.n;
+      for (let i = 0; i < DIR_NAMES.length; i++) {
+        const dir = DIR_NAMES[i];
+        const d = DIRS[dir];
+        const land = landAfterStep(rows, cur.at[0] + d[0], cur.at[1] + d[1], dir);
+        if (!land) continue;
+        const key = land[0] + "," + land[1];
+        if (seen[key]) continue;
+        seen[key] = true;
+        q.push({ at: land, n: cur.n + 1 });
+      }
+    }
+    return 0;
   }
   function generateCave(band, seed) {
     const cols = DIM[band][0];
     const rowsN = DIM[band][1];
     const rng = makeRng(seed);
-    for (let attempt = 0; attempt < 120; attempt++) {
+    const wallChance = WALLS[band] || 30;
+    const puddleN = PUDDLES[band] || 0;
+    for (let attempt = 0; attempt < 400; attempt++) {
       const cells = [];
       for (let r = 0; r < rowsN; r++) {
         const row = [];
-        for (let c = 0; c < cols; c++) row.push(rng.uint() % 100 < 30 ? "#" : ".");
+        for (let c = 0; c < cols; c++) row.push(rng.uint() % 100 < wallChance ? "#" : ".");
         cells.push(row);
       }
       const open = [];
@@ -525,21 +601,40 @@
           if (cells[r][c] !== "#") open.push([c, r]);
         }
       }
-      if (open.length < GEM_COUNT[band] + 3) continue;
+      if (open.length < GEM_COUNT[band] + puddleN + 3) continue;
       const start = open[rngInt(rng, 0, open.length - 1)];
       cells[start[1]][start[0]] = "S";
-      const spots = open.filter(function (p) { return !(p[0] === start[0] && p[1] === start[1]); });
-      if (spots.length < GEM_COUNT[band]) continue;
+      const draft = cells.map(function (row) { return row.join(""); });
+      const dist = walkMap(draft);
+      const needWalk = MIN_WALK[band] || 1;
+      const far = [];
+      const mid = [];
+      for (let i = 0; i < open.length; i++) {
+        const p = open[i];
+        if (p[0] === start[0] && p[1] === start[1]) continue;
+        const n = dist[p[0] + "," + p[1]];
+        if (n === undefined) continue;
+        if (n >= needWalk) far.push(p);
+        else if (n >= 2) mid.push(p);
+      }
+      if (far.length < GEM_COUNT[band]) continue;
+      far.sort(function (a, b) {
+        return (dist[b[0] + "," + b[1]] || 0) - (dist[a[0] + "," + a[1]] || 0);
+      });
+      const poolN = Math.max(GEM_COUNT[band], Math.min(far.length, GEM_COUNT[band] + 3));
+      const pool = far.slice(0, poolN);
       for (let g = 0; g < GEM_COUNT[band]; g++) {
-        const at = rngInt(rng, 0, spots.length - 1);
-        const gem = spots.splice(at, 1)[0];
+        const at = rngInt(rng, 0, pool.length - 1);
+        const gem = pool.splice(at, 1)[0];
         cells[gem[1]][gem[0]] = "G";
       }
-      if (band === "shop" || band === "rush") {
-        const left = spots.filter(function (p) { return cells[p[1]][p[0]] === "."; });
-        if (!left.length) continue;
-        const puddle = left[rngInt(rng, 0, left.length - 1)];
-        cells[puddle[1]][puddle[0]] = "~";
+      if (puddleN) {
+        const left = mid.concat(far.filter(function (p) { return cells[p[1]][p[0]] === "."; }));
+        if (left.length < puddleN) continue;
+        for (let p = 0; p < puddleN; p++) {
+          const puddle = left.splice(rngInt(rng, 0, left.length - 1), 1)[0];
+          cells[puddle[1]][puddle[0]] = "~";
+        }
       }
       const built = cells.map(function (row) { return row.join(""); });
       if (caveOK(built, band)) return built;
@@ -687,8 +782,7 @@
     const cardX = Math.round((w - cardW) / 2);
     const buttons = [];
     const columnH = titleH + (ids.length ? gap : 0) + ids.length * btnH + Math.max(0, ids.length - 1) * gap;
-    let useTop = top;
-    if (useTop + columnH > h - 8) useTop = 8;
+    const useTop = top;
     if (useTop + columnH <= h - 8 && cardW >= 72) {
       let y = useTop + titleH + (ids.length ? gap : 0);
       for (let i = 0; i < ids.length; i++) {
@@ -816,6 +910,7 @@
         if (ch === "G") label = "Gem";
         else if (ch === "~") label = "Puddle";
         else if (ch === "S") label = "Start";
+        if (mode === "player") label = "Cave";
         buttons.push({
           id: prefix + c + "-" + r,
           x: origin.x + c * pitch,
@@ -1025,7 +1120,7 @@
     el.style.height = box.h + "px";
   }
   function hideStatic(except) {
-    const ids = ["tiny", "little", "shop", "rush", "lets-go", "open-helper", "one-screen", "solo", "helper", "another", "digit-0", "digit-1", "digit-2", "digit-3", "digit-4", "digit-5", "digit-6", "digit-7", "digit-8", "digit-9", "code-go", "code-clear"];
+    const ids = ["tiny", "little", "shop", "rush", "den", "abyss", "lets-go", "open-helper", "one-screen", "solo", "helper", "another", "digit-0", "digit-1", "digit-2", "digit-3", "digit-4", "digit-5", "digit-6", "digit-7", "digit-8", "digit-9", "code-go", "code-clear"];
     for (let i = 0; i < ids.length; i++) {
       const el = document.getElementById(ids[i]);
       if (!el) continue;
@@ -1311,6 +1406,43 @@
     const o = cellOrigin(gridBox, cell[0], cell[1]);
     drawStar(o.x, o.y, o.s);
   }
+  function paintLantern(rows, gridBox, who, band, foundCells) {
+    if (!rows || !gridBox) return;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(gridBox.x, gridBox.y, gridBox.w, gridBox.h);
+    ctx.clip();
+    ctx.fillStyle = "#100e14";
+    ctx.fillRect(gridBox.x, gridBox.y, gridBox.w, gridBox.h);
+    drawTiles(rows, gridBox, function (c, r) {
+      const list = foundCells || [];
+      for (let i = 0; i < list.length; i++) if (list[i][0] === c && list[i][1] === r) return true;
+      return false;
+    });
+    if (who) {
+      const at = explorerPixel(gridBox, who);
+      const radius = Math.max(18, (LIGHT[band] || 1) * gridBox.pitch);
+      const fade = ctx.createRadialGradient(at.x, at.y, radius * 0.1, at.x, at.y, radius * 1.55);
+      fade.addColorStop(0, "rgba(16, 14, 20, 0.02)");
+      fade.addColorStop(0.26, "rgba(16, 14, 20, 0.14)");
+      fade.addColorStop(0.5, "rgba(16, 14, 20, 0.4)");
+      fade.addColorStop(0.72, "rgba(16, 14, 20, 0.7)");
+      fade.addColorStop(0.88, "rgba(16, 14, 20, 0.9)");
+      fade.addColorStop(1, "rgba(16, 14, 20, 0.97)");
+      ctx.fillStyle = fade;
+      ctx.fillRect(gridBox.x, gridBox.y, gridBox.w, gridBox.h);
+      const glow = ctx.createRadialGradient(at.x, at.y, radius * 0.08, at.x, at.y, radius * 0.82);
+      const pulse = reducedMotion() || checking ? 0.16 : 0.12 + Math.sin(clock / 280) * 0.04;
+      glow.addColorStop(0, "rgba(255, 236, 170, " + pulse + ")");
+      glow.addColorStop(1, "rgba(255, 236, 170, 0)");
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(at.x, at.y, radius * 0.82, 0, Math.PI * 2);
+      ctx.fill();
+      drawExplorer(at);
+    }
+    ctx.restore();
+  }
   function drawDark(pane, gridBox, who, band) {
     if (!pane) return;
     ctx.save();
@@ -1350,35 +1482,7 @@
     if (!rows.length || !lay || !lay.grids) return;
     const g = lay.grids;
     if (mode === "player") {
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(g.mapGrid.x, g.mapGrid.y, g.mapGrid.w, g.mapGrid.h);
-      ctx.clip();
-      ctx.fillStyle = "#100e14";
-      ctx.fillRect(g.mapGrid.x, g.mapGrid.y, g.mapGrid.w, g.mapGrid.h);
-      if (explorer) {
-        const at = explorerPixel(g.mapGrid, explorer);
-        const radius = (LIGHT[level] || 1) * g.mapGrid.pitch;
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(at.x, at.y, Math.max(8, radius), 0, Math.PI * 2);
-        ctx.clip();
-        drawTiles(rows, g.mapGrid, function (c, r) {
-          for (let i = 0; i < found.length; i++) if (found[i][0] === c && found[i][1] === r) return true;
-          return false;
-        });
-        ctx.restore();
-        const glow = ctx.createRadialGradient(at.x, at.y, radius * 0.2, at.x, at.y, radius * 1.15);
-        const pulse = reducedMotion() || checking ? 0.22 : 0.18 + Math.sin(clock / 280) * 0.06;
-        glow.addColorStop(0, "rgba(255, 236, 170, " + pulse + ")");
-        glow.addColorStop(1, "rgba(255, 236, 170, 0)");
-        ctx.fillStyle = glow;
-        ctx.beginPath();
-        ctx.arc(at.x, at.y, radius * 1.15, 0, Math.PI * 2);
-        ctx.fill();
-        drawExplorer(at);
-      }
-      ctx.restore();
+      paintLantern(rows, g.mapGrid, explorer, level, found);
       ctx.strokeStyle = "#2c2416";
       ctx.lineWidth = 3;
       ctx.strokeRect(g.mapGrid.x, g.mapGrid.y, g.mapGrid.w, g.mapGrid.h);
@@ -1392,35 +1496,7 @@
     drawMark(g.mapGrid, mark);
     drawExplorer(explorerPixel(g.mapGrid, explorer));
     if (mode === "one" && g.cavePane) {
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(g.cavePane.x, g.cavePane.y, g.cavePane.w, g.cavePane.h);
-      ctx.clip();
-      ctx.fillStyle = "#100e14";
-      ctx.fillRect(g.cavePane.x, g.cavePane.y, g.cavePane.w, g.cavePane.h);
-      if (g.caveGrid && explorer) {
-        const at = explorerPixel(g.caveGrid, explorer);
-        const radius = (LIGHT[level] || 1) * g.caveGrid.pitch;
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(at.x, at.y, Math.max(8, radius), 0, Math.PI * 2);
-        ctx.clip();
-        drawTiles(rows, g.caveGrid, function (c, r) {
-          for (let i = 0; i < found.length; i++) if (found[i][0] === c && found[i][1] === r) return true;
-          return false;
-        });
-        ctx.restore();
-        const glow = ctx.createRadialGradient(at.x, at.y, radius * 0.2, at.x, at.y, radius * 1.15);
-        const pulse = reducedMotion() || checking ? 0.22 : 0.18 + Math.sin(clock / 280) * 0.06;
-        glow.addColorStop(0, "rgba(255, 236, 170, " + pulse + ")");
-        glow.addColorStop(1, "rgba(255, 236, 170, 0)");
-        ctx.fillStyle = glow;
-        ctx.beginPath();
-        ctx.arc(at.x, at.y, radius * 1.15, 0, Math.PI * 2);
-        ctx.fill();
-        drawExplorer(at);
-      }
-      ctx.restore();
+      paintLantern(rows, g.caveGrid, explorer, level, found);
       drawTrail(g.caveGrid, 1);
       drawMark(g.caveGrid, mark);
       ctx.strokeStyle = "#2c2416";
@@ -1441,34 +1517,7 @@
     const cols = rows[0].length;
     const pitch = Math.min(pane.w / cols, pane.h / rows.length);
     const gridBox = { x: pane.x, y: pane.y, w: pitch * cols, h: pitch * rows.length, pitch: pitch };
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(pane.x, pane.y, pane.w, pane.h);
-    ctx.clip();
-    ctx.fillStyle = "#100e14";
-    ctx.fillRect(pane.x, pane.y, pane.w, pane.h);
-    if (remote.explorer) {
-      const at = {
-        x: gridBox.x + (remote.explorer[0] + 0.5) * pitch,
-        y: gridBox.y + (remote.explorer[1] + 0.5) * pitch,
-        s: pitch
-      };
-      const radius = (LIGHT[remote.band] || 1) * pitch;
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(at.x, at.y, Math.max(8, radius), 0, Math.PI * 2);
-      ctx.clip();
-      drawTiles(rows, gridBox, function (c, r) {
-        const foundCells = remote.found || [];
-        for (let i = 0; i < foundCells.length; i++) {
-          if (foundCells[i][0] === c && foundCells[i][1] === r) return true;
-        }
-        return false;
-      });
-      ctx.restore();
-      drawExplorer(at);
-    }
-    ctx.restore();
+    paintLantern(rows, gridBox, remote.explorer, remote.band, remote.found || []);
     drawTrail(gridBox, 1);
     drawMark(gridBox, remote.mark);
     syncCaveButtons(rows, gridBox, pane);
@@ -2814,9 +2863,10 @@
           if (countChar(rows, "S") !== 1) fail("caves-valid", band + " did not have one start.");
           if (countChar(rows, "G") !== GEM_COUNT[band]) fail("caves-valid", band + " gem count changed.");
           const puddles = countChar(rows, "~");
-          if ((band === "tiny" || band === "little") && puddles !== 0) fail("caves-valid", band + " had a puddle.");
-          if ((band === "shop" || band === "rush") && puddles < 1) fail("caves-valid", band + " had no puddle.");
+          if ((PUDDLES[band] || 0) === 0 && puddles !== 0) fail("caves-valid", band + " had a puddle.");
+          if ((PUDDLES[band] || 0) > 0 && puddles < PUDDLES[band]) fail("caves-valid", band + " had too few puddles.");
           if (!reachesGems(rows)) fail("caves-valid", band + " left a gem unreachable.");
+          if (!caveOK(rows, band) && f === 0) fail("caves-valid", band + " fallback cave failed its own rules.");
         }
         const extra = CAVES_MORE[band];
         if (extra) {
@@ -2827,12 +2877,12 @@
             if (countChar(rows, "S") !== 1) fail("caves-valid", band + " extra room start changed.");
             if (countChar(rows, "G") !== GEM_COUNT[band]) fail("caves-valid", band + " extra room gem count changed.");
             const puddles = countChar(rows, "~");
-            if ((band === "tiny" || band === "little") && puddles !== 0) fail("caves-valid", band + " extra room had a puddle.");
-            if ((band === "shop" || band === "rush") && puddles < 1) fail("caves-valid", band + " extra room had no puddle.");
+            if ((PUDDLES[band] || 0) === 0 && puddles !== 0) fail("caves-valid", band + " extra room had a puddle.");
+            if ((PUDDLES[band] || 0) > 0 && puddles < PUDDLES[band]) fail("caves-valid", band + " extra room had too few puddles.");
             if (!reachesGems(rows)) fail("caves-valid", band + " extra room left a gem unreachable.");
           }
         }
-        if (LIGHT[band] !== (band === "tiny" || band === "little" ? 2 : 1)) fail("caves-valid", band + " light radius changed.");
+        if (!(LIGHT[band] > 0)) fail("caves-valid", band + " light radius was missing.");
       }
     });
     run("move-rules", function () {
@@ -3029,6 +3079,7 @@
       if (mid.indexOf("tiny") < 0 || mid.indexOf("little") < 0 || mid.indexOf("shop") < 0) fail("band-fit", "A smaller cave was hidden at 1024 by 768.");
       const wide = bandIdsOf(targetsAt(1280, 800));
       if (wide.indexOf("rush") < 0) fail("band-fit", "Giant Cave was hidden at 1280 by 800.");
+      if (wide.indexOf("den") < 0 || wide.indexOf("abyss") < 0) fail("band-fit", "A new older cave was hidden at 1280 by 800.");
       const phone = bandIdsOf(targetsAt(390, 700));
       if (phone.length !== 1 || phone[0] !== "tiny") fail("band-fit", "The phone offered more than Little Cave.");
       go("menu");
@@ -3126,6 +3177,93 @@
       const c = (state().cave || []).join("|");
       if (c === a) fail("seed-board", "A different seed built the same cave.");
       if (state().code === codeA) fail("seed-board", "A different seed kept the same code.");
+    });
+    run("six-bands", function () {
+      resetInput();
+      mode = null;
+      go("menu");
+      if (BAND_IDS.length !== 6) fail("six-bands", "There were not six age groups.");
+      const wide = bandIdsOf(targetsAt(1280, 800));
+      if (wide.length !== 6) fail("six-bands", "The wide menu did not offer six caves.");
+      const names = ["tiny", "little", "shop", "rush", "den", "abyss"];
+      for (let i = 0; i < names.length; i++) {
+        if (BAND_IDS[i] !== names[i]) fail("six-bands", "Age group order changed.");
+        if (!document.getElementById(names[i])) fail("six-bands", names[i] + " was missing from the menu.");
+      }
+    });
+    run("age-spread", function () {
+      const copy = [
+        ["tiny", "Ages 2 to 3"],
+        ["little", "Ages 4 to 5"],
+        ["shop", "Ages 6 to 7"],
+        ["rush", "Ages 8 to 9"],
+        ["den", "Ages 10 to 11"],
+        ["abyss", "Ages 12 and up"]
+      ];
+      for (let i = 0; i < copy.length; i++) {
+        const btn = document.getElementById(copy[i][0]);
+        const text = btn ? (btn.innerText || "") : "";
+        if (text.indexOf(copy[i][1]) < 0) fail("age-spread", copy[i][0] + " did not show " + copy[i][1] + ".");
+      }
+    });
+    run("harder-caves", function () {
+      resetInput();
+      let prevCells = 0;
+      let prevGems = 0;
+      let prevWalk = 0;
+      for (let i = 0; i < BAND_IDS.length; i++) {
+        const band = BAND_IDS[i];
+        seed(1);
+        start(band);
+        const snap = state();
+        const cells = (snap.cols || 0) * (snap.rows || 0);
+        const gems = snap.gems || 0;
+        const route = pathToGems();
+        const walk = route ? route.length : 0;
+        if (cells < prevCells) fail("harder-caves", band + " was smaller than the cave before it.");
+        if (gems < prevGems) fail("harder-caves", band + " had fewer gems than the cave before it.");
+        if (i > 0 && walk < prevWalk) fail("harder-caves", band + " had a shorter gem walk than the cave before it.");
+        if (i === 0 && walk < 3) fail("harder-caves", "Little Cave was still a short stroll.");
+        prevCells = cells;
+        prevGems = gems;
+        prevWalk = walk;
+      }
+    });
+    run("light-size", function () {
+      let prev = 99;
+      for (let i = 0; i < BAND_IDS.length; i++) {
+        const band = BAND_IDS[i];
+        if (!(LIGHT[band] < prev)) fail("light-size", band + " light was not smaller than the cave before it.");
+        prev = LIGHT[band];
+      }
+      if (!(LIGHT.tiny < 1.5)) fail("light-size", "The youngest light was still too large.");
+      if (!(LIGHT.abyss <= 0.8)) fail("light-size", "The oldest light was not small.");
+    });
+    run("light-fade", function () {
+      resetInput();
+      seed(1);
+      start("tiny");
+      const lay = layoutFor(window.innerWidth, window.innerHeight);
+      const box = lay.grids && lay.grids.mapGrid;
+      if (!box || !explorer) fail("light-fade", "The player cave was missing.");
+      else {
+        const at = explorerPixel(box, explorer);
+        const dpr = canvas.width / Math.max(1, window.innerWidth);
+        function sample(x, y) {
+          const px = Math.max(0, Math.min(canvas.width - 1, Math.round(x * dpr)));
+          const py = Math.max(0, Math.min(canvas.height - 1, Math.round(y * dpr)));
+          const data = ctx.getImageData(px, py, 1, 1).data;
+          return data[0] + data[1] + data[2];
+        }
+        const radius = (LIGHT[level] || 1) * box.pitch;
+        const near = sample(at.x + radius * 0.2, at.y);
+        const mid = sample(at.x + radius * 0.62, at.y);
+        const edge = sample(at.x + radius * 0.92, at.y);
+        const far = sample(at.x + radius * 1.45, at.y);
+        if (!(near > mid + 12)) fail("light-fade", "The light did not start fading away from the explorer.");
+        if (!(mid > edge + 8)) fail("light-fade", "The light edge was still a hard circle.");
+        if (!(edge > far + 8)) fail("light-fade", "The fade did not finish into the dark.");
+      }
     });
     run("family-plain-state", function () {
       const before = JSON.stringify(state());

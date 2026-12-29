@@ -230,7 +230,7 @@ If a gaze daemon is listening at `ws://127.0.0.1:7081` (start it with `--ws 127.
 
 ## Two Pairs of Eyes
 
-A cave game for two. The player walks a dark cave and sees only a small light around the explorer. After the cave is made, the player screen shows a code. A helper opens the same game, taps Helper, and enters that code to see the open cave and give directions. Little Cave has one gem. Cozy Cave, Deep Cave, and Giant Cave have more gems and puddles. Solo lets one person see the map and walk. Nothing is timed.
+A cave game for two. The player walks a dark cave and sees only a fading light around the explorer. After the cave is made, the player screen shows a code. A helper opens the same game, taps Helper, and enters that code to see the open cave and give directions. Six caves step up by age: Little Cave for ages 2 to 3, Cozy Cave for 4 to 5, Deep Cave for 6 to 7, Giant Cave for 8 to 9, Dark Cave for 10 to 11, and Endless Cave for 12 and up. Older caves are larger, hold more gems, and keep a smaller light. Solo lets one person see the map and walk. Nothing is timed.
 
 Open `two-pairs-of-eyes/index.html` in a browser, or play [Two Pairs of Eyes](https://calledtoconstruct.github.io/games/two-pairs-of-eyes/).
 
