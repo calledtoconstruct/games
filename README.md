@@ -230,11 +230,11 @@ If a gaze daemon is listening at `ws://127.0.0.1:7081` (start it with `--ws 127.
 
 ## Two Pairs of Eyes
 
-A team game for two. The guide looks at the map with an eye tracker, and the helper walks the explorer through a dark cave with a mouse or the arrow keys. The helper sees a soft light wherever the guide is looking. Little Cave has one gem. Cozy Cave, Deep Cave, and Giant Cave have more gems and puddles. Each cave can open a second room of the same size. It works best on one computer with two screens, and there is a one-screen and a solo way to play. The helper's window is the same page with `?cave`, and that window does not open the gaze socket. Nothing is timed.
+A cave game for two. The player walks a dark cave and sees only a small light around the explorer. After the cave is made, the player screen shows a code. A helper opens the same game, taps Helper, and enters that code to see the open cave and give directions. Little Cave has one gem. Cozy Cave, Deep Cave, and Giant Cave have more gems and puddles. Solo lets one person see the map and walk. Nothing is timed.
 
 Open `two-pairs-of-eyes/index.html` in a browser, or play [Two Pairs of Eyes](https://calledtoconstruct.github.io/games/two-pairs-of-eyes/).
 
-If a gaze daemon is listening at `ws://127.0.0.1:7081` (start it with `--ws 127.0.0.1:7081`), an Eyes mark appears on the map window. On connect the daemon sends the screen correction from `~/.config/tobii/screen_warp.json`, and the game applies it before placing the look. Look at a play target for 650 ms, until the ring fills. Menu buttons take twice as long, so reading one does not press it. Mouse and touch work in the same game. Fullscreen the map on the panel that was calibrated. An https page will not open that socket.
+If a gaze daemon is listening at `ws://127.0.0.1:7081` (start it with `--ws 127.0.0.1:7081`), an Eyes mark appears. On connect the daemon sends the screen correction from `~/.config/tobii/screen_warp.json`, and the game applies it before placing the look. Look at a play target for 650 ms, until the ring fills. Menu buttons take twice as long, so reading one does not press it. Mouse and touch work in the same game. Fullscreen the page on the panel that was calibrated. An https page will not open that socket.
 
 ## Add a game
 

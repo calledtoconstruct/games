@@ -59,7 +59,7 @@
     background: var(--card); border-radius: 28px;
     box-shadow: 0 18px 50px rgba(50, 30, 10, 0.18);
   }
-  #screen-menu, #screen-setup, #screen-rest, #screen-wait, #play,
+  #screen-menu, #screen-setup, #screen-code, #screen-rest, #screen-wait, #play,
   #menu-copy, #setup-copy, #rest-line, #wait-line, #setup-note, h1, p, b, small {
     pointer-events: none;
   }
@@ -70,7 +70,8 @@
   #menu-copy p, #setup-copy p, #setup-note { margin: 0; font-size: 14px; line-height: 16px; }
   #rest-line, #wait-line { font-size: 26px; font-weight: 800; line-height: 30px; }
   #mute, #full, #back, #lets-go, #tiny, #little, #shop, #rush, #another,
-  #open-helper, #one-screen, #solo, #play button {
+  #open-helper, #one-screen, #solo, #helper, #code-go, #code-clear, #play button,
+  #code-pad button {
     position: fixed; z-index: 30; pointer-events: auto;
   }
   #mute, #full, #back, #another {
@@ -82,25 +83,37 @@
   #another { background: var(--sun); box-shadow: 0 5px 0 var(--sun-d); font-size: 22px; }
   #mute { display: grid; place-items: center; padding: 0; }
   #mute svg { width: 34px; height: 34px; display: block; }
-  #tiny, #little, #shop, #rush, #open-helper, #one-screen, #solo {
+  #tiny, #little, #shop, #rush, #open-helper, #one-screen, #solo, #helper {
     border: 3px solid transparent; border-radius: 18px;
     background: #fffdf6; color: var(--ink); text-align: left;
     padding: 4px 10px; box-shadow: 0 4px 0 #e2d0b4; overflow: hidden;
   }
   #tiny b, #little b, #shop b, #rush b,
-  #open-helper b, #one-screen b, #solo b { display: block; font-size: 18px; line-height: 20px; }
+  #open-helper b, #one-screen b, #solo b, #helper b { display: block; font-size: 18px; line-height: 20px; }
   #tiny small, #little small, #shop small, #rush small,
-  #open-helper small, #one-screen small, #solo small {
+  #open-helper small, #one-screen small, #solo small, #helper small {
     display: block; font-size: 12px; line-height: 14px; color: #5c4e3a; font-weight: 800;
   }
   #tiny[aria-pressed="true"], #little[aria-pressed="true"],
   #shop[aria-pressed="true"], #rush[aria-pressed="true"] {
     border-color: var(--ink); background: #fff6df;
   }
-  #lets-go {
+  #lets-go, #code-go {
     border: none; border-radius: 18px;
     background: var(--sun); color: var(--ink); font-weight: 800;
     box-shadow: 0 5px 0 var(--sun-d); font-size: 26px;
+  }
+  #code-line, #code-typed {
+    position: fixed; z-index: 24; margin: 0; text-align: center;
+    font-weight: 800; pointer-events: none;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; line-height: 24px;
+    background: var(--paper); color: var(--ink);
+    border: 3px solid var(--ink); border-radius: 999px;
+  }
+  #code-pad button, #code-clear {
+    border: none; border-radius: 16px; background: #fffdf6; color: var(--ink);
+    font-weight: 800; font-size: 26px; box-shadow: 0 4px 0 #e2d0b4;
   }
   #play button {
     border: 0; border-radius: 10px; padding: 0; background: transparent;
@@ -128,15 +141,34 @@
   <div id="menu-card"></div>
   <div id="menu-copy">
     <h1>Two Pairs of Eyes</h1>
-    <p>A game for two: a guide who looks and a helper who clicks.</p>
-    <p>Ages 2 and up. Look at the map. The helper moves the explorer.</p>
-    <p>One screen and Solo stay here. The helper window does not open Eyes.</p>
+    <p>Walk the dark cave. A helper opens it with the code.</p>
+    <p>Ages 2 and up.</p>
   </div>
   <button id="tiny" type="button" aria-pressed="true"><b>Little Cave</b><small>Ages 2 to 3 (with a grown-up helper). A small cave, one gem.</small></button>
   <button id="little" type="button" aria-pressed="false"><b>Cozy Cave</b><small>Ages 4 to 5. Two gems.</small></button>
   <button id="shop" type="button" aria-pressed="false"><b>Deep Cave</b><small>Ages 6 to 8. Three gems and puddles.</small></button>
   <button id="rush" type="button" aria-pressed="false"><b>Giant Cave</b><small>Ages 9 and up. Four gems.</small></button>
   <button id="lets-go" type="button">Let's go</button>
+  <button id="helper" type="button"><b>Helper</b><small>Enter the code. See the open cave.</small></button>
+  <button id="solo" type="button"><b>Solo</b><small>See the map and walk alone.</small></button>
+</section>
+<p id="code-line" hidden></p>
+<section id="screen-code" hidden>
+  <p id="code-typed">Code</p>
+  <div id="code-pad">
+    <button id="digit-1" type="button">1</button>
+    <button id="digit-2" type="button">2</button>
+    <button id="digit-3" type="button">3</button>
+    <button id="digit-4" type="button">4</button>
+    <button id="digit-5" type="button">5</button>
+    <button id="digit-6" type="button">6</button>
+    <button id="digit-7" type="button">7</button>
+    <button id="digit-8" type="button">8</button>
+    <button id="digit-9" type="button">9</button>
+    <button id="digit-0" type="button">0</button>
+    <button id="code-clear" type="button">Clear</button>
+    <button id="code-go" type="button">Open</button>
+  </div>
 </section>
 <section id="screen-setup" hidden>
   <div id="setup-card"></div>
@@ -147,7 +179,6 @@
   <p id="setup-note"></p>
   <button id="open-helper" type="button"><b>Open the helper's screen</b><small>Helper: click here</small></button>
   <button id="one-screen" type="button"><b>One screen</b><small>Map and cave together.</small></button>
-  <button id="solo" type="button"><b>Solo</b><small>Look next to the explorer to walk.</small></button>
 </section>
 <div id="play" hidden></div>
 <section id="screen-rest" hidden>
@@ -233,6 +264,13 @@
   const soundOn = document.getElementById("sound-on");
   const soundOff = document.getElementById("sound-off");
   const letsBtn = document.getElementById("lets-go");
+  const helperBtn = document.getElementById("helper");
+  const soloBtn = document.getElementById("solo");
+  const codeLine = document.getElementById("code-line");
+  const codeScreen = document.getElementById("screen-code");
+  const codeTyped = document.getElementById("code-typed");
+  const codeGo = document.getElementById("code-go");
+  const codeClear = document.getElementById("code-clear");
 
   let role = "map";
   let screen = "menu";
@@ -252,6 +290,9 @@
   let bump = null;
   let caveWindow = null;
   let pin = null;
+  let boardSeed = 1;
+  let boardCode = "";
+  let typedCode = "";
   let checking = false;
   let suppressReconnect = false;
   let clock = 0;
@@ -386,11 +427,125 @@
   function bannerText() {
     if (note) return note;
     if (screen === "setup") return "Choose a way to play.";
+    if (screen === "code") return "Enter the cave code.";
+    if (screen === "play" && mode === "player") return boardCode ? "Code " + boardCode : "Walk to the gems.";
+    if (screen === "play" && mode === "helper") return "This is the open cave. Help with directions.";
+    if (screen === "play" && mode === "solo") return "Walk to the gems.";
     if (screen === "play") return "Look where the explorer should go.";
     if (screen === "rest") return "You found every gem together.";
     return "Pick a cave.";
   }
   function seed(n) { pin = n >>> 0; render(); }
+  function takePageSeed() {
+    let s;
+    if (pin !== null) s = pin;
+    else if (checking) s = 1;
+    else s = (Date.now() + ((boardSeed + 1) * 997)) >>> 0;
+    pin = null;
+    return s >>> 0;
+  }
+  function makeRng(seed) {
+    let state = seed >>> 0;
+    return {
+      uint: function () {
+        state = (state + 0x6D2B79F5) >>> 0;
+        let t = Math.imul(state ^ (state >>> 15), state | 1);
+        t = t ^ (t + Math.imul(t ^ (t >>> 7), t | 61));
+        return (t ^ (t >>> 14)) >>> 0;
+      }
+    };
+  }
+  function rngInt(rng, lo, hi) {
+    return lo + (rng.uint() % (hi - lo + 1));
+  }
+  function bandForSize(cols, rows) {
+    for (let i = 0; i < BAND_IDS.length; i++) {
+      const spec = DIM[BAND_IDS[i]];
+      if (spec[0] === cols && spec[1] === rows) return BAND_IDS[i];
+    }
+    return null;
+  }
+  function makeCode(cols, rows, seed) {
+    const n = (seed >>> 0) % 1000000;
+    let tail = String(n);
+    while (tail.length < 6) tail = "0" + tail;
+    return String(cols) + String(rows) + tail;
+  }
+  function parseCode(text) {
+    const digits = String(text || "").replace(/\D/g, "");
+    if (digits.length !== 8) return null;
+    const cols = digits.charCodeAt(0) - 48;
+    const rows = digits.charCodeAt(1) - 48;
+    const seed = parseInt(digits.slice(2), 10);
+    const band = bandForSize(cols, rows);
+    if (!band || !Number.isFinite(seed)) return null;
+    return { cols: cols, rows: rows, seed: seed >>> 0, band: band };
+  }
+  function caveOK(rows, band) {
+    if (!rows || rows.length !== DIM[band][1] || rows[0].length !== DIM[band][0]) return false;
+    if (countChar(rows, "S") !== 1) return false;
+    if (countChar(rows, "G") !== GEM_COUNT[band]) return false;
+    const puddles = countChar(rows, "~");
+    if ((band === "tiny" || band === "little") && puddles !== 0) return false;
+    if ((band === "shop" || band === "rush") && puddles < 1) return false;
+    if (band === "shop" || band === "rush") {
+      const spots = findChar(rows, "~");
+      let slide = false;
+      for (let i = 0; i < spots.length && !slide; i++) {
+        for (let d = 0; d < DIR_NAMES.length; d++) {
+          const step = DIRS[DIR_NAMES[d]];
+          const fromC = spots[i][0] - step[0];
+          const fromR = spots[i][1] - step[1];
+          const landC = spots[i][0] + step[0];
+          const landR = spots[i][1] + step[1];
+          if (passable(charAt(rows, fromC, fromR)) && passable(charAt(rows, landC, landR))) {
+            slide = true;
+            break;
+          }
+        }
+      }
+      if (!slide) return false;
+    }
+    return reachesGems(rows);
+  }
+  function generateCave(band, seed) {
+    const cols = DIM[band][0];
+    const rowsN = DIM[band][1];
+    const rng = makeRng(seed);
+    for (let attempt = 0; attempt < 120; attempt++) {
+      const cells = [];
+      for (let r = 0; r < rowsN; r++) {
+        const row = [];
+        for (let c = 0; c < cols; c++) row.push(rng.uint() % 100 < 30 ? "#" : ".");
+        cells.push(row);
+      }
+      const open = [];
+      for (let r = 0; r < rowsN; r++) {
+        for (let c = 0; c < cols; c++) {
+          if (cells[r][c] !== "#") open.push([c, r]);
+        }
+      }
+      if (open.length < GEM_COUNT[band] + 3) continue;
+      const start = open[rngInt(rng, 0, open.length - 1)];
+      cells[start[1]][start[0]] = "S";
+      const spots = open.filter(function (p) { return !(p[0] === start[0] && p[1] === start[1]); });
+      if (spots.length < GEM_COUNT[band]) continue;
+      for (let g = 0; g < GEM_COUNT[band]; g++) {
+        const at = rngInt(rng, 0, spots.length - 1);
+        const gem = spots.splice(at, 1)[0];
+        cells[gem[1]][gem[0]] = "G";
+      }
+      if (band === "shop" || band === "rush") {
+        const left = spots.filter(function (p) { return cells[p[1]][p[0]] === "."; });
+        if (!left.length) continue;
+        const puddle = left[rngInt(rng, 0, left.length - 1)];
+        cells[puddle[1]][puddle[0]] = "~";
+      }
+      const built = cells.map(function (row) { return row.join(""); });
+      if (caveOK(built, band)) return built;
+    }
+    return (CAVES[band] || CAVES.tiny).slice();
+  }
 
   function ensureAudio() {
     if (checking || ac) {
@@ -548,7 +703,7 @@
         ok: true
       };
     }
-    const bands = ids.filter(function (id) { return id !== "lets-go" && id !== "open-helper" && id !== "one-screen" && id !== "solo"; });
+    const bands = ids.filter(function (id) { return id !== "lets-go" && id !== "open-helper" && id !== "one-screen" && id !== "solo" && id !== "helper"; });
     const tail = ids.filter(function (id) { return bands.indexOf(id) < 0; });
     const colW = Math.max(72, Math.floor((cardW - gap) / 2));
     const gridW = colW * 2 + gap;
@@ -584,8 +739,31 @@
   }
   function menuLayout(w, h) {
     const which = modeName();
-    const ids = offeredBands(w, h, which).concat(["lets-go"]);
+    const ids = offeredBands(w, h, which).concat(["lets-go", "helper", "solo"]);
     return columnLayout(w, h, ids, 88, 128);
+  }
+  function codeLayout(w, h) {
+    const ids = ["digit-1", "digit-2", "digit-3", "digit-4", "digit-5", "digit-6", "digit-7", "digit-8", "digit-9", "code-clear", "digit-0", "code-go"];
+    const btn = 72;
+    const gap = 8;
+    const cols = 3;
+    const rows = 4;
+    const gridW = cols * btn + (cols - 1) * gap;
+    const gridH = rows * btn + (rows - 1) * gap;
+    const typedH = 48;
+    const top = 96;
+    const x0 = Math.round((w - gridW) / 2);
+    const y0 = top + typedH + gap;
+    const buttons = [];
+    for (let i = 0; i < ids.length; i++) {
+      const col = i % cols;
+      const row = Math.floor(i / cols);
+      buttons.push({ id: ids[i], x: x0 + col * (btn + gap), y: y0 + row * (btn + gap), w: btn, h: btn });
+    }
+    const typed = { x: Math.max(8, x0 - 16), y: top, w: Math.min(w - 16, gridW + 32), h: typedH };
+    const card = { x: typed.x, y: top, w: typed.w, h: typedH + gap + gridH };
+    const fits = x0 >= 8 - 0.5 && y0 + gridH <= h - 8 + 0.5 && typed.x >= 8 - 0.5;
+    return { typed: typed, card: card, buttons: buttons, ok: fits };
   }
   function setupLayout(w, h) {
     const ids = [];
@@ -752,6 +930,7 @@
     let menu = null;
     let setup = null;
     let rest = null;
+    let code = null;
     let grids = null;
     let playSpecs = [];
     if (screen === "menu") {
@@ -762,6 +941,10 @@
       setup = setupLayout(w, h);
       for (let i = 0; i < setup.buttons.length; i++) targets.push(setup.buttons[i]);
       blocks.push(setup.card);
+    } else if (screen === "code") {
+      code = codeLayout(w, h);
+      for (let i = 0; i < code.buttons.length; i++) targets.push(code.buttons[i]);
+      blocks.push(code.card);
     } else if (screen === "rest") {
       rest = restLayout(w, h);
       targets.push(rest.another);
@@ -773,12 +956,26 @@
       grids = playGrids(w, h, modeName(), colsN, rowsN);
       if (!grids) return { ok: false, targets: [], blocks: blocks, eyes: null, chrome: ch };
       const mapRows = grid.length ? grid : emptyRows(colsN, rowsN);
-      playSpecs = cellButtons("mc-", mapRows, grids.mapGrid, grids.pitch, "map", false);
-      if (grids.caveGrid && grids.caveGrid.pitch >= 72) {
-        const near = cellButtons("cc-", mapRows, grids.caveGrid, grids.caveGrid.pitch, "cave", true);
-        for (let i = 0; i < near.length; i++) playSpecs.push(near[i]);
+      if (mode === "player") {
+        if (grids.pitch >= 72) playSpecs = cellButtons("mc-", mapRows, grids.mapGrid, grids.pitch, "map", true);
+        else {
+          const packW = 72 * 3 + 16;
+          const packH = packW;
+          let px = grids.mapGrid.x;
+          let py = grids.mapGrid.y + grids.mapGrid.h + 8;
+          if (py + packH > h - 16) py = Math.max(84, h - 16 - packH);
+          if (px + packW <= w - 16) playSpecs = dpadBoxes(px, py);
+        }
+      } else if (mode === "helper") {
+        playSpecs = [];
+      } else {
+        playSpecs = cellButtons("mc-", mapRows, grids.mapGrid, grids.pitch, "map", false);
+        if (grids.caveGrid && grids.caveGrid.pitch >= 72) {
+          const near = cellButtons("cc-", mapRows, grids.caveGrid, grids.caveGrid.pitch, "cave", true);
+          for (let i = 0; i < near.length; i++) playSpecs.push(near[i]);
+        }
+        for (let i = 0; i < grids.pads.length; i++) playSpecs.push(grids.pads[i]);
       }
-      for (let i = 0; i < grids.pads.length; i++) playSpecs.push(grids.pads[i]);
       for (let i = 0; i < playSpecs.length; i++) targets.push(playSpecs[i]);
     }
     const obstacles = targets.concat(blocks);
@@ -786,6 +983,7 @@
     let ok = !!eyes;
     if (menu && !menu.ok) ok = false;
     if (setup && !setup.ok) ok = false;
+    if (code && !code.ok) ok = false;
     for (let i = 0; i < targets.length; i++) {
       const t = targets[i];
       if (Math.min(t.w, t.h) < 72) ok = false;
@@ -804,6 +1002,7 @@
       menu: menu,
       setup: setup,
       rest: rest,
+      code: code,
       grids: grids,
       playSpecs: playSpecs
     };
@@ -826,7 +1025,7 @@
     el.style.height = box.h + "px";
   }
   function hideStatic(except) {
-    const ids = ["tiny", "little", "shop", "rush", "lets-go", "open-helper", "one-screen", "solo", "another"];
+    const ids = ["tiny", "little", "shop", "rush", "lets-go", "open-helper", "one-screen", "solo", "helper", "another", "digit-0", "digit-1", "digit-2", "digit-3", "digit-4", "digit-5", "digit-6", "digit-7", "digit-8", "digit-9", "code-go", "code-clear"];
     for (let i = 0; i < ids.length; i++) {
       const el = document.getElementById(ids[i]);
       if (!el) continue;
@@ -1150,6 +1349,41 @@
     const rows = grid;
     if (!rows.length || !lay || !lay.grids) return;
     const g = lay.grids;
+    if (mode === "player") {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(g.mapGrid.x, g.mapGrid.y, g.mapGrid.w, g.mapGrid.h);
+      ctx.clip();
+      ctx.fillStyle = "#100e14";
+      ctx.fillRect(g.mapGrid.x, g.mapGrid.y, g.mapGrid.w, g.mapGrid.h);
+      if (explorer) {
+        const at = explorerPixel(g.mapGrid, explorer);
+        const radius = (LIGHT[level] || 1) * g.mapGrid.pitch;
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(at.x, at.y, Math.max(8, radius), 0, Math.PI * 2);
+        ctx.clip();
+        drawTiles(rows, g.mapGrid, function (c, r) {
+          for (let i = 0; i < found.length; i++) if (found[i][0] === c && found[i][1] === r) return true;
+          return false;
+        });
+        ctx.restore();
+        const glow = ctx.createRadialGradient(at.x, at.y, radius * 0.2, at.x, at.y, radius * 1.15);
+        const pulse = reducedMotion() || checking ? 0.22 : 0.18 + Math.sin(clock / 280) * 0.06;
+        glow.addColorStop(0, "rgba(255, 236, 170, " + pulse + ")");
+        glow.addColorStop(1, "rgba(255, 236, 170, 0)");
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(at.x, at.y, radius * 1.15, 0, Math.PI * 2);
+        ctx.fill();
+        drawExplorer(at);
+      }
+      ctx.restore();
+      ctx.strokeStyle = "#2c2416";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(g.mapGrid.x, g.mapGrid.y, g.mapGrid.w, g.mapGrid.h);
+      return;
+    }
     drawTiles(rows, g.mapGrid, function (c, r) {
       for (let i = 0; i < found.length; i++) if (found[i][0] === c && found[i][1] === r) return true;
       return false;
@@ -1271,6 +1505,8 @@
     backBtn.hidden = true;
     menuEl.hidden = true;
     setupEl.hidden = true;
+    if (codeScreen) codeScreen.hidden = true;
+    if (codeLine) codeLine.hidden = true;
     eyesEl.hidden = true;
     gazeEl.hidden = true;
     anotherBtn.hidden = true;
@@ -1321,11 +1557,23 @@
     backBtn.hidden = screen === "menu";
     menuEl.hidden = screen !== "menu";
     setupEl.hidden = screen !== "setup";
+    if (codeScreen) codeScreen.hidden = screen !== "code";
     restEl.hidden = screen !== "rest";
     playEl.hidden = screen !== "play";
     waitEl.hidden = true;
     anotherBtn.hidden = screen !== "rest";
     bannerEl.textContent = bannerText();
+    if (codeLine) {
+      const showCode = screen === "play" && mode === "player" && !!boardCode;
+      codeLine.hidden = !showCode;
+      if (showCode) {
+        codeLine.textContent = "Code " + boardCode;
+        place(codeLine, { x: ch.banner.x, y: ch.banner.y, w: ch.banner.w, h: ch.banner.h });
+        bannerEl.hidden = true;
+      } else {
+        bannerEl.hidden = false;
+      }
+    }
     setupNote.textContent = screen === "setup" ? note : "";
     paintChrome();
     eyesEl.hidden = !eyesOn();
@@ -1348,6 +1596,17 @@
       }
       for (let i = 0; i < lay.setup.buttons.length; i++) {
         const b = lay.setup.buttons[i];
+        shown[b.id] = true;
+        place(document.getElementById(b.id), b);
+      }
+    }
+    if (screen === "code" && lay.code) {
+      if (codeTyped) {
+        place(codeTyped, lay.code.typed);
+        codeTyped.textContent = typedCode ? typedCode : "Code";
+      }
+      for (let i = 0; i < lay.code.buttons.length; i++) {
+        const b = lay.code.buttons[i];
         shown[b.id] = true;
         place(document.getElementById(b.id), b);
       }
@@ -1488,7 +1747,7 @@
     }
   }
   function applyMove(dir) {
-    if (role !== "map" || screen !== "play" || !explorer || pendingRest) {
+    if (role !== "map" || screen !== "play" || !explorer || pendingRest || mode === "helper") {
       render();
       return false;
     }
@@ -1549,18 +1808,17 @@
     if (screen !== "play" || !explorer) { render(); return; }
     const dc = c - explorer[0];
     const dr = r - explorer[1];
-    if (mode === "solo") {
+    if (mode === "solo" || mode === "player") {
       if (Math.abs(dc) + Math.abs(dr) !== 1) { render(); return; }
       const dir = dc === 1 ? "right" : dc === -1 ? "left" : dr === 1 ? "down" : "up";
       applyMove(dir);
       return;
     }
+    if (mode === "helper") { render(); return; }
     toggleMark(c, r);
   }
   function loadCave() {
-    let src = CAVES[level] || CAVES.tiny;
-    if (!checking && pin == null && CAVES_MORE[level] && Math.random() < 0.5) src = CAVES_MORE[level];
-    grid = mirror ? flipRows(src) : src.slice();
+    grid = generateCave(level, boardSeed);
     explorer = findStart(grid);
     found = [];
     mark = null;
@@ -1579,6 +1837,46 @@
   }
   function enterMode(next) {
     mode = next;
+    beginPlay();
+  }
+  function beginBoard(nextMode) {
+    boardSeed = takePageSeed();
+    const spec = DIM[level] || DIM.tiny;
+    boardCode = makeCode(spec[0], spec[1], boardSeed);
+    typedCode = "";
+    mode = nextMode;
+    beginPlay();
+  }
+  function openHelperPad() {
+    typedCode = "";
+    note = "";
+    mode = null;
+    go("code");
+  }
+  function typeDigit(digit) {
+    if (screen !== "code") { render(); return; }
+    if (typedCode.length >= 8) { render(); return; }
+    typedCode += String(digit);
+    note = "";
+    render();
+  }
+  function clearTyped() {
+    typedCode = "";
+    note = "";
+    render();
+  }
+  function openTypedCave() {
+    const parsed = parseCode(typedCode);
+    if (!parsed) {
+      note = "That code did not open a cave.";
+      render();
+      return;
+    }
+    level = parsed.band;
+    boardSeed = parsed.seed;
+    boardCode = makeCode(parsed.cols, parsed.rows, parsed.seed);
+    mode = "helper";
+    note = "";
     beginPlay();
   }
   function chooseMode(next) {
@@ -1640,7 +1938,7 @@
     fallback();
   }
   function go(id) {
-    if (id !== "menu" && id !== "setup" && id !== "play" && id !== "rest") {
+    if (id !== "menu" && id !== "setup" && id !== "play" && id !== "rest" && id !== "code") {
       render();
       return;
     }
@@ -1665,13 +1963,12 @@
     restFrom = 0;
     note = "";
     trail = [];
-    go("setup");
+    beginBoard("player");
   }
   function another() {
     if (screen !== "rest") { render(); return; }
-    mirror = !mirror;
     note = "";
-    beginPlay();
+    beginBoard(mode === "solo" ? "solo" : "player");
   }
   function state() {
     const snap = {
@@ -1687,7 +1984,9 @@
       found: found.map(function (p) { return [p[0], p[1]]; }),
       mark: mark ? [mark[0], mark[1]] : null,
       gems: grid.length ? listGems(grid).length : 0,
-      mirror: mirror
+      mirror: mirror,
+      code: boardCode,
+      cave: grid.slice()
     };
     render();
     return snap;
@@ -1798,15 +2097,24 @@
     }
     const id = btn.id;
     if (id === "lets-go") start(level);
-    else if (id === "back") { mode = null; note = ""; go("menu"); }
+    else if (id === "back") { mode = null; note = ""; typedCode = ""; go("menu"); }
     else if (id === "another") another();
     else if (id === "mute") toggleMute();
     else if (id === "full") toggleFull();
+    else if (id === "helper") openHelperPad();
+    else if (id === "code-clear") clearTyped();
+    else if (id === "code-go") openTypedCave();
+    else if (id.indexOf("digit-") === 0) typeDigit(id.slice(6));
     else if (id === "open-helper") {
       if (via === "gaze") { render(); return; }
       openHelper();
     } else if (id === "one-screen") chooseMode("one");
-    else if (id === "solo") chooseMode("solo");
+    else if (id === "solo") {
+      if (screen === "menu") {
+        note = "";
+        beginBoard("solo");
+      } else chooseMode("solo");
+    }
     else if (knownBand(id)) {
       if (!bandFits(id, window.innerWidth, window.innerHeight, modeName())) { render(); return; }
       highlight(id);
@@ -2291,13 +2599,26 @@
         if (Object.prototype.hasOwnProperty.call(snap, ban[i])) fail("family-plain-state", "state included " + ban[i] + ".");
       }
     });
+    function nearWalk() {
+      const at = state().explorer;
+      const cave = state().cave || [];
+      if (!at) return null;
+      const tries = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+      for (let i = 0; i < tries.length; i++) {
+        const c = at[0] + tries[i][0];
+        const r = at[1] + tries[i][1];
+        if (passable(charAt(cave, c, r))) return { c: c, r: r, id: "mc-" + c + "-" + r };
+      }
+      return null;
+    }
     run("family-play-dwell", function () {
       resetInput();
       mode = null;
+      seed(1);
       start("tiny");
-      enterMode("one");
-      const box = targetById(centers().targets, "mc-1-0");
-      if (!box || !box.play) fail("family-play-dwell", "The floor cell was not a play target.");
+      const near = nearWalk();
+      const box = near ? targetById(centers().targets, near.id) : null;
+      if (!box || !box.play) fail("family-play-dwell", "The next cave cell was not a play target.");
       else {
         step(10000);
         look(box.nx, box.ny);
@@ -2305,19 +2626,24 @@
         if (dwell() !== 0) fail("family-play-dwell", "The entry step did not start the ring at 0.");
         step(10200);
         if (Math.abs(dwell() - 200 / PLAY_DWELL_MS) > 0.03) fail("family-play-dwell", "The ring at 200 ms was not 200/650.");
+        const before = state().explorer.slice();
         step(10640);
-        if (state().mark) fail("family-play-dwell", "640 ms placed a mark.");
+        if (state().explorer[0] !== before[0] || state().explorer[1] !== before[1]) {
+          fail("family-play-dwell", "640 ms walked the explorer.");
+        }
         step(10660);
-        if (!state().mark || state().mark[0] !== 1 || state().mark[1] !== 0) fail("family-play-dwell", "660 ms did not place the mark.");
+        if (state().explorer[0] === before[0] && state().explorer[1] === before[1]) fail("family-play-dwell", "660 ms did not walk the explorer.");
       }
       resetInput();
+      seed(1);
       start("tiny");
-      enterMode("one");
-      const tapBox = targetById(centers().targets, "mc-1-0");
-      if (!tapBox) fail("family-play-dwell", "The floor cell was missing for the tap.");
+      const tapNear = nearWalk();
+      const tapBox = tapNear ? targetById(centers().targets, tapNear.id) : null;
+      if (!tapBox) fail("family-play-dwell", "The next cave cell was missing for the tap.");
       else {
+        const before = state().explorer.slice();
         tap(tapBox.nx, tapBox.ny);
-        if (!state().mark || state().mark[0] !== 1 || state().mark[1] !== 0) fail("family-play-dwell", "A tap did not place the same mark.");
+        if (state().explorer[0] === before[0] && state().explorer[1] === before[1]) fail("family-play-dwell", "A tap did not walk the explorer.");
       }
     });
     run("family-menu-dwell", function () {
@@ -2334,52 +2660,62 @@
         step(20600);
         if (state().screen !== "menu") fail("family-menu-dwell", "600 ms on Let's go left the menu.");
         step(21300);
-        if (state().screen !== "setup") fail("family-menu-dwell", "1300 ms on Let's go did not open setup.");
+        if (state().screen !== "play") fail("family-menu-dwell", "1300 ms on Let's go did not open the cave.");
       }
       const back = targetById(centers().targets, "back");
       if (!back) fail("family-menu-dwell", "Back to Menu was not a target.");
       else {
         enterLook(back, 24000);
         step(24600);
-        if (state().screen !== "setup") fail("family-menu-dwell", "600 ms on Back left setup.");
+        if (state().screen !== "play") fail("family-menu-dwell", "600 ms on Back left the cave.");
         step(25300);
         if (state().screen !== "menu") fail("family-menu-dwell", "1300 ms on Back did not return to the menu.");
       }
     });
     run("family-pointer-blocks", function () {
       resetInput();
+      seed(1);
       start("tiny");
-      enterMode("one");
-      const box = targetById(centers().targets, "mc-2-0");
-      if (!box) fail("family-pointer-blocks", "The floor cell was missing.");
+      const near = nearWalk();
+      const box = near ? targetById(centers().targets, near.id) : null;
+      if (!box) fail("family-pointer-blocks", "The next cave cell was missing.");
       else {
+        const before = state().explorer.slice();
         hold(box.nx, box.ny);
         look(box.nx, box.ny);
         step(30000);
         step(30660);
-        if (state().mark || dwell() !== 0) fail("family-pointer-blocks", "A look during hold placed a mark or filled the ring.");
+        if (state().explorer[0] !== before[0] || state().explorer[1] !== before[1] || dwell() !== 0) {
+          fail("family-pointer-blocks", "A look during hold walked or filled the ring.");
+        }
         release();
         releaseLook();
         enterLook(box, 32000);
         step(32660);
-        if (!state().mark || state().mark[0] !== 2 || state().mark[1] !== 0) fail("family-pointer-blocks", "A fresh look after release did not place the mark.");
+        if (state().explorer[0] === before[0] && state().explorer[1] === before[1]) {
+          fail("family-pointer-blocks", "A fresh look after release did not walk.");
+        }
       }
     });
     run("family-stale", function () {
       resetInput();
+      seed(1);
       start("tiny");
-      enterMode("one");
-      const box = targetById(centers().targets, "mc-1-0");
-      if (!box) fail("family-stale", "The floor cell was missing.");
+      const near = nearWalk();
+      const box = near ? targetById(centers().targets, near.id) : null;
+      if (!box) fail("family-stale", "The next cave cell was missing.");
       else {
         try {
+          const before = state().explorer.slice();
           enterLook(box, 36000);
           step(36200);
-          if (!(dwell() > 0) || state().mark) fail("family-stale", "The ring did not fill before the sample went stale.");
+          if (!(dwell() > 0) || state().explorer[0] !== before[0] || state().explorer[1] !== before[1]) {
+            fail("family-stale", "The ring did not fill before the sample went stale.");
+          }
           refreshHold = false;
           step(36700);
           if (dwell() !== 0) fail("family-stale", "A sample 500 ms old still filled the ring.");
-          if (state().mark) fail("family-stale", "A stale sample placed a mark.");
+          if (state().explorer[0] !== before[0] || state().explorer[1] !== before[1]) fail("family-stale", "A stale sample walked the explorer.");
         } finally {
           refreshHold = true;
         }
@@ -2408,13 +2744,17 @@
       const after = muteBtn.getBoundingClientRect();
       if (Math.min(after.width, after.height) + 1 < beforeShort) fail("family-target-size", "targetsAt shrank a live button.");
       if (targetById(centers().targets, "back")) fail("family-target-size", "Back was listed on the menu.");
+      seed(1);
       start("tiny");
       const liveBefore = targetById(centers().targets, "mute");
-      checkView("setup");
+      checkView("play");
       const liveAfter = targetById(centers().targets, "mute");
       if (liveBefore && liveAfter && Math.min(liveAfter.w, liveAfter.h) + 1 < Math.min(liveBefore.w, liveBefore.h)) {
-        fail("family-target-size", "targetsAt shrank a live setup button.");
+        fail("family-target-size", "targetsAt shrank a live play button.");
       }
+      go("menu");
+      openHelperPad();
+      checkView("code");
     });
     run("family-eyes", function () {
       resetInput();
@@ -2497,29 +2837,62 @@
     });
     run("move-rules", function () {
       resetInput();
+      seed(1);
       start("shop");
-      enterMode("one");
       step(50000);
+      const cave = state().cave || [];
       const startAt = state().explorer.slice();
-      handleMap({ type: "move", dir: "up" }, inPagePeer);
-      if (state().explorer[0] !== startAt[0] || state().explorer[1] !== startAt[1]) fail("move-rules", "A move into a wall changed the explorer.");
-      handleMap({ type: "move", dir: "right" }, inPagePeer);
-      if (!state().explorer || state().explorer[0] !== 1 || state().explorer[1] !== 0) fail("move-rules", "A move onto floor did not walk one cell.");
-      handleMap({ type: "move", dir: "right" }, inPagePeer);
-      if (state().explorer[0] !== 1 || state().explorer[1] !== 0) fail("move-rules", "A second move into a wall left the floor cell.");
+      let wallDir = null;
+      let floorDir = null;
+      for (let i = 0; i < DIR_NAMES.length; i++) {
+        const dir = DIR_NAMES[i];
+        const d = DIRS[dir];
+        const ch = charAt(cave, startAt[0] + d[0], startAt[1] + d[1]);
+        if (!passable(ch) && !wallDir) wallDir = dir;
+        if (passable(ch) && ch !== "~" && !floorDir) floorDir = dir;
+      }
+      if (!wallDir) fail("move-rules", "The shop cave start had no wall beside it.");
+      else {
+        handleMap({ type: "move", dir: wallDir }, inPagePeer);
+        if (state().explorer[0] !== startAt[0] || state().explorer[1] !== startAt[1]) fail("move-rules", "A move into a wall changed the explorer.");
+      }
+      if (!floorDir) fail("move-rules", "The shop cave start had no floor beside it.");
+      else {
+        handleMap({ type: "move", dir: floorDir }, inPagePeer);
+        const d = DIRS[floorDir];
+        if (!state().explorer || state().explorer[0] !== startAt[0] + d[0] || state().explorer[1] !== startAt[1] + d[1]) {
+          fail("move-rules", "A move onto floor did not walk one cell.");
+        }
+      }
+      seed(1);
       start("shop");
-      enterMode("one");
       step(52000);
-      handleMap({ type: "move", dir: "down" }, inPagePeer);
-      handleMap({ type: "move", dir: "down" }, inPagePeer);
-      if (state().explorer[0] !== 0 || state().explorer[1] !== 2) fail("move-rules", "The walk did not reach the cell beside the puddle.");
-      handleMap({ type: "move", dir: "right" }, inPagePeer);
-      if (state().explorer[0] !== 2 || state().explorer[1] !== 2) fail("move-rules", "A puddle did not slide one more floor cell.");
+      const puddles = findChar(state().cave, "~");
+      if (!puddles.length) fail("move-rules", "The shop cave had no puddle.");
+      else {
+        let slid = false;
+        const dirs = DIR_NAMES;
+        for (let p = 0; p < puddles.length && !slid; p++) {
+          for (let i = 0; i < dirs.length; i++) {
+            const d = DIRS[dirs[i]];
+            const fromC = puddles[p][0] - d[0];
+            const fromR = puddles[p][1] - d[1];
+            const landC = puddles[p][0] + d[0];
+            const landR = puddles[p][1] + d[1];
+            if (!passable(charAt(state().cave, fromC, fromR))) continue;
+            if (!passable(charAt(state().cave, landC, landR))) continue;
+            explorer = [fromC, fromR];
+            handleMap({ type: "move", dir: dirs[i] }, inPagePeer);
+            if (state().explorer[0] === landC && state().explorer[1] === landR) slid = true;
+          }
+        }
+        if (!slid) fail("move-rules", "A puddle did not slide one more floor cell.");
+      }
     });
     run("gems-rest", function () {
       resetInput();
+      seed(1);
       start("tiny");
-      enterMode("one");
       step(60000);
       const route = pathToGems();
       if (!route) fail("gems-rest", "Tiny Cave had no walk to the gem.");
@@ -2542,24 +2915,23 @@
     });
     run("mark-dwell", function () {
       resetInput();
+      seed(1);
       start("tiny");
-      enterMode("one");
-      const box = targetById(centers().targets, "mc-2-0");
-      if (!box) fail("mark-dwell", "The floor cell was missing.");
+      const near = nearWalk();
+      const box = near ? targetById(centers().targets, near.id) : null;
+      if (!box) fail("mark-dwell", "The next cave cell was missing.");
       else {
+        const before = state().explorer.slice();
         enterLook(box, 70000);
         step(70640);
-        if (state().mark) fail("mark-dwell", "640 ms placed a mark.");
+        if (state().explorer[0] !== before[0] || state().explorer[1] !== before[1]) fail("mark-dwell", "640 ms walked the explorer.");
         step(70660);
-        if (!state().mark || state().mark[0] !== 2 || state().mark[1] !== 0) fail("mark-dwell", "660 ms did not place the mark.");
-        releaseLook();
-        enterLook(box, 72000);
-        step(72660);
-        if (state().mark) fail("mark-dwell", "Looking at the marked cell again did not clear it.");
+        if (state().explorer[0] === before[0] && state().explorer[1] === before[1]) fail("mark-dwell", "660 ms did not walk the explorer.");
       }
     });
     run("look-messages", function () {
       resetInput();
+      seed(1);
       start("tiny");
       enterMode("one");
       const lay = layoutFor(window.innerWidth, window.innerHeight);
@@ -2597,6 +2969,7 @@
     });
     run("message-filter", function () {
       resetInput();
+      seed(1);
       start("tiny");
       enterMode("one");
       step(90000);
@@ -2607,15 +2980,33 @@
         window.dispatchEvent(new MessageEvent("message", { data: { type: "move", dir: "right" }, source: window }));
       } catch (err) {}
       if (JSON.stringify(state()) !== before) fail("message-filter", "An unknown type or an unknown source changed the cave.");
-      handleMap({ type: "move", dir: "right" }, inPagePeer);
-      if (!state().explorer || state().explorer[0] !== 1) fail("message-filter", "The paired window could not move.");
+      const near = nearWalk();
+      if (!near) fail("message-filter", "The paired window had no floor beside the explorer.");
+      else {
+        const dir = near.c === state().explorer[0] + 1 ? "right" : near.c === state().explorer[0] - 1 ? "left" : near.r === state().explorer[1] + 1 ? "down" : "up";
+        handleMap({ type: "move", dir: dir }, inPagePeer);
+        if (!state().explorer || state().explorer[0] !== near.c || state().explorer[1] !== near.r) fail("message-filter", "The paired window could not move.");
+      }
     });
     run("solo", function () {
       resetInput();
+      seed(1);
       start("tiny");
       enterMode("solo");
-      const near = targetById(centers().targets, "mc-1-0");
-      const far = targetById(centers().targets, "mc-2-0");
+      const at = state().explorer;
+      const cave = state().cave || [];
+      let nearCell = null;
+      let farCell = null;
+      for (let r = 0; r < cave.length; r++) {
+        for (let c = 0; c < cave[r].length; c++) {
+          if (!passable(cave[r].charAt(c))) continue;
+          const dist = Math.abs(c - at[0]) + Math.abs(r - at[1]);
+          if (dist === 1 && !nearCell) nearCell = [c, r];
+          if (dist >= 2 && !farCell) farCell = [c, r];
+        }
+      }
+      const near = nearCell ? targetById(centers().targets, "mc-" + nearCell[0] + "-" + nearCell[1]) : null;
+      const far = farCell ? targetById(centers().targets, "mc-" + farCell[0] + "-" + farCell[1]) : null;
       if (!near || !far) fail("solo", "A floor cell was missing.");
       else {
         const startAt = state().explorer.slice();
@@ -2627,25 +3018,19 @@
         step(102640);
         if (state().explorer[0] !== startAt[0] || state().explorer[1] !== startAt[1]) fail("solo", "640 ms walked the explorer.");
         step(102660);
-        if (state().explorer[0] !== 1 || state().explorer[1] !== 0) fail("solo", "660 ms did not walk onto the next floor.");
+        if (state().explorer[0] !== nearCell[0] || state().explorer[1] !== nearCell[1]) fail("solo", "660 ms did not walk onto the next floor.");
       }
     });
     run("band-fit", function () {
       resetInput();
       go("menu");
-      mode = "one";
-      const mid = bandIdsOf(targetsAt(1024, 768));
-      if (mid.indexOf("rush") >= 0) fail("band-fit", "Giant Cave was offered on one screen at 1024 by 768.");
-      if (mid.indexOf("tiny") < 0 || mid.indexOf("little") < 0 || mid.indexOf("shop") < 0) fail("band-fit", "A smaller cave was hidden on one screen at 1024 by 768.");
-      const wide = bandIdsOf(targetsAt(1280, 800));
-      if (wide.indexOf("rush") < 0) fail("band-fit", "Giant Cave was hidden on one screen at 1280 by 800.");
       mode = null;
+      const mid = bandIdsOf(targetsAt(1024, 768));
+      if (mid.indexOf("tiny") < 0 || mid.indexOf("little") < 0 || mid.indexOf("shop") < 0) fail("band-fit", "A smaller cave was hidden at 1024 by 768.");
+      const wide = bandIdsOf(targetsAt(1280, 800));
+      if (wide.indexOf("rush") < 0) fail("band-fit", "Giant Cave was hidden at 1280 by 800.");
       const phone = bandIdsOf(targetsAt(390, 700));
       if (phone.length !== 1 || phone[0] !== "tiny") fail("band-fit", "The phone offered more than Little Cave.");
-      mode = "one";
-      const phoneOne = bandIdsOf(targetsAt(390, 700));
-      if (phoneOne.length !== 1 || phoneOne[0] !== "tiny") fail("band-fit", "One screen on a phone offered more than Little Cave.");
-      mode = null;
       go("menu");
     });
     run("eyes-clear", function () {
@@ -2663,13 +3048,84 @@
       go("menu");
       check("menu 390", 390, 700);
       check("menu 1024", 1024, 768);
+      seed(1);
       start("tiny");
+      check("player 390", 390, 700);
+      check("player 1024", 1024, 768);
       enterMode("solo");
       check("solo 390", 390, 700);
       check("solo 1024", 1024, 768);
-      enterMode("one");
-      check("one 390", 390, 700);
-      check("one 1024", 1024, 768);
+      go("menu");
+      openHelperPad();
+      check("code 390", 390, 700);
+      check("code 1024", 1024, 768);
+    });
+    run("helper-menu", function () {
+      resetInput();
+      mode = null;
+      go("menu");
+      const helper = targetById(centers().targets, "helper");
+      if (!helper) fail("helper-menu", "Helper was not a menu target.");
+      else if (Math.min(helper.w, helper.h) < 72) fail("helper-menu", "Helper was under 72.");
+    });
+    run("player-code", function () {
+      resetInput();
+      seed(1);
+      start("tiny");
+      const snap = state();
+      if (snap.screen !== "play") fail("player-code", "Let's go did not open the cave.");
+      if (snap.mode !== "player") fail("player-code", "The player was not in the dark cave.");
+      if (!snap.code || String(snap.code).replace(/\D/g, "").length < 6) fail("player-code", "The player screen did not show a board code.");
+      if (snap.cols !== 4 || snap.rows !== 4) fail("player-code", "Little Cave was not 4 by 4.");
+      const open = document.getElementById("code-line");
+      if (!open || open.hidden || (open.textContent || "").indexOf(String(snap.code)) < 0) {
+        fail("player-code", "The board code was not visible.");
+      }
+    });
+    run("helper-reveal", function () {
+      resetInput();
+      seed(7);
+      start("little");
+      const player = state();
+      const code = player.code;
+      const gridCopy = (player.cave || []).join("|");
+      resetInput();
+      go("menu");
+      const helperBtn = targetById(centers().targets, "helper");
+      if (!helperBtn) fail("helper-reveal", "Helper was missing.");
+      else tap(helperBtn.nx, helperBtn.ny);
+      if (state().screen !== "code") fail("helper-reveal", "Helper did not open the code pad.");
+      const digits = String(code).replace(/\D/g, "");
+      for (let i = 0; i < digits.length; i++) {
+        const key = targetById(centers().targets, "digit-" + digits.charAt(i));
+        if (!key) fail("helper-reveal", "Digit " + digits.charAt(i) + " was missing.");
+        else tap(key.nx, key.ny);
+      }
+      const goKey = targetById(centers().targets, "code-go");
+      if (!goKey) fail("helper-reveal", "Open cave was missing.");
+      else tap(goKey.nx, goKey.ny);
+      const helper = state();
+      if (helper.screen !== "play" || helper.mode !== "helper") fail("helper-reveal", "The helper did not open the revealed cave.");
+      if ((helper.cave || []).join("|") !== gridCopy) fail("helper-reveal", "The helper cave did not match the player cave.");
+      if (helper.cols !== player.cols || helper.rows !== player.rows) fail("helper-reveal", "The helper cave size did not match.");
+    });
+    run("seed-board", function () {
+      resetInput();
+      seed(3);
+      start("shop");
+      const a = (state().cave || []).join("|");
+      const codeA = state().code;
+      resetInput();
+      seed(3);
+      start("shop");
+      const b = (state().cave || []).join("|");
+      if (!a || a !== b) fail("seed-board", "The same seed did not rebuild the same cave.");
+      resetInput();
+      seed(9);
+      start("shop");
+      const c = (state().cave || []).join("|");
+      if (c === a) fail("seed-board", "A different seed built the same cave.");
+      if (state().code === codeA) fail("seed-board", "A different seed kept the same code.");
     });
     run("family-plain-state", function () {
       const before = JSON.stringify(state());
