@@ -119,6 +119,11 @@
   #play button {
     border: 0; border-radius: 10px; padding: 0; background: transparent;
   }
+  #play button.pad {
+    border: 3px solid var(--ink); border-radius: 18px;
+    background: var(--card); color: var(--ink); font-weight: 800;
+    font-size: 32px; line-height: 1; box-shadow: 0 4px 0 #d5c4a1;
+  }
 </style>
 </head>
 <body>
@@ -766,14 +771,11 @@
     const pane = mapPaneBox(w, h, which || "map");
     const spec = DIM[band];
     if (pane.w < 1 || pane.h < 1) return false;
-    return Math.min(pane.w / spec[0], pane.h / spec[1]) >= 72;
+    return Math.min(pane.w / spec[0], pane.h / spec[1]) >= 28;
   }
   function offeredBands(w, h, which) {
-    const out = [];
-    for (let i = 0; i < BAND_IDS.length; i++) {
-      if (bandFits(BAND_IDS[i], w, h, which)) out.push(BAND_IDS[i]);
-    }
-    return out;
+    if (!(w >= 320)) return [];
+    return BAND_IDS.slice();
   }
   function columnLayout(w, h, ids, titleH, top) {
     const btnH = 72;
@@ -824,11 +826,58 @@
     }
     const card = { x: cardX, y: gridTop, w: cardW, h: Math.max(gridTitle, y - gap - gridTop) };
     const fits = card.y + card.h <= h + 0.5 && card.x >= 8 - 0.5;
+    if (fits) {
+      return {
+        title: { x: cardX, y: gridTop, w: cardW, h: gridTitle },
+        card: card,
+        buttons: buttons,
+        ok: true
+      };
+    }
+    const tight = [];
+    const colsN = 3;
+    const tightW = Math.max(72, Math.floor((cardW - gap * 2) / colsN));
+    const tightGridW = tightW * colsN + gap * 2;
+    const tightX = cardX + Math.max(0, (cardW - tightGridW) / 2);
+    const tightRows = Math.ceil(bands.length / colsN);
+    const tightNeed = gridTitle + gap + tightRows * (btnH + gap) + (tail.length ? btnH + gap : 0) + (tail.length > 1 ? Math.ceil((tail.length - 1) / 2) * (btnH + gap) : 0);
+    const tightTop = Math.max(72, Math.min(gridTop, h - tightNeed));
+    let ty = tightTop + gridTitle + gap;
+    for (let i = 0; i < bands.length; i++) {
+      const col = i % colsN;
+      const row = Math.floor(i / colsN);
+      tight.push({
+        id: bands[i],
+        x: tightX + col * (tightW + gap),
+        y: ty + row * (btnH + gap),
+        w: tightW,
+        h: btnH
+      });
+    }
+    ty += tightRows * (btnH + gap);
+    if (tail.length) {
+      tight.push({ id: tail[0], x: cardX, y: ty, w: cardW, h: btnH });
+      ty += btnH + gap;
+    }
+    const pair = tail.slice(1);
+    const pairW = Math.max(72, Math.floor((cardW - gap) / 2));
+    for (let i = 0; i < pair.length; i++) {
+      tight.push({
+        id: pair[i],
+        x: cardX + (i % 2) * (pairW + gap),
+        y: ty + Math.floor(i / 2) * (btnH + gap),
+        w: pairW,
+        h: btnH
+      });
+    }
+    if (pair.length) ty += Math.ceil(pair.length / 2) * (btnH + gap);
+    const tightCard = { x: cardX, y: tightTop, w: cardW, h: Math.max(gridTitle, ty - gap - tightTop) };
+    const tightFits = tightCard.y + tightCard.h <= h + 0.5 && tightCard.x >= 8 - 0.5 && tightW >= 72 && pairW >= 72;
     return {
-      title: { x: cardX, y: gridTop, w: cardW, h: gridTitle },
-      card: card,
-      buttons: buttons,
-      ok: fits
+      title: { x: cardX, y: tightTop, w: cardW, h: gridTitle },
+      card: tightCard,
+      buttons: tight,
+      ok: tightFits
     };
   }
   function menuLayout(w, h) {
@@ -931,15 +980,15 @@
     const s = 72;
     const g = 8;
     return [
-      { id: "pad-up", x: x + s + g, y: y, w: s, h: s, dir: "up", kind: "pad", play: false, label: "Step up" },
-      { id: "pad-left", x: x, y: y + s + g, w: s, h: s, dir: "left", kind: "pad", play: false, label: "Step left" },
-      { id: "pad-right", x: x + (s + g) * 2, y: y + s + g, w: s, h: s, dir: "right", kind: "pad", play: false, label: "Step right" },
-      { id: "pad-down", x: x + s + g, y: y + (s + g) * 2, w: s, h: s, dir: "down", kind: "pad", play: false, label: "Step down" }
+      { id: "pad-up", x: x + s + g, y: y, w: s, h: s, dir: "up", kind: "pad", play: true, label: "Step up" },
+      { id: "pad-left", x: x, y: y + s + g, w: s, h: s, dir: "left", kind: "pad", play: true, label: "Step left" },
+      { id: "pad-right", x: x + (s + g) * 2, y: y + s + g, w: s, h: s, dir: "right", kind: "pad", play: true, label: "Step right" },
+      { id: "pad-down", x: x + s + g, y: y + (s + g) * 2, w: s, h: s, dir: "down", kind: "pad", play: true, label: "Step down" }
     ];
   }
   function playGrids(w, h, which, cols, rows) {
     const edge = 16;
-    const bottom = 16;
+    const bottom = 48;
     const top = 84;
     let chosen = null;
     for (let shrink = 0; shrink <= 160; shrink++) {
@@ -966,7 +1015,7 @@
         map = { x: edge, y: top, w: contentW, h: contentH };
       }
       const pitch = Math.min(map.w / cols, map.h / rows);
-      if (pitch < 72) break;
+      if (pitch < 28) break;
       const mapGrid = { x: map.x, y: map.y, w: pitch * cols, h: pitch * rows, pitch: pitch };
       let caveGrid = null;
       let cavePitch = 0;
@@ -1063,6 +1112,13 @@
         }
       } else if (mode === "helper") {
         playSpecs = [];
+      } else if (grids.pitch < 72) {
+        const packW = 72 * 3 + 16;
+        const packH = packW;
+        let px = grids.mapGrid.x;
+        let py = grids.mapGrid.y + grids.mapGrid.h + 8;
+        if (py + packH > h - 16) py = Math.max(84, h - 16 - packH);
+        if (px + packW <= w - 16) playSpecs = dpadBoxes(px, py);
       } else {
         playSpecs = cellButtons("mc-", mapRows, grids.mapGrid, grids.pitch, "map", false);
         if (grids.caveGrid && grids.caveGrid.pitch >= 72) {
@@ -1150,6 +1206,7 @@
       btn.setAttribute("data-row", spec.row === undefined || spec.row === null ? "" : String(spec.row));
       btn.setAttribute("aria-label", spec.label || "Cave");
       btn.className = spec.kind === "pad" ? "pad" : "";
+      btn.textContent = spec.kind === "pad" ? ({ up: "↑", down: "↓", left: "←", right: "→" }[spec.dir] || "") : "";
       btn.hidden = false;
       place(btn, spec);
     }
@@ -2138,7 +2195,7 @@
       return;
     }
     if (kind === "pad") {
-      if (via === "gaze") { render(); return; }
+      if (via === "gaze" && role === "cave") { render(); return; }
       const dir = btn.getAttribute("data-dir");
       if (role === "cave") postToMap({ type: "move", dir: dir });
       else applyMove(dir);
@@ -2165,7 +2222,6 @@
       } else chooseMode("solo");
     }
     else if (knownBand(id)) {
-      if (!bandFits(id, window.innerWidth, window.innerHeight, modeName())) { render(); return; }
       highlight(id);
     } else render();
   }
@@ -3081,7 +3137,16 @@
       if (wide.indexOf("rush") < 0) fail("band-fit", "Giant Cave was hidden at 1280 by 800.");
       if (wide.indexOf("den") < 0 || wide.indexOf("abyss") < 0) fail("band-fit", "A new older cave was hidden at 1280 by 800.");
       const phone = bandIdsOf(targetsAt(390, 700));
-      if (phone.length !== 1 || phone[0] !== "tiny") fail("band-fit", "The phone offered more than Little Cave.");
+      if (phone.length !== 6) fail("band-fit", "The phone menu hid an age group.");
+      const short = bandIdsOf(targetsAt(800, 520));
+      if (short.length !== 6) fail("band-fit", "A short menu hid an age group.");
+      const squat = targetsAt(800, 457);
+      if (!squat.ok) fail("band-fit", "A short menu did not fit.");
+      if (bandIdsOf(squat).length !== 6) fail("band-fit", "A squat menu hid an age group.");
+      const squatIds = (squat.targets || []).map(function (t) { return t.id; });
+      if (squatIds.indexOf("lets-go") < 0 || squatIds.indexOf("helper") < 0 || squatIds.indexOf("solo") < 0) {
+        fail("band-fit", "A squat menu hid Let's go, Helper, or Solo.");
+      }
       go("menu");
     });
     run("eyes-clear", function () {
@@ -3185,6 +3250,12 @@
       if (BAND_IDS.length !== 6) fail("six-bands", "There were not six age groups.");
       const wide = bandIdsOf(targetsAt(1280, 800));
       if (wide.length !== 6) fail("six-bands", "The wide menu did not offer six caves.");
+      const short = bandIdsOf(targetsAt(800, 520));
+      if (short.length !== 6) fail("six-bands", "The short menu did not offer six caves.");
+      const phone = bandIdsOf(targetsAt(390, 700));
+      if (phone.length !== 6) fail("six-bands", "The phone menu did not offer six caves.");
+      const squat = targetsAt(800, 457);
+      if (!squat.ok || bandIdsOf(squat).length !== 6) fail("six-bands", "The squat menu did not offer six caves.");
       const names = ["tiny", "little", "shop", "rush", "den", "abyss"];
       for (let i = 0; i < names.length; i++) {
         if (BAND_IDS[i] !== names[i]) fail("six-bands", "Age group order changed.");
@@ -3238,6 +3309,26 @@
       }
       if (!(LIGHT.tiny < 1.5)) fail("light-size", "The youngest light was still too large.");
       if (!(LIGHT.abyss <= 0.8)) fail("light-size", "The oldest light was not small.");
+    });
+    run("walk-pads", function () {
+      resetInput();
+      seed(1);
+      start("abyss");
+      const lay = layoutFor(1512, 673);
+      const pad = targetById(lay.targets, "pad-right");
+      if (!pad) fail("walk-pads", "Endless Cave had no walk pad on a short wide screen.");
+      else if (Math.min(pad.w, pad.h) < 72) fail("walk-pads", "A walk pad was under 72.");
+      const liveLay = layoutFor(window.innerWidth, window.innerHeight);
+      if (targetById(liveLay.targets, "pad-right")) {
+        const live = document.getElementById("pad-right");
+        if (!live || live.hidden) fail("walk-pads", "The walk pad was missing from the cave.");
+        else {
+          const bg = getComputedStyle(live).backgroundColor;
+          if (!bg || bg === "transparent" || bg === "rgba(0, 0, 0, 0)") fail("walk-pads", "The walk pad was invisible.");
+          if (live.getAttribute("data-play") !== "true") fail("walk-pads", "The walk pad was not a play target.");
+          if (!(live.textContent || "").trim()) fail("walk-pads", "The walk pad had no arrow.");
+        }
+      }
     });
     run("light-fade", function () {
       resetInput();
