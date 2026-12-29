@@ -2110,6 +2110,10 @@
   } else {
     connectGaze();
   }
+  function onViewport() { draw(); }
+  window.addEventListener("resize", onViewport);
+  window.addEventListener("orientationchange", onViewport);
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", onViewport);
   requestAnimationFrame(frame);
 })();
 </script>

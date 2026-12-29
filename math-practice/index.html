@@ -1687,7 +1687,10 @@
   }
   document.addEventListener("pointerup", endPointer, true);
   document.addEventListener("pointercancel", endPointer, true);
-  window.addEventListener("resize", function () { render(); });
+  function onViewport() { render(); }
+  window.addEventListener("resize", onViewport);
+  window.addEventListener("orientationchange", onViewport);
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", onViewport);
 
   function walkBand(band, seedValue) {
     const hist = [];

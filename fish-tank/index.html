@@ -1325,7 +1325,11 @@
     const ctx = canvas.getContext("2d");
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (artReady(ART.tank)) {
-      ctx.drawImage(ART.tank, 0, 0, tank.w, tank.h);
+      const img = ART.tank;
+      const scale = Math.max(tank.w / img.naturalWidth, tank.h / img.naturalHeight);
+      const dw = img.naturalWidth * scale;
+      const dh = img.naturalHeight * scale;
+      ctx.drawImage(img, (tank.w - dw) / 2, (tank.h - dh) / 2, dw, dh);
       return;
     }
     const g = ctx.createLinearGradient(0, 0, 0, tank.h);
@@ -2737,6 +2741,10 @@
   };
 
   render();
+  function onViewport() { render(); }
+  window.addEventListener("resize", onViewport);
+  window.addEventListener("orientationchange", onViewport);
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", onViewport);
   const params = new URLSearchParams(location.search);
   if (params.has("selfcheck")) {
     checking = true;

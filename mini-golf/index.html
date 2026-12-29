@@ -133,7 +133,7 @@
     <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M16 8l6 8"/>
   </svg>
 </button>
-<button id="full" type="button">Fullscreen</button>
+<button id="full" type="button" aria-label="Fullscreen">Full</button>
 <button id="back" type="button" hidden>Back to Menu</button>
 <button id="last-spot" type="button" hidden>Back to the last spot</button>
 <div id="eyes" hidden>Eyes</div>
@@ -228,6 +228,70 @@
   const ART = {};
   function artReady(img) {
     return !!(img && img.complete && img.naturalWidth);
+  }
+  function drawCover(img, x, y, w, h) {
+    const scale = Math.max(w / img.naturalWidth, h / img.naturalHeight);
+    const dw = img.naturalWidth * scale;
+    const dh = img.naturalHeight * scale;
+    ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+  }
+  function drawFit(img, cx, cy, maxW, maxH) {
+    const scale = Math.min(maxW / img.naturalWidth, maxH / img.naturalHeight);
+    const dw = img.naturalWidth * scale;
+    const dh = img.naturalHeight * scale;
+    ctx.drawImage(img, cx - dw / 2, cy - dh / 2, dw, dh);
+    return { w: dw, h: dh };
+  }
+  function paintGrass(themePic, field, theme) {
+    const grass = theme === "night" ? "#2f5a3c" : theme === "beach" ? "#cbb57a" : theme === "pond" ? "#d2b57a" : "#7fbf6a";
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(field.x, field.y, field.w, field.h);
+    ctx.clip();
+    ctx.fillStyle = grass;
+    ctx.fillRect(field.x, field.y, field.w, field.h);
+    if (artReady(themePic)) {
+      drawCover(themePic, field.x, field.y, field.w, field.h);
+    }
+    ctx.restore();
+  }
+  function paintRail(x, y, rw, rh) {
+    const r = Math.min(10, Math.min(rw, rh) / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + rw, y, x + rw, y + rh, r);
+    ctx.arcTo(x + rw, y + rh, x, y + rh, r);
+    ctx.arcTo(x, y + rh, x, y, r);
+    ctx.arcTo(x, y, x + rw, y, r);
+    ctx.closePath();
+    ctx.fillStyle = "#8C5A2B";
+    ctx.fill();
+    ctx.strokeStyle = "#2c2416";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.save();
+    ctx.clip();
+    ctx.fillStyle = "rgba(255, 236, 196, 0.28)";
+    if (rw >= rh) ctx.fillRect(x + 2, y + 2, Math.max(0, rw - 4), Math.max(2, rh * 0.28));
+    else ctx.fillRect(x + 2, y + 2, Math.max(2, rw * 0.28), Math.max(0, rh - 4));
+    ctx.strokeStyle = "rgba(74, 42, 16, 0.35)";
+    ctx.lineWidth = 1;
+    if (rw >= rh) {
+      for (let px = x + 10; px < x + rw - 6; px += 16) {
+        ctx.beginPath();
+        ctx.moveTo(px, y + 3);
+        ctx.lineTo(px, y + rh - 3);
+        ctx.stroke();
+      }
+    } else {
+      for (let py = y + 10; py < y + rh - 6; py += 16) {
+        ctx.beginPath();
+        ctx.moveTo(x + 3, py);
+        ctx.lineTo(x + rw - 3, py);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
   }
   function loadArt() {
     const names = ["meadow", "garden", "pond", "beach", "night", "tree", "flower", "ball", "cup", "bumper", "wall", "arrow"];
@@ -642,18 +706,18 @@
   }
   function fieldBox(w, h) {
     const top = 88;
+    const bannerRoom = 70;
     const wide = w >= 900 || h < 88 + 358 + 232;
     if (wide && w >= 640) {
       const side = 112 * 3 + 16;
-      const size = Math.min(600, h - top - 16, w - 16 - side - 24);
+      const size = Math.min(600, h - top - 12 - bannerRoom, w - 16 - side - 24);
       const use = Math.max(160, size);
       return { x: 16, y: top, w: use, h: use };
     }
-    const size = Math.min(358, w - 32, h - top - 16);
-    const x = Math.floor((w - Math.min(358, w - 32)) / 2);
-    const spec = w <= 480 && h >= 678;
-    if (spec) return { x: Math.floor((w - 358) / 2), y: top, w: 358, h: 358 };
-    return { x: x, y: top, w: Math.min(358, w - 32), h: size };
+    const compassRoom = 72 * 3 + 8 * 2 + 16;
+    const size = Math.max(140, Math.min(358, w - 32, h - top - 8 - bannerRoom - compassRoom));
+    const x = Math.floor((w - size) / 2);
+    return { x: x, y: top, w: size, h: size };
   }
   function controlSpace(w, h) {
     const field = fieldBox(w, h);
@@ -671,7 +735,8 @@
       return { x: x, y: y, cell: cell, gap: gap, grid: grid, field: field, wide: true };
     }
     const grid = cell * 3 + gap * 2;
-    const regionTop = field.y + field.h;
+    const banner = bannerBox(w, h);
+    const regionTop = Math.max(field.y + field.h, banner.y + banner.h) + 8;
     const regionH = h - regionTop;
     let y = regionTop + Math.floor((regionH - grid) / 2);
     if (y + grid > h - 4) y = Math.max(regionTop, h - 4 - grid);
@@ -734,10 +799,13 @@
   }
   function bannerBox(w, h) {
     const field = fieldBox(w, h);
-    const width = Math.min(280, Math.max(120, field.w - 100));
-    const x = field.x + Math.floor((field.w - width) / 2);
-    const y = field.y + field.h - 40;
-    return { x: x, y: y, w: width, h: 32 };
+    const width = Math.min(Math.max(220, field.w - 24), Math.max(160, w - 32));
+    const x = Math.max(8, field.x + Math.floor((field.w - width) / 2));
+    const bh = 48;
+    let y = field.y + field.h + 8;
+    if (y + bh > h - 4) y = Math.max(field.y + field.h + 4, h - 4 - bh);
+    if (y < field.y + field.h + 4) y = field.y + field.h + 4;
+    return { x: x, y: y, w: width, h: bh };
   }
   function layoutTargets(w, h) {
     if (!(w >= 320) || !(h >= 480)) return null;
@@ -913,76 +981,22 @@
     const themePic = ART[theme] || ART.meadow;
     if (screen !== "play") {
       if (artReady(ART.meadow)) {
-        ctx.drawImage(ART.meadow, 0, 0, w, h);
+        drawCover(ART.meadow, 0, 0, w, h);
         ctx.fillStyle = "rgba(244, 240, 216, 0.28)";
         ctx.fillRect(0, 0, w, h);
       }
       return;
     }
-    const grass = theme === "night" ? "#3d6b4a" : theme === "beach" ? "#d8c48a" : theme === "pond" ? "#6aaa62" : "#7fbf6a";
-    if (artReady(themePic)) {
-      ctx.drawImage(themePic, field.x, field.y, field.w, field.h);
-    } else {
-      ctx.fillStyle = grass;
-      ctx.fillRect(field.x, field.y, field.w, field.h);
-      ctx.fillStyle = theme === "night" ? "#2c4a38" : theme === "beach" ? "#c4ae72" : "#6eae5c";
-      for (let gy = 0; gy < 8; gy++) {
-        for (let gx = 0; gx < 8; gx++) {
-          if ((gx + gy) % 2 === 0) ctx.fillRect(field.x + gx * field.w / 8, field.y + gy * field.h / 8, field.w / 8, field.h / 8);
-        }
-      }
+    if (artReady(themePic)) drawCover(themePic, 0, 0, w, h);
+    else {
+      ctx.fillStyle = "#d7c9a0";
+      ctx.fillRect(0, 0, w, h);
     }
+    ctx.fillStyle = "rgba(244, 240, 216, 0.18)";
+    ctx.fillRect(0, 0, w, h);
+    paintGrass(themePic, field, theme);
     function px(x) { return field.x + x * field.w; }
     function py(y) { return field.y + y * field.h; }
-    function tree(tx, ty, s) {
-      if (artReady(ART.tree)) {
-        const tw = 36 * s;
-        ctx.drawImage(ART.tree, px(tx) - tw / 2, py(ty) - tw * 0.85, tw, tw);
-        return;
-      }
-      ctx.fillStyle = "#8c5a2b";
-      ctx.fillRect(px(tx) - 3 * s, py(ty), 6 * s, 16 * s);
-      ctx.beginPath();
-      ctx.fillStyle = theme === "night" ? "#1f4a32" : "#2f7d4a";
-      ctx.arc(px(tx), py(ty) - 6 * s, 12 * s, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    function flower(fx, fy, color) {
-      if (artReady(ART.flower)) {
-        ctx.drawImage(ART.flower, px(fx) - 12, py(fy) - 12, 24, 24);
-        return;
-      }
-      ctx.fillStyle = color;
-      ctx.beginPath();
-      ctx.arc(px(fx), py(fy), 4, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    if (theme === "pond") {
-      ctx.fillStyle = "#56b4e9";
-      ctx.beginPath();
-      ctx.ellipse(px(0.82), py(0.78), field.w * 0.12, field.h * 0.08, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    if (theme === "beach") {
-      ctx.fillStyle = "#56b4e9";
-      ctx.fillRect(field.x, field.y, field.w, field.h * 0.12);
-    }
-    if (theme === "night") {
-      ctx.fillStyle = "#f0e442";
-      ctx.beginPath();
-      ctx.arc(px(0.86), py(0.12), 10, 0, Math.PI * 2);
-      ctx.fill();
-    } else {
-      ctx.fillStyle = "#f0e442";
-      ctx.beginPath();
-      ctx.arc(px(0.12), py(0.12), 12, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    tree(0.08, 0.18, 1);
-    tree(0.92, 0.22, 0.9);
-    flower(0.18, 0.7, "#d55e00");
-    flower(0.78, 0.62, "#cc79a7");
-    flower(0.3, 0.28, "#f0e442");
     ctx.strokeStyle = "#3f6b45";
     ctx.lineWidth = 8;
     ctx.strokeRect(field.x + 4, field.y + 4, field.w - 8, field.h - 8);
@@ -996,20 +1010,14 @@
         const y = py(r[1]);
         const rw = r[2] * field.w;
         const rh = r[3] * field.h;
-        if (artReady(ART.wall)) ctx.drawImage(ART.wall, x, y, rw, rh);
-        else {
-          ctx.fillRect(x, y, rw, rh);
-          ctx.strokeRect(x, y, rw, rh);
-          ctx.fillStyle = "rgba(255,253,246,0.18)";
-          ctx.fillRect(x + 2, y + 2, Math.max(0, rw - 4), Math.max(0, rh * 0.35));
-        }
+        paintRail(x, y, rw, rh);
         ctx.fillStyle = theme === "beach" ? "#c4843a" : "#8C5A2B";
       }
       for (let i = 0; i < hole.bumpers.length; i++) {
         const b = hole.bumpers[i];
         const brad = b[2] * field.w;
         if (artReady(ART.bumper)) {
-          ctx.drawImage(ART.bumper, px(b[0]) - brad, py(b[1]) - brad, brad * 2, brad * 2);
+          drawFit(ART.bumper, px(b[0]), py(b[1]), brad * 2.15, brad * 2.15);
         } else {
           ctx.beginPath();
           ctx.fillStyle = "#ffc857";
@@ -1027,18 +1035,24 @@
       const cr = (phase === "roll" || phase === "sink" ? liveCup : cupRadiusFor(shots)) * field.w;
       const cx = px(hole.cup[0]);
       const cy = py(hole.cup[1]);
+      const holeR = Math.max(8, cr);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(field.x, field.y, field.w, field.h);
+      ctx.clip();
       if (artReady(ART.cup)) {
-        const cupS = Math.max(28, cr * 3.2);
-        ctx.drawImage(ART.cup, cx - cupS / 2, cy - cupS * 0.72, cupS, cupS);
+        const cupH = Math.min(Math.max(64, holeR * 5.6), Math.max(44, (cy - field.y - 4) / 0.634));
+        const cupW = cupH * (ART.cup.naturalWidth / ART.cup.naturalHeight);
+        ctx.drawImage(ART.cup, cx - cupW * 0.416, cy - cupH * 0.634, cupW, cupH);
       } else {
         ctx.beginPath();
         ctx.fillStyle = "#1a1a1a";
-        ctx.arc(cx, cy, Math.max(4, cr), 0, Math.PI * 2);
+        ctx.ellipse(cx, cy, holeR, holeR * 0.78, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.beginPath();
         ctx.strokeStyle = "#fffdf6";
-        ctx.lineWidth = 2;
-        ctx.arc(cx, cy, Math.max(4, cr) + 3, 0, Math.PI * 2);
+        ctx.lineWidth = 3;
+        ctx.ellipse(cx, cy, holeR + 3, holeR * 0.78 + 3, 0, 0, Math.PI * 2);
         ctx.stroke();
         ctx.strokeStyle = "#D55E00";
         ctx.lineWidth = 3;
@@ -1054,6 +1068,7 @@
         ctx.closePath();
         ctx.fill();
       }
+      ctx.restore();
       let preview = "";
       if (phase === "aim" && dwellKey && dwellKey.indexOf("dir-") === 0 && dwellProgress > 0) preview = dwellKey.slice(4);
       else if (aim && (phase === "power" || phase === "aim")) preview = aim;
@@ -1106,8 +1121,8 @@
         ctx.ellipse(px(bx) + 2, py(by) + br * 0.7, br * 0.9, br * 0.35, 0, 0, Math.PI * 2);
         ctx.fill();
         if (artReady(ART.ball)) {
-          const drawR = Math.max(br * 1.85, 16);
-          ctx.drawImage(ART.ball, px(bx) - drawR, py(by) - drawR, drawR * 2, drawR * 2);
+          const drawR = Math.max(br * 1.7, 14);
+          drawFit(ART.ball, px(bx), py(by), drawR * 2, drawR * 2);
         } else {
           ctx.beginPath();
           ctx.fillStyle = "#fffdf6";
@@ -2397,6 +2412,10 @@
 
   loadArt();
   render();
+  function onViewport() { render(); }
+  window.addEventListener("resize", onViewport);
+  window.addEventListener("orientationchange", onViewport);
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", onViewport);
   const params = new URLSearchParams(location.search);
   if (params.has("selfcheck")) {
     checking = true;

@@ -392,7 +392,7 @@
       scroll: false,
       horseXFrac: 0.18,
       pen: { x: 0.02, y: 0.08, w: 0.24, h: 0.84 },
-      lanes: [0.38, 0.72],
+      lanes: [0.66, 0.80],
       patrolX: [0.48, 0.78],
       waitXFrac: 1.15,
       onScreen: 2,
@@ -477,6 +477,209 @@
     if (!artReady(ART[id])) return false;
     ctx.drawImage(ART[id], x, y, w, h);
     return true;
+  }
+  function drawArtFit(id, cx, cy, maxW, maxH) {
+    if (!artReady(ART[id])) return false;
+    const img = ART[id];
+    const scale = Math.min(maxW / img.naturalWidth, maxH / img.naturalHeight);
+    const dw = img.naturalWidth * scale;
+    const dh = img.naturalHeight * scale;
+    ctx.drawImage(img, cx - dw / 2, cy - dh / 2, dw, dh);
+    return { w: dw, h: dh };
+  }
+  function fitSprite(img, cx, ground, maxW, maxH) {
+    const scale = Math.min(maxW / img.naturalWidth, maxH / img.naturalHeight);
+    const dw = img.naturalWidth * scale;
+    const dh = img.naturalHeight * scale;
+    return { x: cx - dw * 0.5, y: ground - dh, w: dw, h: dh };
+  }
+  const HORSE_RIGS = {
+    palomino: {
+      hipY: 0.648, hoofY: 0.978, tailX1: 0.168,
+      legs: [
+        { name: "farHind", ax: 0.220, ay: 0.642, kx: 0.188, ky: 0.792, hx: 0.198, hy: 0.962, x0: 0.148, x1: 0.268 },
+        { name: "nearHind", ax: 0.332, ay: 0.638, kx: 0.318, ky: 0.788, hx: 0.358, hy: 0.962, x0: 0.268, x1: 0.410 },
+        { name: "farFore", ax: 0.598, ay: 0.628, kx: 0.594, ky: 0.786, hx: 0.603, hy: 0.962, x0: 0.538, x1: 0.644 },
+        { name: "nearFore", ax: 0.690, ay: 0.624, kx: 0.688, ky: 0.784, hx: 0.713, hy: 0.962, x0: 0.644, x1: 0.762 }
+      ]
+    },
+    pinto: {
+      hipY: 0.658, hoofY: 0.978, tailX1: 0.140,
+      legs: [
+        { name: "farHind", ax: 0.193, ay: 0.652, kx: 0.163, ky: 0.798, hx: 0.175, hy: 0.962, x0: 0.128, x1: 0.236 },
+        { name: "nearHind", ax: 0.296, ay: 0.648, kx: 0.288, ky: 0.794, hx: 0.326, hy: 0.962, x0: 0.236, x1: 0.372 },
+        { name: "farFore", ax: 0.600, ay: 0.638, kx: 0.596, ky: 0.792, hx: 0.608, hy: 0.962, x0: 0.538, x1: 0.646 },
+        { name: "nearFore", ax: 0.685, ay: 0.634, kx: 0.686, ky: 0.790, hx: 0.713, hy: 0.962, x0: 0.646, x1: 0.762 }
+      ]
+    },
+    gray: {
+      hipY: 0.652, hoofY: 0.978, tailX1: 0.156,
+      legs: [
+        { name: "farHind", ax: 0.212, ay: 0.646, kx: 0.179, ky: 0.794, hx: 0.188, hy: 0.962, x0: 0.142, x1: 0.258 },
+        { name: "nearHind", ax: 0.316, ay: 0.642, kx: 0.302, ky: 0.790, hx: 0.339, hy: 0.962, x0: 0.258, x1: 0.392 },
+        { name: "farFore", ax: 0.614, ay: 0.632, kx: 0.610, ky: 0.788, hx: 0.622, hy: 0.962, x0: 0.552, x1: 0.658 },
+        { name: "nearFore", ax: 0.700, ay: 0.628, kx: 0.699, ky: 0.786, hx: 0.723, hy: 0.962, x0: 0.658, x1: 0.772 }
+      ]
+    },
+    bay: {
+      hipY: 0.650, hoofY: 0.978, tailX1: 0.142,
+      legs: [
+        { name: "farHind", ax: 0.192, ay: 0.644, kx: 0.170, ky: 0.792, hx: 0.185, hy: 0.962, x0: 0.132, x1: 0.246 },
+        { name: "nearHind", ax: 0.299, ay: 0.640, kx: 0.297, ky: 0.788, hx: 0.338, hy: 0.962, x0: 0.246, x1: 0.378 },
+        { name: "farFore", ax: 0.597, ay: 0.630, kx: 0.592, ky: 0.786, hx: 0.603, hy: 0.962, x0: 0.536, x1: 0.642 },
+        { name: "nearFore", ax: 0.683, ay: 0.626, kx: 0.686, ky: 0.784, hx: 0.719, hy: 0.962, x0: 0.642, x1: 0.768 }
+      ]
+    },
+    chestnut: {
+      hipY: 0.646, hoofY: 0.978, tailX1: 0.140,
+      legs: [
+        { name: "farHind", ax: 0.175, ay: 0.640, kx: 0.169, ky: 0.790, hx: 0.182, hy: 0.962, x0: 0.128, x1: 0.242 },
+        { name: "nearHind", ax: 0.295, ay: 0.636, kx: 0.294, ky: 0.786, hx: 0.336, hy: 0.962, x0: 0.242, x1: 0.376 },
+        { name: "farFore", ax: 0.599, ay: 0.626, kx: 0.595, ky: 0.784, hx: 0.607, hy: 0.962, x0: 0.538, x1: 0.644 },
+        { name: "nearFore", ax: 0.689, ay: 0.622, kx: 0.687, ky: 0.782, hx: 0.719, hy: 0.962, x0: 0.644, x1: 0.770 }
+      ]
+    }
+  };
+  const COW_RIG = {
+    hipY: 0.678,
+    hoofY: 0.978,
+    tailX1: 0.128,
+    legs: [
+      { name: "farHind", ax: 0.229, ay: 0.672, kx: 0.206, ky: 0.812, hx: 0.215, hy: 0.962, x0: 0.158, x1: 0.276 },
+      { name: "nearHind", ax: 0.336, ay: 0.668, kx: 0.333, ky: 0.808, hx: 0.362, hy: 0.962, x0: 0.276, x1: 0.410 },
+      { name: "farFore", ax: 0.600, ay: 0.662, kx: 0.603, ky: 0.806, hx: 0.615, hy: 0.962, x0: 0.538, x1: 0.652 },
+      { name: "nearFore", ax: 0.692, ay: 0.658, kx: 0.697, ky: 0.804, hx: 0.720, hy: 0.962, x0: 0.652, x1: 0.768 }
+    ]
+  };
+  function horseRig(meta) {
+    const id = meta && (meta.breedId || meta.id);
+    if (id === "pip") return HORSE_RIGS.gray;
+    if (id === "dot") return HORSE_RIGS.chestnut;
+    if (id === "hank") return HORSE_RIGS.bay;
+    return HORSE_RIGS[id] || HORSE_RIGS.palomino;
+  }
+  const HORSE_FIT = {
+    palomino: { mouthX: 0.952, mouthY: 0.338, backX: 0.452, backY: 0.372 },
+    pinto: { mouthX: 0.954, mouthY: 0.350, backX: 0.454, backY: 0.348 },
+    gray: { mouthX: 0.954, mouthY: 0.322, backX: 0.448, backY: 0.358 },
+    bay: { mouthX: 0.954, mouthY: 0.379, backX: 0.462, backY: 0.336 },
+    chestnut: { mouthX: 0.954, mouthY: 0.334, backX: 0.456, backY: 0.340 },
+    pip: { mouthX: 0.954, mouthY: 0.322, backX: 0.448, backY: 0.358 },
+    dot: { mouthX: 0.954, mouthY: 0.334, backX: 0.456, backY: 0.340 },
+    hank: { mouthX: 0.954, mouthY: 0.379, backX: 0.462, backY: 0.336 }
+  };
+  function horseFit(meta) {
+    if (!meta) return HORSE_FIT.palomino;
+    return HORSE_FIT[meta.id] || HORSE_FIT[meta.breedId] || HORSE_FIT.palomino;
+  }
+  function saddleBox(rect, img, meta) {
+    const fit = horseFit(meta);
+    const fitW = rect.w * 0.34;
+    const fitH = fitW * ((img && img.naturalHeight) || 741) / ((img && img.naturalWidth) || 653);
+    const x = rect.x + rect.w * fit.backX - fitW * 0.50;
+    const y = rect.y + rect.h * fit.backY - fitH * 0.39;
+    return { x: x, y: y, w: fitW, h: fitH, cx: x + fitW * 0.50, cy: y + fitH * 0.28 };
+  }
+  function drawSaddleOnHorse(rect, img, meta) {
+    const boxS = saddleBox(rect, img, meta);
+    ctx.save();
+    ctx.translate(boxS.x + boxS.w, boxS.y);
+    ctx.scale(-1, 1);
+    ctx.drawImage(img, 0, 0, boxS.w, boxS.h);
+    ctx.restore();
+    return boxS;
+  }
+  function spriteXY(rect, nx, ny) {
+    return { x: rect.x + nx * rect.w, y: rect.y + ny * rect.h };
+  }
+  function clipSprite(img, rect, x0, y0, x1, y1) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(rect.x + x0 * rect.w, rect.y + y0 * rect.h, (x1 - x0) * rect.w, (y1 - y0) * rect.h);
+    ctx.clip();
+    ctx.drawImage(img, rect.x, rect.y, rect.w, rect.h);
+    ctx.restore();
+  }
+  function paintSpriteLeg(img, rect, rig, leg, gait, phase) {
+    const shift = legShift(leg.name, gait, phase);
+    const hind = leg.name.indexOf("Hind") >= 0;
+    const hip = spriteXY(rect, leg.ax, leg.ay);
+    const kneeRest = spriteXY(rect, leg.kx, leg.ky);
+    const hoofRest = spriteXY(rect, leg.hx, leg.hy);
+    const drop = Math.max(12, hoofRest.y - hip.y);
+    const reachPx = rect.w * (gait === "gallop" || gait === "canter" ? 0.092 : gait === "trot" ? 0.080 : 0.070);
+    let hx = hoofRest.x + (shift.x || 0) * reachPx;
+    let hy = hoofRest.y + (shift.y || 0) * drop * 0.58;
+    if (shift.tuck) {
+      hx = hip.x + (hx - hip.x) * 0.38;
+      hy = hip.y + drop * 0.36;
+    }
+    const upper = Math.max(8, Math.hypot(kneeRest.x - hip.x, kneeRest.y - hip.y));
+    const lower = Math.max(8, Math.hypot(hoofRest.x - kneeRest.x, hoofRest.y - kneeRest.y));
+    const joint = twoBone(hip.x, hip.y, hx, hy, upper, lower, hind ? 1 : -1);
+    const hipAng = Math.atan2(joint.ky - hip.y, joint.kx - hip.x) - Math.atan2(kneeRest.y - hip.y, kneeRest.x - hip.x);
+    const hoofAfterHipX = hip.x + Math.cos(hipAng) * (hoofRest.x - hip.x) - Math.sin(hipAng) * (hoofRest.y - hip.y);
+    const hoofAfterHipY = hip.y + Math.sin(hipAng) * (hoofRest.x - hip.x) + Math.cos(hipAng) * (hoofRest.y - hip.y);
+    const kneeAng = Math.atan2(joint.hy - joint.ky, joint.hx - joint.kx) - Math.atan2(hoofAfterHipY - joint.ky, hoofAfterHipX - joint.kx);
+    ctx.save();
+    ctx.translate(hip.x, hip.y);
+    ctx.rotate(hipAng);
+    ctx.translate(-hip.x, -hip.y);
+    clipSprite(img, rect, leg.x0, leg.ay - 0.05, leg.x1, leg.ky + 0.018);
+    ctx.restore();
+    ctx.save();
+    ctx.translate(joint.kx, joint.ky);
+    ctx.rotate(kneeAng);
+    ctx.translate(-joint.kx, -joint.ky);
+    ctx.translate(hip.x, hip.y);
+    ctx.rotate(hipAng);
+    ctx.translate(-hip.x, -hip.y);
+    clipSprite(img, rect, leg.x0, leg.ky - 0.016, leg.x1, 1);
+    ctx.restore();
+  }
+  function drawWalkingSprite(img, rect, gait, phase, rig) {
+    const moving = gait && gait !== "stand" && !reduceMotion;
+    if (!moving) {
+      ctx.drawImage(img, rect.x, rect.y, rect.w, rect.h);
+      return;
+    }
+    const hipY = rig.hipY;
+    const legs = rig.legs;
+    function slice(x0, y0, x1, y1) {
+      ctx.drawImage(
+        img,
+        x0 * img.naturalWidth,
+        y0 * img.naturalHeight,
+        (x1 - x0) * img.naturalWidth,
+        (y1 - y0) * img.naturalHeight,
+        rect.x + x0 * rect.w,
+        rect.y + y0 * rect.h,
+        (x1 - x0) * rect.w,
+        (y1 - y0) * rect.h
+      );
+    }
+    for (let i = 0; i < legs.length; i++) if (legs[i].name.indexOf("far") === 0) paintSpriteLeg(img, rect, rig, legs[i], gait, phase);
+    slice(0, 0, 1, hipY + 0.062);
+    slice(0, hipY - 0.012, rig.tailX1, 1);
+    slice(rig.tailX1, hipY - 0.018, 0.80, hipY + 0.078);
+    for (let i = 0; i < legs.length; i++) if (legs[i].name.indexOf("near") === 0) paintSpriteLeg(img, rect, rig, legs[i], gait, phase);
+    slice(rig.tailX1, hipY - 0.008, 0.78, hipY + 0.042);
+  }
+  function drawFoodInMouth(foodId, mouthX, mouthY, rect) {
+    const img = ART[foodId];
+    if (!artReady(img)) return;
+    ctx.save();
+    ctx.translate(mouthX, mouthY);
+    if (foodId === "carrot") {
+      const h = rect.h * 0.145;
+      const w = h * img.naturalWidth / img.naturalHeight;
+      ctx.rotate(Math.PI / 2);
+      ctx.drawImage(img, -w * 0.06, -h * 0.52, w, h);
+    } else {
+      const s = Math.max(rect.w * 0.072, 20);
+      ctx.drawImage(img, -s * 0.78, -s * 0.50, s, s);
+    }
+    ctx.restore();
   }
   function paintCover(id, w, h) {
     if (!artReady(ART[id])) return false;
@@ -1712,6 +1915,7 @@
     let cy = Math.round(box.y + box.h * 0.48);
     if (box.anchorX != null) cx = Math.round(box.anchorX);
     if (box.anchorY != null) cy = Math.round(box.anchorY);
+    if (box.ground != null) cy = Math.round(box.ground - ry * 2.15);
     if (poseName === "jump") cy -= Math.round(ry * 0.9 * jumpReach() * jumpAir());
     const body = { cx: cx, cy: cy, rx: rx, ry: ry };
     const trough = {
@@ -2460,28 +2664,39 @@
     ctx.lineCap = "round";
     const horseArt = ART[meta.id] || ART[meta.breedId] || ART.palomino;
     if (artReady(horseArt)) {
-      const hw = Math.max(180, body.rx * 3.6);
-      const hh = Math.max(140, body.ry * 4.4);
-      const bob = reduceMotion ? 0 : Math.sin((clock / 420) + appearanceSalt(meta)) * 4;
-      ctx.drawImage(horseArt, body.cx - hw * 0.58, body.cy - hh * 0.62 + bob, hw, hh);
+      const maxH = Math.max(box.minH || 150, Math.min(box.h * 0.96, body.ry * 5.2, 460));
+      const maxW = Math.max(box.minW || 170, Math.min(box.w * 0.7, body.rx * 4.2, 520));
+      const ground = poseName === "jump" || box.ground == null
+        ? body.cy + body.ry + Math.round(body.ry * 1.15)
+        : box.ground;
+      const rect = fitSprite(horseArt, body.cx, ground, maxW, maxH);
+      ctx.fillStyle = "rgba(44, 36, 22, 0.18)";
+      ctx.beginPath();
+      ctx.ellipse(rect.x + rect.w * 0.52, ground - 4, rect.w * 0.28, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      drawWalkingSprite(horseArt, rect, gait, phase, horseRig(meta));
       if (horse.care && horse.care.brushed) {
-        parts.marks.forEach((m) => {
+        parts.marks.forEach((m, i) => {
           ctx.beginPath();
-          ctx.roundRect(m.x - 14, m.y - 4, 28, 8, 4);
+          ctx.roundRect(rect.x + rect.w * (0.34 + i * 0.08), rect.y + rect.h * 0.46, 28, 8, 4);
           ctx.fillStyle = INK;
           ctx.fill();
         });
       }
       if (horse.care && horse.care.saddle !== "off") {
-        if (!drawArt("saddle", parts.saddle.x - 8, parts.saddle.y - 18, 88, 62)) drawHorseSaddle(body, horse.care.saddle, parts.saddle);
+        const saddleImg = ART.saddle;
+        if (artReady(saddleImg)) drawSaddleOnHorse(rect, saddleImg, meta);
+        else drawHorseSaddle(body, horse.care.saddle, parts.saddle);
       }
       if (poseName === "eat" && eatUntil && clock < eatUntil) {
-        const foodX = vis.x + (parts.mouth.x - head.x);
-        const foodY = vis.y + (parts.mouth.y - head.y);
-        drawArt(eating === "carrot" ? "carrot" : "apple", foodX - 28, foodY - 28, 40, 40);
+        const foodId = eating === "carrot" ? "carrot" : "apple";
+        const fit = horseFit(meta);
+        const mouthX = rect.x + rect.w * fit.mouthX;
+        const mouthY = rect.y + rect.h * fit.mouthY;
+        drawFoodInMouth(foodId, mouthX, mouthY, rect);
       }
       ctx.restore();
-      return;
+      return rect;
     }
     drawTail(body, gait, phase, meta.mane);
     const hip = { x: body.cx - body.rx * 0.38, y: body.cy + body.ry * 0.38 };
@@ -2596,7 +2811,7 @@
   }
 
   function drawRackSaddle(x, y) {
-    if (drawArt("saddle", x - 6, y - 8, 78, 58)) return;
+    if (drawArtFit("saddle", x + 32, y + 18, 78, 70)) return;
     ctx.fillStyle = "#f7f1dc";
     ctx.beginPath();
     ctx.ellipse(x + 30, y + 20, 32, 12, -0.1, 0, Math.PI * 2);
@@ -2642,6 +2857,7 @@
     }
 
     const box = horseBox(w, h);
+    box.ground = Math.min(dockLayout(w, h)[0].y - 18, Math.round(h * 0.86));
     const parts = horseParts(box, pose);
     drawHorse(ctx, box, pose);
     if (session.horse && session.horse.needs.drink) paintSweat(parts.head.x - 10, parts.head.y - 24);
@@ -2661,7 +2877,7 @@
     const trough = parts.trough;
     const troughFill = session.horse && session.horse.care.trough === "full" ? WATER : TROUGH_EMPTY;
     const troughId = session.horse && session.horse.care.trough === "full" ? "trough" : "trough-empty";
-    if (!drawArt(troughId, trough.x - 28, trough.y - 36, trough.w + 56, trough.h + 58)) {
+    if (!drawArtFit(troughId, trough.cx, trough.cy + 8, trough.w + 70, trough.h + 64)) {
       roundFill(trough.x, trough.y, trough.w, trough.h, troughFill, 10);
     }
     paintBarnWater(trough);
@@ -2676,7 +2892,7 @@
       for (let i = 0; i < 5; i++) {
         ctx.save();
         ctx.globalAlpha = flags[i] ? 1 : 0.55;
-        if (!drawArt(ids[i], x0 + i * gap - 20, pipY, 40, 40)) {
+        if (!drawArtFit(ids[i], x0 + i * gap, pipY + 20, 40, 40)) {
           ctx.beginPath();
           ctx.arc(x0 + i * gap, pipY + 20, 12, 0, Math.PI * 2);
           ctx.fillStyle = flags[i] ? "#2f8a3e" : "#fff6df";
@@ -2704,13 +2920,13 @@
   function drawBucket(x, y, kind) {
     const horse = session.horse;
     const filled = !horse || !horse.care.foods[kind];
-    if (!drawArt("bucket", x - 4, y - 8, 66, 58)) {
+    if (!drawArtFit("bucket", x + 29, y + 18, 66, 62)) {
       roundFill(x, y, 58, 46, "#d7b48a", 8);
       ctx.fillStyle = WOOD;
       ctx.fillRect(x + 6, y + 8, 46, 28);
     }
     if (filled) {
-      if (!drawArt(kind === "apple" ? "apple" : "carrot", x + 10, y + 2, 38, 38)) {
+      if (!drawArtFit(kind === "apple" ? "apple" : "carrot", x + 29, y + 16, 34, 36)) {
         ctx.beginPath();
         ctx.arc(x + 29, y + 18, 12, 0, Math.PI * 2);
         ctx.fillStyle = kind === "apple" ? APPLE : CARROT;
@@ -2737,7 +2953,7 @@
   function paintBarnWater(trough) {
     const pumpX = Math.min(window.innerWidth - 92, trough.x + trough.w + 8);
     const pumpY = trough.y - 86;
-    if (!drawArt("pump", pumpX, pumpY, 78, 118)) {
+    if (!drawArtFit("pump", pumpX + 39, pumpY + 59, 78, 118)) {
       ctx.fillStyle = "#b7c0c8";
       ctx.fillRect(pumpX + 28, pumpY + 18, 16, 52);
       ctx.fillRect(pumpX + 8, pumpY + 58, 36, 12);
@@ -2781,7 +2997,7 @@
     ctx.save();
     ctx.translate(bx + 24, by + 16);
     ctx.rotate(tilt);
-    if (!drawArt("bucket", -28, -30, 56, 50)) {
+    if (!drawArtFit("bucket", 0, -5, 56, 54)) {
       roundFill(-24, -16, 50, 34, "#d5dde4", 8);
       ctx.strokeStyle = "#8d97a1";
       ctx.lineWidth = 3;
@@ -2804,7 +3020,7 @@
     }
     const n = horse ? horse.care.spots.length : 0;
     const hoof = hoofLayout(w, h, Math.max(n, 1));
-    if (!drawArt("hoof", hoof.cx - 150, hoof.cy - 210, 300, 360)) {
+    if (!drawArtFit("hoof", hoof.cx, hoof.cy + 40, 280, 340)) {
       ctx.beginPath();
       ctx.arc(hoof.cx, hoof.cy, 160, 0, Math.PI * 2);
       ctx.fillStyle = HOOF;
@@ -3168,7 +3384,7 @@
     paintTrackMove(w, ground);
     const j = session.jumps;
     const ry = courseRy(w, ground);
-    const horseX = w * 0.28;
+    const horseX = w < 520 ? Math.round(w * 0.42) : Math.round(w * 0.28);
     const nose = horseX + Math.round(ry / 0.62) * 0.85;
     const behind = [];
     const ahead = [];
@@ -3205,7 +3421,8 @@
       w: w,
       h: Math.max(240, ground - 80),
       anchorX: horseX,
-      anchorY: ground - Math.round(ry * 1.5)
+      anchorY: ground - Math.round(ry * 1.5),
+      ground: ground + 10
     };
     drawHorse(ctx, box, ridePose());
     ahead.forEach((fence) => paintCourseFence(fence.x, ground, fence.need, ry, fence.mode));
@@ -3405,15 +3622,18 @@
     else paintStable(w, h);
   }
 
-  function paintVetPerson(x, y, lean) {
+  function paintVetPerson(x, ground, lean) {
     const shift = lean ? -26 : 0;
     const px = x + shift;
-    if (drawArt("vet", px - 70, y - 120, 140, 250)) {
+    if (artReady(ART.vet)) {
+      const maxH = Math.max(168, Math.min(280, ground * 0.46));
+      const rect = fitSprite(ART.vet, px, ground, maxH * 0.52, maxH);
+      ctx.drawImage(ART.vet, rect.x, rect.y, rect.w, rect.h);
       const label = "The vet";
       ctx.font = "700 18px " + FONT;
       const chipW = Math.max(88, ctx.measureText(label).width + 20);
       const chipX = px - chipW / 2;
-      const chipY = y - 148;
+      const chipY = Math.max(96, rect.y - 34);
       roundFill(chipX, chipY, chipW, 28, PAPER, 12);
       ctx.fillStyle = INK;
       ctx.textAlign = "center";
@@ -3421,6 +3641,7 @@
       ctx.fillText(label, px, chipY + 14);
       return;
     }
+    const y = ground - 138;
     ctx.fillStyle = "#f0d2b0";
     ctx.beginPath();
     ctx.arc(px, y, 22, 0, Math.PI * 2);
@@ -3479,14 +3700,14 @@
       ctx.fillStyle = GRASS;
       ctx.fillRect(0, Math.round(h * 0.62), w, h);
     }
-    const box = { x: 16, y: 120, w: Math.max(220, w * 0.58), h: Math.max(200, h * 0.46) };
+    const box = { x: 16, y: 120, w: Math.max(220, w * 0.58), h: Math.max(200, h * 0.46), ground: Math.round(h * 0.78) };
     drawHorse(ctx, box, "stand");
     if (session.horse) {
       const parts = horseParts(box, "stand");
       paintSweat(parts.head.x - 8, parts.head.y - parts.head.r - 10);
     }
     const lean = !!(session.vet && !reduceMotion && session.vet.leanUntil && clock < session.vet.leanUntil);
-    paintVetPerson(Math.round(w * 0.76), Math.round(h * 0.46), lean);
+    paintVetPerson(Math.round(Math.min(w - 56, w * 0.78)), Math.round(h * 0.78), lean);
     if (session.vet && session.vet.part) paintPartBadge(Math.round(w * 0.55), Math.round(h * 0.32), session.vet.part);
   }
 
@@ -3528,7 +3749,7 @@
   }
 
   function raceUnit(g) {
-    return Math.max(96, Math.min(124, (g.outerRx - g.innerRx) * 0.48));
+    return Math.max(150, Math.min(210, (g.outerRy - g.innerRy) * 0.92));
   }
 
   function raceBody(unit, scale) {
@@ -3679,9 +3900,8 @@
     ctx.stroke();
     if (!race || !session.horse) return;
     const unit = raceUnit(g);
-    const near = raceBody(unit, 1);
-    const spare = ((g.outerRy - g.innerRy) - near.up) / 2;
-    const gap = Math.max(5, Math.min(16, (spare - 8) / 1.5));
+    const horseH = Math.max(132, Math.min(196, (g.outerRy - g.innerRy) * 0.92));
+    const gap = Math.max(28, Math.min(54, horseH * 0.28));
     const lanes = { child: -1.5 * gap, Pip: -0.5 * gap, Dot: 0.5 * gap, Hank: 1.5 * gap };
     const horses = [{ key: "child", progress: race.child, appearance: null, label: session.horse.name, exit: 0 }];
     race.rivals.forEach((v, index) => {
@@ -3719,9 +3939,30 @@
         face = u < 0.72 ? { scale: 1, bend: 0 } : haunchFacing(1, -1, (u - 0.72) / 0.28);
         showChip = move > 0.42;
       }
+      if (!coming && race.phase === "ready") {
+        const slot = horses.findIndex((row) => row.key === horse.key);
+        hoofX += (slot - (horses.length - 1) / 2) * Math.max(96, horseH * 0.92);
+      }
       return { horse: horse, x: hoofX, y: hoofY, scale: point.scale, gait: gait, face: face, showChip: showChip };
     }).filter((item) => item);
+    placed.sort((a, b) => a.x - b.x || a.y - b.y);
+    const packGap = Math.max(108, horseH * 0.92);
+    for (let pass = 0; pass < 3; pass++) {
+      for (let i = 1; i < placed.length; i++) {
+        const prev = placed[i - 1];
+        const cur = placed[i];
+        if (Math.abs(cur.y - prev.y) < horseH * 0.55 && cur.x - prev.x < packGap) {
+          const push = (packGap - (cur.x - prev.x)) / 2;
+          prev.x -= push;
+          cur.x += push;
+        }
+      }
+    }
+    placed.forEach((item) => {
+      item.x = Math.max(horseH * 0.55, Math.min(w - horseH * 0.55, item.x));
+    });
     placed.sort((a, b) => a.y - b.y || a.x - b.x);
+    const chips = [];
     placed.forEach((item) => {
       const scale = item.scale;
       const body = raceBody(unit, scale);
@@ -3731,27 +3972,56 @@
         w: unit * scale,
         h: unit * 0.78 * scale,
         anchorX: item.x,
-        anchorY: item.y - body.foot
+        anchorY: item.y - body.foot,
+        ground: item.y,
+        minH: horseH,
+        minW: Math.round(horseH * 1.15)
       };
-      drawHorse(ctx, box, item.gait, item.horse.appearance, item.face);
+      const drawn = drawHorse(ctx, box, item.gait, item.horse.appearance, item.face);
       if (!item.showChip) return;
-      const label = item.horse.label;
+      chips.push({
+        label: item.horse.label,
+        x: item.x,
+        y: Math.max(96, (drawn ? drawn.y : item.y - 150) - 30)
+      });
+    });
+    const placedChips = [];
+    chips.forEach((chip) => {
       ctx.font = "700 16px " + FONT;
-      const chipW = Math.max(72, ctx.measureText(label).width + 18);
-      const chipX = item.x - chipW / 2;
-      const chipY = Math.max(150, item.y - body.foot - body.ry * 1.05 - body.hr * 1.85 - 14);
+      const chipW = Math.max(72, ctx.measureText(chip.label).width + 18);
+      let chipX = chip.x - chipW / 2;
+      let chipY = chip.y;
+      let guard = 0;
+      while (guard < 8 && placedChips.some((prev) => Math.abs(prev.x - chipX) < (prev.w + chipW) / 2 + 4 && Math.abs(prev.y - chipY) < 28)) {
+        chipY -= 28;
+        guard += 1;
+      }
+      chipY = Math.max(88, chipY);
+      placedChips.push({ x: chipX, y: chipY, w: chipW });
       roundFill(chipX, chipY, chipW, 26, PAPER, 10);
       ctx.fillStyle = INK;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText(label, item.x, chipY + 13);
+      ctx.fillText(chip.label, chip.x, chipY + 13);
     });
   }
 
   function paintCow(cow, w, h) {
     const x = cow.xFrac * w;
     const y = cow.yFrac * h;
-    if (drawArt("cow", x - 70, y - 52, 140, 100)) {
+    if (artReady(ART.cow)) {
+      const moving = !!(cow.entering || cow.state === "out" || cow.state === "loop");
+      const gait = moving && !reduceMotion ? "walk" : "stand";
+      const phase = gaitPhase("walk", (cow.id || "").length / 10);
+      const cowW = w < 520 ? 118 : 164;
+      const cowH = w < 520 ? 88 : 122;
+      const ground = y + (w < 520 ? 46 : 62);
+      const rect = fitSprite(ART.cow, x, ground, cowW, cowH);
+      ctx.fillStyle = "rgba(44, 36, 22, 0.16)";
+      ctx.beginPath();
+      ctx.ellipse(x, ground - 3, rect.w * 0.28, 7, 0, 0, Math.PI * 2);
+      ctx.fill();
+      drawWalkingSprite(ART.cow, rect, gait, phase, COW_RIG);
       if (cow.state === "loop" && cow.loopMs < 350 && !reduceMotion) {
         ctx.beginPath();
         ctx.arc(x - 4, y - 28, 18, 0, Math.PI * 2);
@@ -3838,8 +4108,8 @@
     ctx.fillRect(pen.x + pen.w - 6, pen.y, 12, pen.h);
     if (session.horse) {
       const unit = w < 520 ? 150 : 190;
-      const homeX = TUNE.field.horseXFrac * w;
-      const homeY = h * 0.84;
+      const homeX = (w < 520 ? 0.78 : 0.42) * w;
+      const homeY = (w < 520 ? 0.90 : 0.86) * h;
       const hx = chase.x == null ? homeX : chase.x;
       const hy = chase.y == null ? homeY : chase.y;
       const fieldGait = chase.x == null ? "stand" : chase.gait;
@@ -3849,7 +4119,8 @@
         w: unit,
         h: unit * 0.72,
         anchorX: hx,
-        anchorY: hy
+        anchorY: hy,
+        ground: Math.min(h - 18, hy + 78)
       }, fieldGait, null, chaseFacing());
       paintSweat(hx - 20, hy - 70);
     }
@@ -4161,15 +4432,18 @@
       : ["jump-high", "jump-mid", "jump-low"];
     const allLadder = ["jump-up", "jump-high", "jump-mid", "jump-low"];
     const lw = 96;
-    const ly = 168;
-    const lx = Math.max(0, w - lw - 12);
+    const narrow = w < 520;
+    const ly = narrow ? Math.max(96, h - size - 16) : 168;
+    const lx = narrow
+      ? Math.round((w - (ladderIds.length * lw + Math.max(0, ladderIds.length - 1) * gap)) / 2)
+      : Math.max(0, w - lw - 12);
     allLadder.forEach((id) => {
       const index = ladderIds.indexOf(id);
       const used = index >= 0;
       boxes.push({
         id: id,
-        x: lx,
-        y: used ? ly + index * (size + gap) : 0,
+        x: used && narrow ? lx + index * (lw + gap) : lx,
+        y: used ? (narrow ? ly : ly + index * (size + gap)) : 0,
         w: lw,
         h: size,
         used: used
@@ -4269,9 +4543,35 @@
       ladder: ladder,
       samples: {
         trough: { x: parts.trough.cx, y: parts.trough.cy },
-        saddle: { x: parts.saddle.cx, y: parts.saddle.cy },
+        saddle: (function () {
+          const art = ART[session.horse && session.horse.breedId] || ART.palomino;
+          if (artReady(art) && artReady(ART.saddle) && session.place === "stable") {
+            const box = horseBox(w, h);
+            box.ground = Math.min(dockLayout(w, h)[0].y - 18, Math.round(h * 0.86));
+            const body = horseParts(box, pose).body;
+            const maxH = Math.max(150, Math.min(box.h * 0.96, body.ry * 5.2, 460));
+            const maxW = Math.max(170, Math.min(box.w * 0.7, body.rx * 4.2, 520));
+            const rect = fitSprite(art, body.cx, box.ground, maxW, maxH);
+            const seat = saddleBox(rect, ART.saddle, session.horse);
+            return { x: seat.cx, y: seat.cy };
+          }
+          return { x: parts.saddle.cx, y: parts.saddle.cy };
+        })(),
         hoof: spots["spot-1"],
-        mouth: { x: parts.mouth.x, y: parts.mouth.y },
+        mouth: (function () {
+          const art = ART[session.horse && session.horse.breedId] || ART.palomino;
+          if (artReady(art) && session.place === "stable") {
+            const box = horseBox(w, h);
+            box.ground = Math.min(dockLayout(w, h)[0].y - 18, Math.round(h * 0.86));
+            const body = horseParts(box, pose).body;
+            const maxH = Math.max(150, Math.min(box.h * 0.96, body.ry * 5.2, 460));
+            const maxW = Math.max(170, Math.min(box.w * 0.7, body.rx * 4.2, 520));
+            const rect = fitSprite(art, body.cx, box.ground, maxW, maxH);
+            const fit = horseFit(session.horse);
+            return { x: rect.x + rect.w * fit.mouthX, y: rect.y + rect.h * fit.mouthY };
+          }
+          return { x: parts.mouth.x, y: parts.mouth.y };
+        })(),
         coat: { x: parts.marks[1].x, y: parts.marks[1].y },
         spots: spots,
         leather: { x: hoof.cx, y: hoof.cy }
@@ -4545,8 +4845,8 @@
     const w = window.innerWidth;
     const h = window.innerHeight;
     if (w < 2 || h < 2) return;
-    const homeX = TUNE.field.horseXFrac * w;
-    const homeY = h * 0.84;
+    const homeX = (w < 520 ? 0.78 : 0.42) * w;
+    const homeY = (w < 520 ? 0.90 : 0.86) * h;
     if (chase.x == null) {
       chase.x = homeX;
       chase.y = homeY;
@@ -5998,6 +6298,8 @@
   }
 
   window.addEventListener("resize", resize);
+  window.addEventListener("orientationchange", resize);
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", resize);
   resize();
 
   window.saddleUp = {

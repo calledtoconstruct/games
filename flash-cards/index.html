@@ -3233,7 +3233,10 @@
     }
     if (shown[n]) { shown[n].click(); e.preventDefault(); }
   });
-  window.addEventListener("resize", function () { render(); });
+  function onViewport() { render(); }
+  window.addEventListener("resize", onViewport);
+  window.addEventListener("orientationchange", onViewport);
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", onViewport);
 
   function frame(now) {
     if (checking) return;

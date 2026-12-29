@@ -2404,6 +2404,10 @@
 
   loadArt();
   render();
+  function onViewport() { render(); }
+  window.addEventListener("resize", onViewport);
+  window.addEventListener("orientationchange", onViewport);
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", onViewport);
   const params = new URLSearchParams(location.search);
   if (params.has("selfcheck")) {
     checking = true;

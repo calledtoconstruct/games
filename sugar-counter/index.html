@@ -2838,6 +2838,8 @@
     e.preventDefault();
   });
   window.addEventListener("resize", resize);
+  window.addEventListener("orientationchange", resize);
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", resize);
   resize();
 
   function frame(now) {

@@ -252,6 +252,12 @@ const BANDS = {
   function artReady(img) {
     return !!(img && img.complete && img.naturalWidth);
   }
+  function drawCover(img, x, y, w, h) {
+    const scale = Math.max(w / img.naturalWidth, h / img.naturalHeight);
+    const dw = img.naturalWidth * scale;
+    const dh = img.naturalHeight * scale;
+    ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+  }
   function loadArt() {
     const names = ["bedroom", "kitchen", "garden", "toyroom", "window", "lamp", "cat", "clock", "plant", "kettle", "toaster", "radio", "bowl", "moon", "lantern", "owl", "fireflies", "frog", "nightlight", "musicbox", "teddy", "train", "rocket"];
     for (let i = 0; i < names.length; i++) {
@@ -849,7 +855,7 @@ const BANDS = {
     ctx.fillRect(0, 0, w, h);
     const menuPic = scene && ART[scene.id] ? ART[scene.id] : ART.bedroom;
     if (screen !== "play" && artReady(menuPic)) {
-      ctx.drawImage(menuPic, 0, 0, w, h);
+      drawCover(menuPic, 0, 0, w, h);
       ctx.fillStyle = "rgba(244, 240, 216, 0.28)";
       ctx.fillRect(0, 0, w, h);
     }
@@ -2023,6 +2029,10 @@ const BANDS = {
 
   loadArt();
   render();
+  function onViewport() { render(); }
+  window.addEventListener("resize", onViewport);
+  window.addEventListener("orientationchange", onViewport);
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", onViewport);
   const params = new URLSearchParams(location.search);
   if (params.has("selfcheck")) {
     checking = true;

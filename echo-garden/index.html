@@ -563,6 +563,12 @@
   function artReady(img) {
     return !!(img && img.complete && img.naturalWidth);
   }
+  function drawCover(img, x, y, w, h) {
+    const scale = Math.max(w / img.naturalWidth, h / img.naturalHeight);
+    const dw = img.naturalWidth * scale;
+    const dh = img.naturalHeight * scale;
+    ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+  }
   function loadArt() {
     const names = ["garden", "daisy", "tulip", "sun", "bell", "rose", "lily", "poppy", "iris", "sprout", "song", "bed"];
     for (let i = 0; i < names.length; i++) {
@@ -591,7 +597,7 @@
   }
   function paintGarden(ctx, w, h) {
     if (artReady(ART.garden)) {
-      ctx.drawImage(ART.garden, 0, 0, w, h);
+      drawCover(ART.garden, 0, 0, w, h);
       ctx.fillStyle = "rgba(255, 253, 246, 0.08)";
       ctx.fillRect(0, 0, w, h);
       return;
@@ -2440,6 +2446,10 @@
   };
   loadArt();
   render();
+  function onViewport() { render(); }
+  window.addEventListener("resize", onViewport);
+  window.addEventListener("orientationchange", onViewport);
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", onViewport);
   const params = new URLSearchParams(location.search);
   if (params.has("selfcheck")) {
     checking = true;

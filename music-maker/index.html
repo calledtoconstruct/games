@@ -233,6 +233,12 @@
   function artReady(img) {
     return !!(img && img.complete && img.naturalWidth);
   }
+  function drawCover(img, x, y, w, h) {
+    const scale = Math.max(w / img.naturalWidth, h / img.naturalHeight);
+    const dw = img.naturalWidth * scale;
+    const dh = img.naturalHeight * scale;
+    ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+  }
   function loadArt() {
     const names = ["studio", "bell", "drum", "shaker", "clap", "note"];
     for (let i = 0; i < names.length; i++) {
@@ -528,7 +534,7 @@
   }
   function paintStudio(ctx, w, h) {
     if (artReady(ART.studio)) {
-      ctx.drawImage(ART.studio, 0, 0, w, h);
+      drawCover(ART.studio, 0, 0, w, h);
       ctx.fillStyle = "rgba(255, 246, 220, 0.18)";
       ctx.fillRect(0, 0, w, h);
       return;
@@ -2608,6 +2614,10 @@
 
   loadArt();
   render();
+  function onViewport() { render(); }
+  window.addEventListener("resize", onViewport);
+  window.addEventListener("orientationchange", onViewport);
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", onViewport);
   const params = new URLSearchParams(location.search);
   if (params.has("selfcheck")) {
     checking = true;

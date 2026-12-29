@@ -1604,9 +1604,10 @@
     const star = document.getElementById("star-" + index);
     if (star && buttonVisible(star)) { activate(star); e.preventDefault(); }
   });
-  window.addEventListener("resize", function () {
-    if (!checking) render();
-  });
+  function onViewport() { if (!checking) render(); }
+  window.addEventListener("resize", onViewport);
+  window.addEventListener("orientationchange", onViewport);
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", onViewport);
 
   function frame(now) {
     if (checking) return;

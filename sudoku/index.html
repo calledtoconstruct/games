@@ -3220,7 +3220,10 @@
       r += arrow[1];
     }
   });
-  window.addEventListener("resize", function () { render(); });
+  function onViewport() { render(); }
+  window.addEventListener("resize", onViewport);
+  window.addEventListener("orientationchange", onViewport);
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", onViewport);
 
   window.sudoku = {
     start: start,

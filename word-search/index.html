@@ -2973,6 +2973,10 @@
   };
   loadArt();
   render();
+  function onViewport() { render(); }
+  window.addEventListener("resize", onViewport);
+  window.addEventListener("orientationchange", onViewport);
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", onViewport);
   var params = new URLSearchParams(window.location.search);
   function hasFlag(name) { return params.has(name); }
   if (hasFlag("selfcheck")) {

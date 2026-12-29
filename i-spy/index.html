@@ -563,7 +563,11 @@
   }
   function paintSceneBg(ctx, kind, w, h, t) {
     if ((kind === "bedroom" || kind === "park" || kind === "kitchen") && artReady(ART[kind])) {
-      ctx.drawImage(ART[kind], 0, 0, w, h);
+      const img = ART[kind];
+      const scale = Math.max(w / img.naturalWidth, h / img.naturalHeight);
+      const dw = img.naturalWidth * scale;
+      const dh = img.naturalHeight * scale;
+      ctx.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
       return;
     }
     if (kind === "park") paintPark(ctx, w, h, t);
@@ -2553,6 +2557,10 @@
   };
 
   render();
+  function onViewport() { render(); }
+  window.addEventListener("resize", onViewport);
+  window.addEventListener("orientationchange", onViewport);
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", onViewport);
   const params = new URLSearchParams(location.search);
   if (params.has("selfcheck")) {
     checking = true;
