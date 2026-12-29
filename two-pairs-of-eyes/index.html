@@ -112,6 +112,10 @@
     background: var(--paper); color: var(--ink);
     border: 3px solid var(--ink); border-radius: 999px;
   }
+  #code-line {
+    flex-direction: column; font-size: 16px; line-height: 18px;
+    white-space: pre-line;
+  }
   #code-pad button, #code-clear {
     border: none; border-radius: 16px; background: #fffdf6; color: var(--ink);
     font-weight: 800; font-size: 26px; box-shadow: 0 4px 0 #e2d0b4;
@@ -451,13 +455,20 @@
   function markKey(cell) { return cell ? cell[0] + "," + cell[1] : ""; }
   function sameCell(a, b) { return !!a && !!b && a[0] === b[0] && a[1] === b[1]; }
   function modeName() { return mode === "one" ? "one" : "map"; }
+  function gemTotal() {
+    if (grid.length) return listGems(grid).length;
+    return GEM_COUNT[level] || 0;
+  }
+  function progressText() {
+    return found.length + " of " + gemTotal();
+  }
   function bannerText() {
     if (note) return note;
     if (screen === "setup") return "Choose a way to play.";
     if (screen === "code") return "Enter the cave code.";
-    if (screen === "play" && mode === "player") return boardCode ? "Code " + boardCode : "Walk to the gems.";
-    if (screen === "play" && mode === "helper") return "This is the open cave. Help with directions.";
-    if (screen === "play" && mode === "solo") return "Walk to the gems.";
+    if (screen === "play" && mode === "player") return progressText();
+    if (screen === "play" && mode === "helper") return progressText() + ". Help with directions.";
+    if (screen === "play" && mode === "solo") return progressText() + ". Walk to the gems.";
     if (screen === "play") return "Look where the explorer should go.";
     if (screen === "rest") return "You found every gem together.";
     return "Pick a cave.";
@@ -1117,6 +1128,16 @@
         }
       } else if (mode === "helper") {
         playSpecs = [];
+        const markW = Math.min(200, Math.max(72, w - 32));
+        const mark = { id: "found-gem", x: 16, y: Math.max(84, h - 16 - 72), w: markW, h: 72, play: true, kind: "found", label: "Found a gem" };
+        const maxH = Math.max(28, mark.y - 8 - grids.mapGrid.y);
+        const pitch = Math.min(grids.mapGrid.w / colsN, maxH / rowsN);
+        grids.pitch = pitch;
+        grids.mapGrid = { x: grids.mapGrid.x, y: grids.mapGrid.y, w: pitch * colsN, h: pitch * rowsN, pitch: pitch };
+        if (found.length < gemTotal()) playSpecs.push(mark);
+        const eyes = placeEyes(w, h, [ch.mute, ch.full, ch.back, ch.banner, grids.mapGrid].concat(playSpecs));
+        if (!eyes) return { ok: false, targets: [], blocks: blocks, eyes: null, chrome: ch };
+        grids.eyes = eyes;
       } else if (grids.pitch < 72) {
         const packW = 72 * 3 + 16;
         const packH = packW;
@@ -1210,8 +1231,8 @@
       btn.setAttribute("data-col", spec.col === undefined || spec.col === null ? "" : String(spec.col));
       btn.setAttribute("data-row", spec.row === undefined || spec.row === null ? "" : String(spec.row));
       btn.setAttribute("aria-label", spec.label || "Cave");
-      btn.className = spec.kind === "pad" ? "pad" : "";
-      btn.textContent = spec.kind === "pad" ? ({ up: "↑", down: "↓", left: "←", right: "→" }[spec.dir] || "") : "";
+      btn.className = spec.kind === "pad" || spec.kind === "found" ? "pad" : "";
+      btn.textContent = spec.kind === "pad" ? ({ up: "↑", down: "↓", left: "←", right: "→" }[spec.dir] || "") : (spec.kind === "found" ? "Found a gem" : "");
       btn.hidden = false;
       place(btn, spec);
     }
@@ -1678,7 +1699,7 @@
       const showCode = screen === "play" && mode === "player" && !!boardCode;
       codeLine.hidden = !showCode;
       if (showCode) {
-        codeLine.textContent = "Code " + boardCode;
+        codeLine.textContent = "Code " + boardCode + "\n" + progressText();
         place(codeLine, { x: ch.banner.x, y: ch.banner.y, w: ch.banner.w, h: ch.banner.h });
         bannerEl.hidden = true;
       } else {
@@ -1856,6 +1877,23 @@
       pendingRest = true;
       restFrom = clock;
     }
+  }
+  function markHelperGem() {
+    if (mode !== "helper" || screen !== "play" || pendingRest) { render(); return; }
+    const gems = listGems(grid);
+    for (let i = 0; i < gems.length; i++) {
+      let already = false;
+      for (let j = 0; j < found.length; j++) {
+        if (found[j][0] === gems[i][0] && found[j][1] === gems[i][1]) already = true;
+      }
+      if (!already) {
+        found.push([gems[i][0], gems[i][1]]);
+        gemSound();
+        render();
+        return;
+      }
+    }
+    render();
   }
   function applyMove(dir) {
     if (role !== "map" || screen !== "play" || !explorer || pendingRest || mode === "helper") {
@@ -2205,6 +2243,10 @@
       const dir = btn.getAttribute("data-dir");
       if (role === "cave") postToMap({ type: "move", dir: dir });
       else applyMove(dir);
+      return;
+    }
+    if (kind === "found") {
+      markHelperGem();
       return;
     }
     const id = btn.id;
@@ -3231,6 +3273,69 @@
       if (helper.screen !== "play" || helper.mode !== "helper") fail("helper-reveal", "The helper did not open the revealed cave.");
       if ((helper.cave || []).join("|") !== gridCopy) fail("helper-reveal", "The helper cave did not match the player cave.");
       if (helper.cols !== player.cols || helper.rows !== player.rows) fail("helper-reveal", "The helper cave size did not match.");
+    });
+    run("gem-progress", function () {
+      function shownText() {
+        const bits = [];
+        const codeEl = document.getElementById("code-line");
+        const ban = document.getElementById("banner");
+        if (codeEl && !codeEl.hidden) bits.push(codeEl.textContent || "");
+        if (ban && !ban.hidden) bits.push(ban.textContent || "");
+        return bits.join(" ");
+      }
+      resetInput();
+      seed(1);
+      start("tiny");
+      const player = state();
+      const playerShown = shownText();
+      if (!player.code || playerShown.indexOf(String(player.code)) < 0) fail("gem-progress", "The player progress hid the cave code.");
+      if (playerShown.indexOf("0 of 1") < 0) fail("gem-progress", "The player did not show 0 of 1.");
+      const route = pathToGems();
+      if (!route) fail("gem-progress", "Tiny Cave had no walk to the gem.");
+      else {
+        for (let i = 0; i < route.length; i++) handleMap({ type: "move", dir: route[i] }, inPagePeer);
+        if (shownText().indexOf("1 of 1") < 0) fail("gem-progress", "The player did not show 1 of 1 after the gem.");
+      }
+      resetInput();
+      seed(1);
+      go("menu");
+      const soloBtn = targetById(centers().targets, "solo");
+      if (!soloBtn) fail("gem-progress", "Solo was missing.");
+      else tap(soloBtn.nx, soloBtn.ny);
+      if (state().mode !== "solo") fail("gem-progress", "Solo did not open the cave.");
+      if (shownText().indexOf("0 of 1") < 0) fail("gem-progress", "Solo did not show 0 of 1.");
+      const soloRoute = pathToGems();
+      if (!soloRoute) fail("gem-progress", "Solo Tiny Cave had no walk to the gem.");
+      else {
+        for (let i = 0; i < soloRoute.length; i++) handleMap({ type: "move", dir: soloRoute[i] }, inPagePeer);
+        if (shownText().indexOf("1 of 1") < 0) fail("gem-progress", "Solo did not show 1 of 1 after the gem.");
+      }
+      resetInput();
+      seed(7);
+      start("little");
+      const little = state();
+      const code = String(little.code || "").replace(/\D/g, "");
+      resetInput();
+      go("menu");
+      const helperBtn = targetById(centers().targets, "helper");
+      if (!helperBtn) fail("gem-progress", "Helper was missing.");
+      else tap(helperBtn.nx, helperBtn.ny);
+      for (let i = 0; i < code.length; i++) {
+        const key = targetById(centers().targets, "digit-" + code.charAt(i));
+        if (!key) fail("gem-progress", "Digit " + code.charAt(i) + " was missing.");
+        else tap(key.nx, key.ny);
+      }
+      const goKey = targetById(centers().targets, "code-go");
+      if (!goKey) fail("gem-progress", "Open cave was missing.");
+      else tap(goKey.nx, goKey.ny);
+      if (state().mode !== "helper") fail("gem-progress", "The helper cave did not open.");
+      if (shownText().indexOf("0 of 2") < 0) fail("gem-progress", "The helper did not show 0 of 2.");
+      const mark = targetById(centers().targets, "found-gem");
+      if (!mark) fail("gem-progress", "The helper had no way to mark a found gem.");
+      else {
+        tap(mark.nx, mark.ny);
+        if (shownText().indexOf("1 of 2") < 0) fail("gem-progress", "The helper did not show 1 of 2 after a found gem.");
+      }
     });
     run("six-digit-code", function () {
       resetInput();

@@ -1050,7 +1050,8 @@
     if (screen === "rest") return REST_LINE;
     if (screen === "play") {
       const id = currentId();
-      if (id && ITEMS[id]) return "Find the " + ITEMS[id].name + ".";
+      const progress = foundIds.length + " of " + asks.length + ".";
+      if (id && ITEMS[id]) return "Find the " + ITEMS[id].name + ". " + progress;
     }
     return "Pick who is playing.";
   }
@@ -2287,7 +2288,7 @@
         if (plays.length !== 1 || plays[0].id !== "spot") fail("one-target", where + " did not have exactly one play target.");
         const btn = document.getElementById("spot");
         if (!btn || btn.getAttribute("data-item") !== st.find) fail("one-target", where + " target did not match the find.");
-        if (!st.find || st.banner !== "Find the " + ITEMS[st.find].name + ".") fail("one-target", where + " banner did not name the find.");
+        if (!st.find || st.banner.indexOf("Find the " + ITEMS[st.find].name + ".") !== 0) fail("one-target", where + " banner did not name the find.");
       }
       assertOne("the first find");
       const first = state().find;
@@ -2506,6 +2507,18 @@
         }
       }
       releaseLook();
+    });
+    run("find-progress", function () {
+      resetInput();
+      seed(1);
+      start("little");
+      const first = state();
+      if (first.asks.length !== 2) fail("find-progress", "Little did not ask for two finds.");
+      if ((first.banner || "").indexOf("0 of 2") < 0) fail("find-progress", "The first find did not show 0 of 2.");
+      const box = targetById(centers().targets, "spot");
+      if (!box) fail("find-progress", "The first find was missing.");
+      else tap(box.nx, box.ny);
+      if ((state().banner || "").indexOf("1 of 2") < 0) fail("find-progress", "The next find did not show 1 of 2.");
     });
     run("no-speech", function () {
       if (speakCalls !== 0) fail("no-speech", "speechSynthesis.speak was called.");

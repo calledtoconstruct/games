@@ -523,7 +523,7 @@ const BANDS = {
     if (screen === "menu") return MENU_BANNER;
     if (screen === "rest") return REST_BANNER;
     if (screen === "play" && sceneComplete() && scene) return scene.ending;
-    if (screen === "play") return PLAY_BANNER;
+    if (screen === "play") return PLAY_BANNER + " " + awake.length + " of " + activeThings().length + ".";
     return MENU_BANNER;
   }
   function thingNorm(cell) {
@@ -1865,7 +1865,7 @@ const BANDS = {
           look(p.nx, p.ny);
           step(t);
           step(t + 700);
-          if (state().awake.length !== 0 || state().banner !== PLAY_BANNER) fail("glow-not-target", "A long look on the floor changed the room.");
+          if (state().awake.length !== 0 || state().banner.indexOf(PLAY_BANNER) !== 0) fail("glow-not-target", "A long look on the floor changed the room.");
         }
         t += 800;
       }
@@ -2265,6 +2265,18 @@ const BANDS = {
         }
       }
       releaseLook();
+    });
+    run("find-progress", function () {
+      resetInput();
+      seed(1);
+      start("tiny");
+      const first = state();
+      if (first.things.length !== 3) fail("find-progress", "Little Light did not hide three things.");
+      if ((first.banner || "").indexOf("0 of 3") < 0) fail("find-progress", "The first room did not show 0 of 3.");
+      const box = firstPlay();
+      if (!box) fail("find-progress", "A sleeping thing was missing.");
+      else tap(box.nx, box.ny);
+      if ((state().banner || "").indexOf("1 of 3") < 0) fail("find-progress", "Waking one thing did not show 1 of 3.");
     });
     run("family-plain-state", function () {
       const before = JSON.stringify(state());

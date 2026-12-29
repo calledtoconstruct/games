@@ -49,8 +49,10 @@
     position: fixed; z-index: 25; pointer-events: none;
     background: var(--paper); color: var(--ink);
     border: 3px solid var(--ink); border-radius: 999px;
-    padding: 6px 14px; font-size: clamp(18px, 2.2vw, 26px); font-weight: 800;
-    text-align: center;
+    padding: 6px 14px; font-size: clamp(16px, 2.2vw, 26px); font-weight: 800;
+    text-align: center; overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+    line-height: 1.15;
   }
   #menu-card, #rest-card {
     position: fixed; z-index: 2; pointer-events: none;
@@ -336,8 +338,10 @@
     if (screen === "menu") return "Pick a night sky.";
     if (screen === "rest") return "The sky is full of pictures.";
     const pic = pictureNow();
-    if (pic && index >= pic.points.length) return article(pic.name);
-    return "Look at the big star.";
+    const done = pic && index >= pic.points.length ? place + 1 : place;
+    const progress = done + " of " + order.length + ".";
+    if (pic && index >= pic.points.length) return article(pic.name) + " " + progress;
+    return "Look at the big star. " + progress;
   }
   function lineCount(pic) {
     if (!pic) return 0;
@@ -507,7 +511,9 @@
     const cardW = w < 480 ? Math.max(72, w - 32) : Math.min(460, w - 48);
     const cardX = Math.max(16, (w - cardW) / 2);
     const cardH = 200;
-    const y = Math.max(96, Math.min((h - cardH) / 2, h - cardH - 16));
+    const ban = bannerBox(w);
+    const minY = ban.y >= 88 ? ban.y + ban.h + 8 : 96;
+    const y = Math.max(minY, Math.min((h - cardH) / 2, h - cardH - 16));
     return {
       card: { x: cardX, y: y, w: cardW, h: cardH },
       line: { x: cardX + 16, y: y + 24, w: Math.max(72, cardW - 32), h: 72 },
@@ -515,7 +521,8 @@
     };
   }
   function pictureSquare(w, h) {
-    const top = 88;
+    const ban = bannerBox(w);
+    const top = ban.y >= 88 ? ban.y + ban.h + 8 : 88;
     const bottom = 40;
     const side = Math.floor(Math.min(w - 32, h - top - bottom));
     const x = Math.floor((w - side) / 2);
@@ -595,8 +602,9 @@
     const left = chrome.full.x + chrome.full.w + 8;
     const right = screen === "menu" ? w - 8 : chrome.back.x - 8;
     const bw = right - left;
-    if (bw >= 140) return { x: left, y: 16, w: bw, h: 52 };
-    return { x: 8, y: w < 700 ? 88 : 16, w: Math.min(280, w - 16), h: 40 };
+    const need = screen === "menu" ? 140 : 220;
+    if (bw >= need) return { x: left, y: 16, w: bw, h: 52 };
+    return { x: 16, y: 88, w: Math.max(72, w - 32), h: 52 };
   }
 
   function makeStarButton(id, mark) {
@@ -1940,10 +1948,10 @@
       const named = state();
       const expect = article(pic.name);
       if (!named.closed || named.lines !== n) fail("closes-and-names", "The last star did not close the shape.");
-      if (named.banner !== expect) fail("closes-and-names", "The banner was " + named.banner + ".");
+      if (named.banner.indexOf(expect) !== 0) fail("closes-and-names", "The banner was " + named.banner + ".");
       if (named.screen !== "play" || named.picture !== snap0.picture) fail("closes-and-names", "The named picture left the screen early.");
       step(10000 + 1799);
-      if (state().picture !== snap0.picture || state().banner !== expect || state().screen !== "play") {
+      if (state().picture !== snap0.picture || state().banner.indexOf(expect) !== 0 || state().screen !== "play") {
         fail("closes-and-names", "The picture changed before 1800 ms.");
       }
       step(10000 + 1800);
@@ -1951,7 +1959,7 @@
       if (next.picture === snap0.picture || next.index !== 0 || next.screen !== "play") {
         fail("closes-and-names", "The next picture did not start after 1800 ms.");
       }
-      if (next.banner !== "Look at the big star.") fail("closes-and-names", "The next picture kept the old name.");
+      if (next.banner.indexOf("Look at the big star.") !== 0) fail("closes-and-names", "The next picture kept the old name.");
     });
     run("sitting-rest", function () {
       const caps = { tiny: 3, little: 4, shop: 4, rush: 4 };
@@ -2057,6 +2065,15 @@
       const tinyText = tinyBtn ? tinyBtn.querySelector("span").textContent : "x";
       if (tinyText !== "" || dotsEl.querySelector(".mark")) fail("labels", "Twinkle labeled a star.");
       if (speakCalls !== 0) fail("labels", "A label spoke.");
+    });
+    run("find-progress", function () {
+      boot("tiny", 4);
+      const first = state();
+      if (first.cap !== 3) fail("find-progress", "Twinkle did not deal three pictures.");
+      if ((first.banner || "").indexOf("0 of 3") < 0) fail("find-progress", "The first picture did not show 0 of 3.");
+      for (let i = 0; i < first.count; i++) tapStar();
+      step(10000 + 1800);
+      if ((state().banner || "").indexOf("1 of 3") < 0) fail("find-progress", "The next picture did not show 1 of 3.");
     });
     run("edge-inset", function () {
       const views = [[390, 700], [1024, 768]];

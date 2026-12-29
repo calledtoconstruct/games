@@ -1029,9 +1029,10 @@
     if (screen === "menu") return "Look at the first letter. Then look at the last letter.";
     if (screen === "group") return "Look at a group.";
     if (screen === "rest") return "All the words.";
-    if (revealed) return revealed;
-    if (anchorId) return "Look at the last letter of the word.";
-    return "Look at the first letter of a word.";
+    var progress = found.length + " of " + words.length + ".";
+    if (revealed) return revealed + " " + progress;
+    if (anchorId) return "Look at the last letter of the word. " + progress;
+    return "Look at the first letter of a word. " + progress;
   }
   function clearNode(node) {
     while (node.firstChild) node.removeChild(node.firstChild);
@@ -2903,6 +2904,15 @@
       if (state().screen !== before) fail("cap-rest let a direct Another call change the screen.");
       var banned = ["miss", "score", "clock", "wrongs", "lives", "rank", "msLeft"];
       for (var i = 0; i < banned.length; i++) if (banned[i] in st) fail("cap-rest stored a " + banned[i] + " field.");
+    });
+    runCase("find-progress", function () {
+      placeBand("tiny", "body");
+      var first = state();
+      if (!first.words.length) fail("find-progress had no words.");
+      if ((first.banner || "").indexOf("0 of " + first.words.length) < 0) fail("find-progress did not show 0 of " + first.words.length + ".");
+      tapId("cell-0-0"); tapId("cell-0-2");
+      if (state().found.length !== 1) fail("find-progress did not lock the first word.");
+      if ((state().banner || "").indexOf("1 of " + first.words.length) < 0) fail("find-progress did not show 1 of " + first.words.length + ".");
     });
     runCase("pulse-once", function () {
       placeBand("tiny", "body");

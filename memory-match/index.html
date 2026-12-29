@@ -51,8 +51,10 @@
     position: fixed; z-index: 25; pointer-events: none;
     background: var(--paper); color: var(--ink);
     border: 3px solid var(--ink); border-radius: 999px;
-    padding: 6px 14px; font-size: 18px; font-weight: 800;
-    text-align: center;
+    padding: 4px 10px; font-size: 16px; font-weight: 800;
+    text-align: center; overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+    line-height: 1.15;
   }
   #menu-card, #rest-card {
     position: fixed; z-index: 2; pointer-events: none;
@@ -952,13 +954,19 @@
     }
     return null;
   }
+  function pairsFound() {
+    let n = 0;
+    for (let i = 0; i < cards.length; i++) if (cards[i].found) n += 1;
+    return n / 2;
+  }
   function bannerText() {
     if (screen === "menu") return "Pick who is playing.";
     if (screen === "deck") return "Pick a deck.";
     if (screen === "rest") return "You found them all.";
-    if (bannerKey === "look") return "Look at another card.";
-    if (bannerKey === "pair") return "A pair!";
-    return "Find a pair.";
+    const progress = pairsFound() + " of " + (BANDS[level] ? BANDS[level].pairs : 0) + ".";
+    if (bannerKey === "look") return "Look at another card. " + progress;
+    if (bannerKey === "pair") return "A pair! " + progress;
+    return "Find a pair. " + progress;
   }
   function takePageSeed() {
     let s;
@@ -1356,7 +1364,7 @@
     if (right - left >= 140) return { x: left, y: 18, w: right - left, h: 52 };
     const eye = eyesBox(w, h);
     const bannerRight = eye.x - 8;
-    return { x: 16, y: h - 16 - 48, w: Math.max(72, bannerRight - 16), h: 48 };
+    return { x: 16, y: h - 16 - 52, w: Math.max(72, bannerRight - 16), h: 52 };
   }
   function eyesBox(w, h) {
     const ew = 72;
@@ -2338,6 +2346,23 @@
       }
       if (!differed) fail("deal-pairs", "Seeds 1 to 8 dealt the same tiny animals order.");
     });
+    run("find-progress", function () {
+      openPlay("tiny", "shapes", 4);
+      if ((state().banner || "").indexOf("0 of 2") < 0) fail("find-progress", "The first board did not show 0 of 2.");
+      const seen = {};
+      let pair = null;
+      const snap = state().cards;
+      for (let i = 0; i < snap.length; i++) {
+        if (seen[snap[i].face] === undefined) seen[snap[i].face] = i;
+        else pair = [seen[snap[i].face], i];
+      }
+      if (!pair) fail("find-progress", "The tiny board had no pair.");
+      else {
+        tap(cardTarget(pair[0]).nx, cardTarget(pair[0]).ny);
+        tap(cardTarget(pair[1]).nx, cardTarget(pair[1]).ny);
+        if ((state().banner || "").indexOf("1 of 2") < 0) fail("find-progress", "The first pair did not show 1 of 2.");
+      }
+    });
     run("first-flip", function () {
       openPlay("little", "food", 3);
       step(50000);
@@ -2346,12 +2371,12 @@
       step(50000);
       step(50640);
       if (state().cards[0].up) fail("first-flip", "A 640 ms look turned the card over.");
-      if (state().banner !== "Find a pair.") fail("first-flip", "The banner changed before the flip.");
+      if (state().banner.indexOf("Find a pair.") !== 0) fail("first-flip", "The banner changed before the flip.");
       step(50660);
       const snap = state();
       if (!snap.cards[0].up) fail("first-flip", "A 660 ms look did not turn the card over.");
       for (let i = 1; i < snap.cards.length; i++) if (snap.cards[i].up) fail("first-flip", "Another card turned over.");
-      if (snap.banner !== "Look at another card.") fail("first-flip", "The banner did not ask for another card.");
+      if (snap.banner.indexOf("Look at another card.") !== 0) fail("first-flip", "The banner did not ask for another card.");
     });
     run("pair-stays", function () {
       openPlay("tiny", "shapes", 4);
@@ -2370,7 +2395,7 @@
       const after = state();
       if (!after.cards[pair[0]].up || !after.cards[pair[1]].up) fail("pair-stays", "The pair did not stay face up.");
       if (!after.cards[pair[0]].found || !after.cards[pair[1]].found) fail("pair-stays", "The pair was not marked found.");
-      if (after.banner !== "A pair!") fail("pair-stays", "The banner did not say a pair.");
+      if (after.banner.indexOf("A pair!") !== 0) fail("pair-stays", "The banner did not say a pair.");
       const btn = document.getElementById("card-" + pair[0]);
       if (btn.getAttribute("data-play") === "true" || btn.getAttribute("aria-disabled") !== "true") {
         fail("pair-stays", "A found card stayed a play target.");
@@ -2397,22 +2422,22 @@
         tap(cardTarget(second).nx, cardTarget(second).ny);
         const opened = state();
         if (!opened.cards[first].up || !opened.cards[second].up) fail("mismatch-returns", band + " did not leave the two cards up.");
-        if (opened.banner !== "Find a pair.") fail("mismatch-returns", band + " asked for a look while every card refused one.");
+        if (opened.banner.indexOf("Find a pair.") !== 0) fail("mismatch-returns", band + " asked for a look while every card refused one.");
         const other = cardTarget(third);
         look(other.nx, other.ny);
         step(t0);
         step(t0 + 660);
         if (dwell() !== 0) fail("mismatch-returns", band + " filled the ring during the pause.");
         if (state().cards[third].up) fail("mismatch-returns", band + " accepted a look during the pause.");
-        if (state().banner !== "Find a pair.") fail("mismatch-returns", band + " changed the banner before the cards turned down.");
+        if (state().banner.indexOf("Find a pair.") !== 0) fail("mismatch-returns", band + " changed the banner before the cards turned down.");
         step(t0 + pause - 1);
         if (!state().cards[first].up || !state().cards[second].up) fail("mismatch-returns", band + " turned back before the pause.");
-        if (state().banner !== "Find a pair.") fail("mismatch-returns", band + " left the pause asking for another card.");
+        if (state().banner.indexOf("Find a pair.") !== 0) fail("mismatch-returns", band + " left the pause asking for another card.");
         step(t0 + pause);
         const done = state();
         if (done.cards[first].up || done.cards[second].up) fail("mismatch-returns", band + " did not turn the cards back after " + pause + " ms.");
         if (done.cards[third].up) fail("mismatch-returns", band + " turned a third card.");
-        if (done.banner !== "Find a pair.") fail("mismatch-returns", band + " did not keep Find a pair. after the cards turned down.");
+        if (done.banner.indexOf("Find a pair.") !== 0) fail("mismatch-returns", band + " did not keep Find a pair. after the cards turned down.");
         if (done.banner.indexOf("wrong") >= 0 || done.banner === "No") fail("mismatch-returns", "The banner scolded.");
         const live = document.getElementById("card-" + third);
         if (live.getAttribute("data-play") !== "true") fail("mismatch-returns", band + " left a face-down card inert after the pause.");

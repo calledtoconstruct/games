@@ -84,7 +84,7 @@ If a gaze daemon is listening at `ws://127.0.0.1:7081` (start it with `--ws 127.
 
 ## Word Search
 
-A word puzzle for ages 2 and up. Look at the first letter, then look at the last letter. The word between them locks when those two looks match. You do not drag a line through the letters. First Words gets three short words, all across, and a picture for each word. Word Row gets a few more words, still across, still with pictures. Crossword adds down. Every Way adds the slanted ways, and a Backward button for the other direction. A long look at a word in the bank says that word. On the younger bands it also shows the picture. That look does not by itself find the word.
+A word puzzle for ages 2 and up. Look at the first letter, then look at the last letter. The word between them locks when those two looks match. The banner shows how many words are found. You do not drag a line through the letters. First Words gets three short words, all across, and a picture for each word. Word Row gets a few more words, still across, still with pictures. Crossword adds down. Every Way adds the slanted ways, and a Backward button for the other direction. A long look at a word in the bank says that word. On the younger bands it also shows the picture. That look does not by itself find the word.
 
 Open `word-search/index.html` in a browser, or play [Word Search](https://calledtoconstruct.github.io/games/word-search/).
 
@@ -118,7 +118,7 @@ If a gaze daemon is listening at `ws://127.0.0.1:7081` (start it with `--ws 127.
 
 ## Star Pictures
 
-A dot-to-dot in the night sky for ages 2 and up. Look at the big star and a line joins it. When the last star joins, the picture fills in and its name shows. Twinkle has a few big stars. Starry and Night Sky number the stars. Star Map uses letters and bigger pictures. Nothing is timed.
+A dot-to-dot in the night sky for ages 2 and up. Look at the big star and a line joins it. When the last star joins, the picture fills in and its name shows. The banner shows how many pictures in the sitting are finished. Twinkle has a few big stars. Starry and Night Sky number the stars. Star Map uses letters and bigger pictures. Nothing is timed.
 
 Open `star-pictures/index.html` in a browser, or play [Star Pictures](https://calledtoconstruct.github.io/games/star-pictures/).
 
@@ -134,7 +134,7 @@ If a gaze daemon is listening at `ws://127.0.0.1:7081` (start it with `--ws 127.
 
 ## Memory Match
 
-A matching game for ages 2 and up. Turn over two cards to find a pair. The decks are animals, food, shapes, weather, toys, and bugs. Peek Pairs has two pairs. Pair Party has three. Card Table has six, and Big Deck has eight. Nothing is timed, and nothing counts turns.
+A matching game for ages 2 and up. Turn over two cards to find a pair. The banner shows how many pairs are found. The decks are animals, food, shapes, weather, toys, and bugs. Peek Pairs has two pairs. Pair Party has three. Card Table has six, and Big Deck has eight. Nothing is timed, and nothing counts turns.
 
 Open `memory-match/index.html` in a browser, or play [Memory Match](https://calledtoconstruct.github.io/games/memory-match/).
 
@@ -150,7 +150,7 @@ If a gaze daemon is listening at `ws://127.0.0.1:7081` (start it with `--ws 127.
 
 ## I Spy
 
-A finding game for ages 2 and up. The banner shows what to find in the picture. Look at it until the ring fills. Look Look has a few big things. Spy Kids, Sharp Eyes, and Eagle Eye fill the room with more. If a find takes a while, the thing glows once. Nothing is timed.
+A finding game for ages 2 and up. The banner shows what to find in the picture, and how many are found out of the sitting. Look at it until the ring fills. Look Look has a few big things. Spy Kids, Sharp Eyes, and Eagle Eye fill the room with more. If a find takes a while, the thing glows once. Nothing is timed.
 
 Open `i-spy/index.html` in a browser, or play [I Spy](https://calledtoconstruct.github.io/games/i-spy/).
 
@@ -206,7 +206,7 @@ If a gaze daemon is listening at `ws://127.0.0.1:7081` (start it with `--ws 127.
 
 ## Painter of Light
 
-A looking game for ages 2 and up. A dark room lights up where you look. Things stay hidden until the light finds them. Each sitting shuffles the rooms, the things, and where they sit. Little Light wakes three things in two rooms. Lamp Light wakes four things in three rooms. Morning Light wakes five things in four rooms, and some wait until the thing they follow is awake. Starlight wakes six things in darker rooms with a smaller glow. Nothing can go wrong, and nothing is saved.
+A looking game for ages 2 and up. A dark room lights up where you look. Things stay hidden until the light finds them. The banner shows how many things in the room are awake. Each sitting shuffles the rooms, the things, and where they sit. Little Light wakes three things in two rooms. Lamp Light wakes four things in three rooms. Morning Light wakes five things in four rooms, and some wait until the thing they follow is awake. Starlight wakes six things in darker rooms with a smaller glow. Nothing can go wrong, and nothing is saved.
 
 Open `painter-of-light/index.html` in a browser, or play [Painter of Light](https://calledtoconstruct.github.io/games/painter-of-light/).
 
@@ -230,7 +230,7 @@ If a gaze daemon is listening at `ws://127.0.0.1:7081` (start it with `--ws 127.
 
 ## Two Pairs of Eyes
 
-A cave game for two. The player walks a dark cave and sees only a fading light around the explorer. After the cave is made, the player screen shows a code. A helper opens the same game, taps Helper, and enters that code to see the open cave and give directions. Six caves step up by age: Little Cave for ages 2 to 3, Cozy Cave for 4 to 5, Deep Cave for 6 to 7, Giant Cave for 8 to 9, Dark Cave for 10 to 11, and Endless Cave for 12 and up. Older caves are larger, hold more gems, and keep a smaller light. Solo lets one person see the map and walk. Nothing is timed.
+A cave game for two. The player walks a dark cave and sees only a fading light around the explorer. After the cave is made, the player screen shows a code and how many gems are found. A helper opens the same game, taps Helper, and enters that code to see the open cave and give directions. The helper can mark a found gem, and the helper screen shows the same count. Six caves step up by age: Little Cave for ages 2 to 3, Cozy Cave for 4 to 5, Deep Cave for 6 to 7, Giant Cave for 8 to 9, Dark Cave for 10 to 11, and Endless Cave for 12 and up. Older caves are larger, hold more gems, and keep a smaller light. Solo lets one person see the map and walk, with the same gem count. Nothing is timed.
 
 Open `two-pairs-of-eyes/index.html` in a browser, or play [Two Pairs of Eyes](https://calledtoconstruct.github.io/games/two-pairs-of-eyes/).
 
