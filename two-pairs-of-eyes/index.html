@@ -493,20 +493,25 @@
     return null;
   }
   function makeCode(cols, rows, seed) {
-    const n = (seed >>> 0) % 1000000;
-    let tail = String(n);
-    while (tail.length < 6) tail = "0" + tail;
-    return String(cols) + String(rows) + tail;
+    const band = bandForSize(cols, rows);
+    const bandIndex = BAND_IDS.indexOf(band);
+    if (bandIndex < 0) return "";
+    const seedCount = bandIndex <= 3 ? 166667 : 166666;
+    const seedPart = (seed >>> 0) % seedCount;
+    const n = seedPart * 6 + bandIndex;
+    let code = String(n);
+    while (code.length < 6) code = "0" + code;
+    return code;
   }
   function parseCode(text) {
     const digits = String(text || "").replace(/\D/g, "");
-    if (digits.length !== 8) return null;
-    const cols = digits.charCodeAt(0) - 48;
-    const rows = digits.charCodeAt(1) - 48;
-    const seed = parseInt(digits.slice(2), 10);
-    const band = bandForSize(cols, rows);
-    if (!band || !Number.isFinite(seed)) return null;
-    return { cols: cols, rows: rows, seed: seed >>> 0, band: band };
+    if (digits.length !== 6) return null;
+    const n = parseInt(digits, 10);
+    if (!Number.isFinite(n) || n < 0 || n > 999999) return null;
+    const band = BAND_IDS[n % 6];
+    const spec = DIM[band];
+    if (!band || !spec) return null;
+    return { cols: spec[0], rows: spec[1], seed: Math.floor(n / 6) >>> 0, band: band };
   }
   function caveOK(rows, band) {
     if (!rows || rows.length !== DIM[band][1] || rows[0].length !== DIM[band][0]) return false;
@@ -1946,9 +1951,10 @@
     beginPlay();
   }
   function beginBoard(nextMode) {
-    boardSeed = takePageSeed();
     const spec = DIM[level] || DIM.tiny;
-    boardCode = makeCode(spec[0], spec[1], boardSeed);
+    boardCode = makeCode(spec[0], spec[1], takePageSeed());
+    const parsed = parseCode(boardCode);
+    boardSeed = parsed ? parsed.seed : 1;
     typedCode = "";
     mode = nextMode;
     beginPlay();
@@ -1961,7 +1967,7 @@
   }
   function typeDigit(digit) {
     if (screen !== "code") { render(); return; }
-    if (typedCode.length >= 8) { render(); return; }
+    if (typedCode.length >= 6) { render(); return; }
     typedCode += String(digit);
     note = "";
     render();
@@ -3191,7 +3197,7 @@
       const snap = state();
       if (snap.screen !== "play") fail("player-code", "Let's go did not open the cave.");
       if (snap.mode !== "player") fail("player-code", "The player was not in the dark cave.");
-      if (!snap.code || String(snap.code).replace(/\D/g, "").length < 6) fail("player-code", "The player screen did not show a board code.");
+      if (!snap.code || String(snap.code).replace(/\D/g, "").length !== 6) fail("player-code", "The player screen did not show a 6-digit board code.");
       if (snap.cols !== 4 || snap.rows !== 4) fail("player-code", "Little Cave was not 4 by 4.");
       const open = document.getElementById("code-line");
       if (!open || open.hidden || (open.textContent || "").indexOf(String(snap.code)) < 0) {
@@ -3212,6 +3218,7 @@
       else tap(helperBtn.nx, helperBtn.ny);
       if (state().screen !== "code") fail("helper-reveal", "Helper did not open the code pad.");
       const digits = String(code).replace(/\D/g, "");
+      if (digits.length !== 6) fail("helper-reveal", "The helper code was not 6 digits.");
       for (let i = 0; i < digits.length; i++) {
         const key = targetById(centers().targets, "digit-" + digits.charAt(i));
         if (!key) fail("helper-reveal", "Digit " + digits.charAt(i) + " was missing.");
@@ -3224,6 +3231,34 @@
       if (helper.screen !== "play" || helper.mode !== "helper") fail("helper-reveal", "The helper did not open the revealed cave.");
       if ((helper.cave || []).join("|") !== gridCopy) fail("helper-reveal", "The helper cave did not match the player cave.");
       if (helper.cols !== player.cols || helper.rows !== player.rows) fail("helper-reveal", "The helper cave size did not match.");
+    });
+    run("six-digit-code", function () {
+      resetInput();
+      for (let i = 0; i < BAND_IDS.length; i++) {
+        seed(11 + i);
+        start(BAND_IDS[i]);
+        const player = state();
+        const digits = String(player.code || "").replace(/\D/g, "");
+        if (digits.length !== 6) fail("six-digit-code", BAND_IDS[i] + " did not show a 6-digit code.");
+        const gridCopy = (player.cave || []).join("|");
+        resetInput();
+        go("menu");
+        const helperBtn = targetById(centers().targets, "helper");
+        if (!helperBtn) fail("six-digit-code", "Helper was missing.");
+        else tap(helperBtn.nx, helperBtn.ny);
+        for (let d = 0; d < digits.length; d++) {
+          const key = targetById(centers().targets, "digit-" + digits.charAt(d));
+          if (!key) fail("six-digit-code", "Digit " + digits.charAt(d) + " was missing.");
+          else tap(key.nx, key.ny);
+        }
+        const goKey = targetById(centers().targets, "code-go");
+        if (!goKey) fail("six-digit-code", "Open cave was missing.");
+        else tap(goKey.nx, goKey.ny);
+        const helper = state();
+        if (helper.mode !== "helper") fail("six-digit-code", BAND_IDS[i] + " did not open for the helper.");
+        if (helper.cols !== player.cols || helper.rows !== player.rows) fail("six-digit-code", BAND_IDS[i] + " opened the wrong cave size.");
+        if ((helper.cave || []).join("|") !== gridCopy) fail("six-digit-code", BAND_IDS[i] + " helper cave did not match.");
+      }
     });
     run("seed-board", function () {
       resetInput();
