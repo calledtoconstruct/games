@@ -227,8 +227,19 @@
   const FLAKE_FALL_MS = 4000;
   const FLAKE_LINGER_MS = 2500;
   const FLAKE_SAND = 820;
-  const EAT_DIST = 62;
+  const EAT_DIST = 22;
   const SWIM_PER_MS = 0.00032;
+  const FALLBACK_MOUTH = [38, 12];
+  const ART_MOUTH = {
+    goldie: [78, 8],
+    stripe: [84, 10],
+    spot: [92, 7],
+    fin: [88, 2],
+    bubbles: [86, 8],
+    zip: [108, -2],
+    coral: [92, 9],
+    pearl: [96, 11]
+  };
   const SPOT_AT = [[0.15, 0.88], [0.38, 0.88], [0.62, 0.88], [0.85, 0.88], [0.27, 0.7], [0.73, 0.7]];
   const SMUDGE_AT = [[0.15, 0.3], [0.5, 0.3], [0.85, 0.3], [0.15, 0.52], [0.5, 0.52], [0.85, 0.52]];
   const FISH = [
@@ -1102,13 +1113,28 @@
     for (let i = 0; i < flakes.length; i++) if (flakeLive(flakes[i])) keep.push(flakes[i]);
     flakes = keep;
   }
+  function mouthLocal(id) {
+    if (artReady(ART[id]) && ART_MOUTH[id]) return ART_MOUTH[id];
+    return FALLBACK_MOUTH;
+  }
+  function fishBob(id) {
+    return reducedMotion() ? 0 : Math.sin((careMs + fishIndex(id) * 220) / 280) * 10;
+  }
+  function mouthWorld(id) {
+    const pose = swim[id] || cruisePose(id, careMs);
+    const mouth = mouthLocal(id);
+    return {
+      x: pose.x * 1000 + pose.face * mouth[0],
+      y: pose.y * 1000 + fishBob(id) + mouth[1]
+    };
+  }
   function nearestFlake(x, y) {
     let best = null;
     let bestD = Infinity;
     for (let i = 0; i < flakes.length; i++) {
       if (!flakeLive(flakes[i])) continue;
       const p = flakeXY(flakes[i]);
-      const d = Math.hypot(p.x - x * 1000, p.y - y * 1000);
+      const d = Math.hypot(p.x - x, p.y - y);
       if (d < bestD) {
         bestD = d;
         best = flakes[i];
@@ -1129,12 +1155,14 @@
       let ty = home.y;
       let face = home.face;
       if (fishHungry(id) && flakes.length) {
-        const food = nearestFlake(swim[id].x, swim[id].y);
+        const mouth = mouthWorld(id);
+        const food = nearestFlake(mouth.x, mouth.y);
         if (food) {
           const p = flakeXY(food);
-          tx = p.x / 1000;
-          ty = p.y / 1000;
-          face = tx >= swim[id].x ? 1 : -1;
+          const local = mouthLocal(id);
+          face = p.x >= mouth.x ? 1 : -1;
+          tx = (p.x - face * local[0]) / 1000;
+          ty = (p.y - fishBob(id) - local[1]) / 1000;
         }
       }
       const dx = tx - swim[id].x;
@@ -1161,7 +1189,8 @@
         const id = tankFish[f];
         const pose = swim[id];
         if (!pose) continue;
-        if (Math.hypot(p.x - pose.x * 1000, p.y - pose.y * 1000) <= EAT_DIST) {
+        const mouth = mouthWorld(id);
+        if (Math.hypot(p.x - mouth.x, p.y - mouth.y) <= EAT_DIST) {
           fedAt[id] = careMs;
           eaten = true;
           break;
@@ -1247,6 +1276,12 @@
       });
       pic.setAttributeNS("http://www.w3.org/1999/xlink", "href", "art/" + spec.id + ".png");
       g.appendChild(pic);
+      const artMouth = mouthLocal(spec.id);
+      g.appendChild(svgEl("circle", {
+        "data-mouth-point": "1",
+        cx: artMouth[0], cy: artMouth[1], r: 3,
+        fill: "none", stroke: "none"
+      }));
       g.appendChild(svgEl("path", {
         "data-heart": "1",
         d: "M 0 -78 C -18 -100 -36 -86 -10 -64 L 0 -52 L 10 -64 C 36 -86 18 -100 0 -78 Z",
@@ -1439,7 +1474,7 @@
     const parts = [];
     for (let i = 0; i < placed.length; i++) parts.push(placed[i] || "");
     const showFoodBtn = tool === "feed" && !bandSpec().oneStep && !chooser;
-    parts.push(showFoodBtn ? "nobowl" : "bowl");
+    parts.push(!showFoodBtn && tool ? "bowl" : "nobowl");
     for (let i = 0; i < tankFish.length; i++) parts.push(tankFish[i]);
     for (let i = 0; i < smudges.length; i++) parts.push("m" + smudges[i]);
     return parts.join("|");
@@ -1450,7 +1485,7 @@
       const g = svg.querySelector('[data-fish="' + id + '"]');
       if (!g) continue;
       const pose = fishPose(id);
-      const bob = reducedMotion() ? 0 : Math.sin((careMs + fishIndex(id) * 220) / 280) * 10;
+      const bob = fishBob(id);
       g.setAttribute("transform", "translate(" + (pose.x * 1000) + " " + (pose.y * 1000 + bob) + ") scale(" + pose.face + " 1)");
       const open = g.querySelector('[data-mouth="open"]');
       const shut = g.querySelector('[data-mouth="shut"]');
@@ -1562,11 +1597,15 @@
           fill: "rgba(255,253,246,0.45)", stroke: artReady(ART.tank) ? "rgba(255,255,255,0.7)" : "#2c2416", "stroke-width": 2
         }));
       }
-      for (let i = 0; i < placed.length; i++) {
-        if (placed[i]) drawDecor(svg, placed[i], SPOT_AT[i]);
+      const decorOrder = [];
+      for (let i = 0; i < placed.length; i++) if (placed[i]) decorOrder.push(i);
+      decorOrder.sort(function (a, b) { return SPOT_AT[a][1] - SPOT_AT[b][1]; });
+      for (let i = 0; i < decorOrder.length; i++) {
+        const spot = decorOrder[i];
+        drawDecor(svg, placed[spot], SPOT_AT[spot]);
       }
       const showFoodBtn = tool === "feed" && !bandSpec().oneStep && !chooser;
-      if (!showFoodBtn) {
+      if (!showFoodBtn && tool) {
         svg.appendChild(svgEl("circle", {
           cx: 500, cy: 100, r: 78, fill: "none", stroke: "#2c2416", "stroke-width": 6, "stroke-dasharray": "16 12"
         }));
@@ -2642,6 +2681,81 @@
         }
       }
     });
+    run("feed-mouth", function () {
+      resetInput();
+      seed(1);
+      start("little");
+      step(10000);
+      advance(HUNGER_MS);
+      press("feed-mouth", "tool-feed");
+      press("feed-mouth", "food");
+      if (flakeCount() !== 4) {
+        fail("feed-mouth", "Food did not drop 4 pieces.");
+        return;
+      }
+      function mouthOf(node) {
+        const tr = node.getAttribute("transform") || "";
+        const m = /translate\(\s*([-\d.eE]+)\s+([-\d.eE]+)\s*\)\s*scale\(\s*([-\d.eE]+)/.exec(tr);
+        if (!m) return null;
+        const face = Number(m[3]) < 0 ? -1 : 1;
+        const mark = node.querySelector('[data-mouth-point], [data-mouth="open"]');
+        const lx = mark && mark.hasAttribute("cx") ? Number(mark.getAttribute("cx")) : 38;
+        const ly = mark && mark.hasAttribute("cy") ? Number(mark.getAttribute("cy")) : 12;
+        return { x: Number(m[1]) + face * lx, y: Number(m[2]) + ly, cx: Number(m[1]), cy: Number(m[2]) };
+      }
+      function flakeMap() {
+        const flakes = tankEl.querySelectorAll("[data-flake]");
+        const out = {};
+        for (let i = 0; i < flakes.length; i++) {
+          out[flakes[i].getAttribute("data-flake")] = {
+            x: Number(flakes[i].getAttribute("cx")),
+            y: Number(flakes[i].getAttribute("cy"))
+          };
+        }
+        return out;
+      }
+      let sawEat = false;
+      let prevFlakes = flakeMap();
+      let prevHungry = {};
+      const startHungry = state().fish;
+      for (let i = 0; i < startHungry.length; i++) prevHungry[startHungry[i].id] = startHungry[i].hungry;
+      for (let n = 0; n < 40; n++) {
+        step(clock + 80);
+        const nowFlakes = flakeMap();
+        const nowHungry = {};
+        const snap = state().fish;
+        for (let i = 0; i < snap.length; i++) nowHungry[snap[i].id] = snap[i].hungry;
+        const gone = [];
+        const ids = Object.keys(prevFlakes);
+        for (let i = 0; i < ids.length; i++) if (!nowFlakes[ids[i]]) gone.push(prevFlakes[ids[i]]);
+        if (gone.length) {
+          const fish = tankEl.querySelectorAll("[data-fish]");
+          for (let g = 0; g < gone.length; g++) {
+            let bestMouth = Infinity;
+            let eater = "";
+            for (let i = 0; i < fish.length; i++) {
+              const id = fish[i].getAttribute("data-fish");
+              if (!(prevHungry[id] && !nowHungry[id])) continue;
+              const mouth = mouthOf(fish[i]);
+              if (!mouth) continue;
+              const d = Math.hypot(mouth.x - gone[g].x, mouth.y - gone[g].y);
+              if (d < bestMouth) {
+                bestMouth = d;
+                eater = id;
+              }
+            }
+            if (!eater) continue;
+            sawEat = true;
+            if (bestMouth > 24) fail("feed-mouth", eater + " ate the food away from its mouth.");
+          }
+        }
+        prevFlakes = nowFlakes;
+        prevHungry = nowHungry;
+        if (!Object.keys(nowFlakes).length) break;
+      }
+      if (!sawEat) fail("feed-mouth", "No fish caught the falling food with its mouth.");
+      waitUntilFed("feed-mouth");
+    });
     run("hunger-harmless", function () {
       const bands = ["tiny", "little", "shop", "rush"];
       for (let b = 0; b < bands.length; b++) {
@@ -2718,6 +2832,60 @@
       press("plant-and-swap", "spot-0");
       press("plant-and-swap", "decor-weed");
       if (state().spots[0] !== "weed") fail("plant-and-swap", "The filled spot did not swap.");
+    });
+    run("plant-depth", function () {
+      resetInput();
+      seed(1);
+      start("shop");
+      step(10000);
+      press("plant-depth", "tool-plant");
+      press("plant-depth", "spot-4");
+      press("plant-depth", "decor-weed");
+      press("plant-depth", "spot-1");
+      press("plant-depth", "decor-rock");
+      const svg = tankEl.querySelector("svg");
+      const weed = tankEl.querySelector("[data-decor='weed']");
+      const rock = tankEl.querySelector("[data-decor='rock']");
+      if (!svg || !weed || !rock) {
+        fail("plant-depth", "The back weed or the front rock was not drawn.");
+        return;
+      }
+      const kids = svg.children;
+      let weedAt = -1;
+      let rockAt = -1;
+      for (let i = 0; i < kids.length; i++) {
+        if (kids[i] === weed) weedAt = i;
+        if (kids[i] === rock) rockAt = i;
+      }
+      if (weedAt < 0 || rockAt < 0) fail("plant-depth", "A planted item was missing from the tank.");
+      else if (!(weedAt < rockAt)) fail("plant-depth", "The back plant was drawn in front of the front rock.");
+    });
+    run("no-tool-bowl", function () {
+      function dashBowl() {
+        const svg = tankEl.querySelector("svg");
+        if (!svg) return null;
+        const circles = svg.querySelectorAll("circle");
+        for (let i = 0; i < circles.length; i++) {
+          if (circles[i].getAttribute("stroke-dasharray") === "16 12") return circles[i];
+        }
+        return null;
+      }
+      resetInput();
+      seed(1);
+      start("little");
+      step(10000);
+      if (state().tool !== null) fail("no-tool-bowl", "A tool was selected at the start.");
+      if (dashBowl()) fail("no-tool-bowl", "The dashed circle was showing with no tool selected.");
+      press("no-tool-bowl", "tool-feed");
+      press("no-tool-bowl", "tool-feed");
+      if (state().tool !== null) fail("no-tool-bowl", "Feed stayed selected.");
+      if (dashBowl()) fail("no-tool-bowl", "The dashed circle came back after Feed was put away.");
+      resetInput();
+      seed(1);
+      start("tiny");
+      step(10000);
+      if (state().tool !== null) fail("no-tool-bowl", "Tiny started with a tool selected.");
+      if (dashBowl()) fail("no-tool-bowl", "Tiny showed the dashed circle with no tool selected.");
     });
     run("plant-look", function () {
       resetInput();
