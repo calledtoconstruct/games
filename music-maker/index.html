@@ -235,7 +235,7 @@
   function artReady(img) {
     return !!(img && img.complete && img.naturalWidth);
   }
-  function drawCover(img, x, y, w, h) {
+  function drawCover(ctx, img, x, y, w, h) {
     const scale = Math.max(w / img.naturalWidth, h / img.naturalHeight);
     const dw = img.naturalWidth * scale;
     const dh = img.naturalHeight * scale;
@@ -556,7 +556,7 @@
   }
   function paintStudio(ctx, w, h) {
     if (artReady(ART.studio)) {
-      drawCover(ART.studio, 0, 0, w, h);
+      drawCover(ctx, ART.studio, 0, 0, w, h);
       ctx.fillStyle = "rgba(255, 246, 220, 0.18)";
       ctx.fillRect(0, 0, w, h);
       return;
@@ -840,6 +840,22 @@
     beats = blankSteps(STUDIO_STEPS);
     render();
   }
+  function songLen() {
+    return level === "rush" ? STUDIO_STEPS : LOOP_STEPS;
+  }
+  function stepFilled(idx) {
+    if (level === "shop") return !!loopOne[idx];
+    if (level === "rush") return !!(bells[idx] || beats[idx]);
+    return false;
+  }
+  function playSpan() {
+    const n = songLen();
+    let last = -1;
+    for (let i = 0; i < n; i++) if (stepFilled(i)) last = i;
+    if (last < 0) return 0;
+    if (last >= n - 1) return n;
+    return last + 2;
+  }
   function togglePlay() {
     const loop = BANDS[level] && BANDS[level].loop;
     if (!loop) {
@@ -848,6 +864,10 @@
     }
     if (playing) playing = false;
     else {
+      if (playSpan() < 1) {
+        render();
+        return;
+      }
       playing = true;
       playOrigin = clock;
       loopGen = 0;
@@ -909,6 +929,12 @@
     if (level !== "shop" && level !== "rush") return;
     const ms = currentTempo();
     if (!(ms > 0)) return;
+    const span = playSpan();
+    if (span < 1) {
+      playing = false;
+      playhead = null;
+      return;
+    }
     const elapsed = now - playOrigin;
     const prevAt = playOrigin + loopGen * ms;
     if (now - prevAt >= STEP_GAP_MS) {
@@ -921,7 +947,7 @@
     if (n <= loopGen) return;
     if (n > loopGen + 64) n = loopGen + 64;
     for (let ev = loopGen + 1; ev <= n; ev++) {
-      const idx = (ev - 1) % (level === "rush" ? STUDIO_STEPS : LOOP_STEPS);
+      const idx = (ev - 1) % span;
       playhead = idx;
       remember(visits, idx);
       fireStep(idx);
@@ -2415,7 +2441,8 @@
       tapId("sound-c");
       openTab("tab-loop");
       tapId("bell-0");
-      if (targetById(centers().targets, "bell-15")) tapId("bell-15");
+      while (!targetById(centers().targets, "bell-15") && targetById(centers().targets, "page-next")) tapId("page-next");
+      tapId("bell-15");
       tapId("tempo-slow");
       if (state().tempo !== 500) fail("rush-tempo", "Slow was not 500 ms per step.");
       const t0 = 200000;
@@ -2472,6 +2499,8 @@
       tapId("sound-c");
       openTab("tab-loop");
       tapId("bell-0");
+      if (!targetById(centers().targets, "bell-8") && targetById(centers().targets, "page-next")) tapId("page-next");
+      tapId("bell-8");
       tapId("tempo-fast");
       const t0 = 300000;
       step(t0);
@@ -2498,6 +2527,81 @@
       if (state().bells[15] !== null || state().beats[0] !== null) fail("studio-length", "Clear all left a Studio step filled.");
       start("shop");
       if (!state().steps || state().steps.length !== 8) fail("studio-length", "Loop lost its 8 steps.");
+    });
+    run("studio-scene", function () {
+      resetInput();
+      go("menu");
+      if (!artReady(ART.studio)) fail("studio-scene", "The studio picture was not ready.");
+      let threw = "";
+      try { render(); }
+      catch (err) { threw = err && err.message ? err.message : "The studio paint threw."; }
+      if (threw) fail("studio-scene", "Painting the studio threw: " + threw);
+      start("shop");
+      threw = "";
+      try { step(clock + 16); }
+      catch (err) { threw = err && err.message ? err.message : "The studio step threw."; }
+      if (threw) fail("studio-scene", "A play step threw: " + threw);
+    });
+    run("loop-rests", function () {
+      resetInput();
+      start("shop");
+      tapId("sound-c");
+      tapId("slot-0");
+      tapId("sound-d");
+      tapId("slot-2");
+      if (state().steps[0] !== "c" || state().steps[1] !== null || state().steps[2] !== "d") {
+        fail("loop-rests", "The loop did not keep a rest between two sounds.");
+      }
+      const t0 = 400000;
+      step(t0);
+      tapId("play-toggle");
+      if (!state().playing) fail("loop-rests", "Play did not start with empty steps.");
+      const before = state().heard.length;
+      step(t0 + 400);
+      if (state().visits.join(",") !== "0" || state().heard.slice(before).join(",") !== "c") {
+        fail("loop-rests", "The first filled step did not play.");
+      }
+      step(t0 + 800);
+      if (state().visits.join(",") !== "0,1") fail("loop-rests", "The empty step was not kept as a rest.");
+      if (state().heard.slice(before).join(",") !== "c") fail("loop-rests", "The rest played a sound.");
+      step(t0 + 1200);
+      if (state().heard.slice(before).join(",") !== "c,d") fail("loop-rests", "The sound after the rest did not play.");
+      step(t0 + 1600);
+      if (state().visits.join(",") !== "0,1,2,3") fail("loop-rests", "The trailing empty steps were not one rest.");
+      if (state().heard.slice(before).join(",") !== "c,d") fail("loop-rests", "The trailing rest played a sound.");
+      step(t0 + 2000);
+      const looped = state();
+      if (looped.visits.join(",") !== "0,1,2,3,0") fail("loop-rests", "Playback did not skip the leftover empty steps.");
+      if (looped.heard.slice(before).join(",") !== "c,d,c") fail("loop-rests", "The loop did not start again after the single trailing rest.");
+    });
+    run("studio-tail-rest", function () {
+      resetInput();
+      start("rush");
+      openTab("tab-sounds");
+      tapId("sound-c");
+      openTab("tab-loop");
+      for (let i = 0; i < 12; i++) {
+        if (!targetById(centers().targets, "bell-" + i)) tapId("page-next");
+        tapId("bell-" + i);
+      }
+      let filled = 0;
+      for (let i = 0; i < 12; i++) if (state().bells[i] === "c") filled += 1;
+      if (filled !== 12) fail("studio-tail-rest", "Studio did not keep twelve filled steps.");
+      tapId("tempo-medium");
+      const t0 = 500000;
+      step(t0);
+      tapId("play-toggle");
+      if (!state().playing) fail("studio-tail-rest", "Studio Play did not start with empty steps.");
+      step(t0 + 400 * 12);
+      if (state().playhead !== 11) fail("studio-tail-rest", "Studio did not play through the twelfth step.");
+      step(t0 + 400 * 13);
+      if (state().visits[state().visits.length - 1] !== 12) fail("studio-tail-rest", "Studio did not keep one rest after the last sound.");
+      step(t0 + 400 * 14);
+      const snap = state();
+      if (snap.visits.indexOf(13) >= 0 || snap.visits.indexOf(14) >= 0 || snap.visits.indexOf(15) >= 0) {
+        fail("studio-tail-rest", "Studio played the leftover empty steps.");
+      }
+      if (snap.visits[snap.visits.length - 1] !== 0) fail("studio-tail-rest", "Studio did not loop after the single trailing rest.");
     });
     run("sizes", function () {
       resetInput();
@@ -2736,16 +2840,34 @@
       try { gazeSock.close(); } catch (err) {}
       gazeSock = null;
     }
-    let result;
-    try { result = selfCheck(); }
-    catch (err) {
-      result = { ok: false, failures: ["self-check: " + (err && err.message ? err.message : "The check threw.")] };
+    function artSettled() {
+      const names = ["studio", "bell", "drum", "shaker", "clap", "note"];
+      for (let i = 0; i < names.length; i++) {
+        const img = ART[names[i]];
+        if (!img || !img.complete) return false;
+      }
+      return true;
     }
-    const pre = document.createElement("pre");
-    pre.id = "selfcheck-result";
-    pre.textContent = JSON.stringify(result);
-    document.body.appendChild(pre);
-    document.title = result.ok ? "SELFCHECK_OK" : "SELFCHECK_FAIL";
+    function finishSelfCheck() {
+      let result;
+      try { result = selfCheck(); }
+      catch (err) {
+        result = { ok: false, failures: ["self-check: " + (err && err.message ? err.message : "The check threw.")] };
+      }
+      const pre = document.createElement("pre");
+      pre.id = "selfcheck-result";
+      pre.textContent = JSON.stringify(result);
+      document.body.appendChild(pre);
+      document.title = result.ok ? "SELFCHECK_OK" : "SELFCHECK_FAIL";
+    }
+    function waitArt() {
+      if (!artSettled()) {
+        setTimeout(waitArt, 30);
+        return;
+      }
+      finishSelfCheck();
+    }
+    waitArt();
   } else {
     if (params.has("rush")) start("rush");
     else if (params.has("play")) start("tiny");

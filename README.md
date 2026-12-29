@@ -158,7 +158,7 @@ If a gaze daemon is listening at `ws://127.0.0.1:7081` (start it with `--ws 127.
 
 ## Music Maker
 
-A music game for ages 2 and up. Look at a bell or a drum to play it. Bells has four bells. Band adds more notes and a drum. Loop lets you put sounds on eight steps that play over and over. Studio has two lanes, tempo, and a 16-step song with left and right arrows. There are no wrong notes.
+A music game for ages 2 and up. Look at a bell or a drum to play it. Bells has four bells. Band adds more notes and a drum. Loop lets you put sounds on eight steps that play over and over. Empty steps are rests. If the later steps are all empty, that ending is one rest and the leftover steps are skipped. Studio has two lanes, tempo, and a 16-step song with left and right arrows. There are no wrong notes.
 
 Open `music-maker/index.html` in a browser, or play [Music Maker](https://calledtoconstruct.github.io/games/music-maker/).
 
@@ -214,7 +214,7 @@ If a gaze daemon is listening at `ws://127.0.0.1:7081` (start it with `--ws 127.
 
 ## Echo Garden
 
-A music garden for ages 2 and up. Each flower sings one note when you look at it. Look at a few flowers and the garden sings that tune back, then grows a new flower from it. Hum uses three flowers and two-note songs. Sing, Chorus, and Choir add more flowers and longer songs. The garden keeps those songs in this browser.
+A music garden for ages 2 and up. Each flower sings one note when you look at it. Look at a few flowers and the garden sings that tune back. Hum grows a new flower from that echo. Sing, Chorus, and Choir ask you to sing the tune back, and a match grows the flower. Each song flower shows the notes that made it. Hum uses three flowers and two-note songs. Sing, Chorus, and Choir add more flowers and longer songs. The garden keeps those songs in this browser.
 
 Open `echo-garden/index.html` in a browser, or play [Echo Garden](https://calledtoconstruct.github.io/games/echo-garden/).
 

@@ -114,6 +114,15 @@
   }
   #play button.bloom, #play button.song, #play button.sprout { position: fixed; }
   #play button.glow { box-shadow: 0 0 0 5px #fff6df, 0 0 0 9px #e2a62e; }
+  #play button.song .song-notes {
+    position: absolute; left: 8%; right: 8%; bottom: 7%;
+    display: flex; align-items: center; justify-content: center; gap: 4px;
+    pointer-events: none;
+  }
+  #play button.song .song-note {
+    width: 12px; height: 12px; border-radius: 50%;
+    border: 2px solid #2c2416; display: block;
+  }
   #play button.sway { animation: sway 0.6s ease; transform-origin: 50% 80%; }
   .slot {
     position: fixed; z-index: 3; pointer-events: none;
@@ -173,7 +182,7 @@
   <div id="menu-copy">
     <h1>Echo Garden</h1>
     <p>Look, tap, or touch a flower. It sings.</p>
-    <p>The garden echoes. Songs stay in this browser.</p>
+    <p>The garden echoes. Then sing it back.</p>
   </div>
   <button id="tiny" type="button" aria-pressed="true"><b>Hum</b><small>Ages 2 to 3. Three flowers, two-note songs.</small></button>
   <button id="little" type="button" aria-pressed="false"><b>Sing</b><small>Ages 4 to 5. Five flowers, three-note songs.</small></button>
@@ -217,10 +226,10 @@
     { id: "e2", freq: 659, color: "#8C5A2B", symbol: "cross", kind: "iris" }
   ];
   const BANDS = {
-    tiny: { flowers: ["c", "e", "g"], tune: 2 },
-    little: { flowers: ["c", "d", "e", "g", "a"], tune: 3 },
-    shop: { flowers: ["c", "d", "e", "g", "a"], tune: 4 },
-    rush: { flowers: ["c", "d", "e", "g", "a", "c2", "d2", "e2"], tune: 4 }
+    tiny: { flowers: ["c", "e", "g"], tune: 2, copy: false },
+    little: { flowers: ["c", "d", "e", "g", "a"], tune: 3, copy: true },
+    shop: { flowers: ["c", "d", "e", "g", "a"], tune: 4, copy: true },
+    rush: { flowers: ["c", "d", "e", "g", "a", "c2", "d2", "e2"], tune: 4, copy: true }
   };
   const SYMBOL_LABEL = {
     circle: "Circle", square: "Square", triangle: "Triangle", diamond: "Diamond",
@@ -320,7 +329,11 @@
     if (screen === "menu") return "Pick who is playing.";
     if (screen === "rest") return "Your garden is singing.";
     if (bannerMode === "fresh") return "A new flower!";
-    if (phase === "wait" || phase === "echo" || phase === "replay") return "Listen. The garden is echoing.";
+    if (phase === "copy") return "Your turn. Sing it back.";
+    if (phase === "wait" || phase === "echo" || phase === "replay") {
+      if (bannerMode === "again") return "Listen again, then sing it back.";
+      return "Listen. The garden is echoing.";
+    }
     if (phase === "grow") return "A song flower is growing.";
     return "Look at a flower to sing. Then the garden echoes.";
   }
@@ -563,7 +576,7 @@
   function artReady(img) {
     return !!(img && img.complete && img.naturalWidth);
   }
-  function drawCover(img, x, y, w, h) {
+  function drawCover(ctx, img, x, y, w, h) {
     const scale = Math.max(w / img.naturalWidth, h / img.naturalHeight);
     const dw = img.naturalWidth * scale;
     const dh = img.naturalHeight * scale;
@@ -597,7 +610,7 @@
   }
   function paintGarden(ctx, w, h) {
     if (artReady(ART.garden)) {
-      drawCover(ART.garden, 0, 0, w, h);
+      drawCover(ctx, ART.garden, 0, 0, w, h);
       ctx.fillStyle = "rgba(255, 253, 246, 0.08)";
       ctx.fillRect(0, 0, w, h);
       return;
@@ -1117,6 +1130,18 @@
         btn.setAttribute("aria-label", "Song flower");
         btn.appendChild(songSvg(box.notes));
         dressPic(btn, "art/song.png");
+        btn.setAttribute("data-notes", box.notes.join(","));
+        const marks = document.createElement("span");
+        marks.className = "song-notes";
+        for (let n = 0; n < box.notes.length; n++) {
+          const mark = document.createElement("i");
+          const sung = noteById(box.notes[n]);
+          mark.className = "song-note";
+          mark.setAttribute("data-note", box.notes[n]);
+          if (sung) mark.style.background = sung.color;
+          marks.appendChild(mark);
+        }
+        btn.appendChild(marks);
         playEl.appendChild(btn);
       }
       bedKey = key;
@@ -1336,12 +1361,57 @@
       echoPlayed = 0;
       return;
     }
+    if (BANDS[level] && BANDS[level].copy && phase !== "grow") {
+      phase = "copy";
+      tune = [];
+      echoNotes = [];
+      echoPlayed = 0;
+      bannerMode = "copy";
+      return;
+    }
     const growElapsed = playback - playEnd;
     if (reducedMotion() || growElapsed >= GROW_MS) finishGrow();
     else phase = "grow";
   }
+  function copyNote(id) {
+    const spec = BANDS[level];
+    if (!spec || spec.flowers.indexOf(id) < 0 || !pendingSong) {
+      render();
+      return;
+    }
+    const want = pendingSong[tune.length];
+    tune.push(id);
+    swayNote = id;
+    swayAt = clock;
+    const note = noteById(id);
+    if (note) playTone(note);
+    if (id !== want) {
+      tune = [];
+      bannerMode = "again";
+      beginSequence(pendingSong, true);
+      render();
+      return;
+    }
+    if (tune.length >= pendingSong.length) {
+      echoNotes = pendingSong.slice();
+      echoAt = clock - WAIT_MS - echoNotes.length * NOTE_MS;
+      echoPlayed = echoNotes.length;
+      glowNote = null;
+      phase = "grow";
+      bannerMode = "sing";
+    }
+    render();
+  }
   function sing(id) {
-    if (screen !== "play" || phase !== "idle") {
+    if (screen !== "play") {
+      render();
+      return;
+    }
+    if (phase === "copy") {
+      copyNote(id);
+      return;
+    }
+    if (phase !== "idle") {
       render();
       return;
     }
@@ -1376,17 +1446,17 @@
     render();
   }
   function startOver() {
-    if (screen !== "play" || phase !== "idle") {
+    if (screen !== "play" || (phase !== "idle" && phase !== "copy")) {
       render();
       return;
     }
     tune = [];
-    bannerMode = "sing";
+    bannerMode = phase === "copy" ? "copy" : "sing";
     swayNote = null;
     render();
   }
   function donePlay() {
-    if (screen !== "play" || phase !== "idle") {
+    if (screen !== "play" || (phase !== "idle" && phase !== "copy")) {
       render();
       return;
     }
@@ -1466,7 +1536,7 @@
     }
     if (!checking) ensureAudio();
     const id = btn.id;
-    if (phase !== "idle" && id !== "mute" && id !== "full") {
+    if (phase !== "idle" && phase !== "copy" && id !== "mute" && id !== "full") {
       render();
       return;
     }
@@ -1931,12 +2001,16 @@
       tap(box.nx, box.ny);
       return box;
     }
-    function finishTune(n) {
+    function finishTune(notes) {
+      const n = notes.length;
       const t0 = clock;
       step(t0 + WAIT_MS);
       for (let i = 0; i < n; i++) step(t0 + WAIT_MS + i * NOTE_MS + Math.floor(NOTE_MS / 2));
       step(t0 + WAIT_MS + n * NOTE_MS);
-      step(t0 + WAIT_MS + n * NOTE_MS + GROW_MS);
+      if (BANDS[level] && BANDS[level].copy) {
+        for (let i = 0; i < n; i++) press("flower-" + notes[i]);
+      }
+      step(clock + GROW_MS);
     }
     run("family-guards", function () {
       if (!checking || !suppressReconnect || gazeSock) fail("family-guards", "Checking was off, reconnect was allowed, or a socket existed.");
@@ -2144,7 +2218,12 @@
       if (state().echoed < 2 || state().sung !== "d") fail("tune-grows-flower", "The second note did not play back.");
       step(t0 + WAIT_MS + NOTE_MS * 2 + 50);
       if (state().echoed < 3 || state().sung !== "e" || state().songs.length !== before) fail("tune-grows-flower", "The third note did not play back.");
-      step(t0 + WAIT_MS + NOTE_MS * 3 + GROW_MS);
+      step(t0 + WAIT_MS + NOTE_MS * 3 + 20);
+      if (state().phase !== "copy" || state().songs.length !== before) fail("tune-grows-flower", "The garden grew a flower before the tune was sung back.");
+      press("flower-c");
+      press("flower-d");
+      press("flower-e");
+      step(clock + GROW_MS);
       const after = state();
       if (after.songs.length !== before + 1) fail("tune-grows-flower", "The garden did not grow one song flower.");
       if (after.tune.length !== 0) fail("tune-grows-flower", "The tune row did not clear.");
@@ -2175,7 +2254,11 @@
         fail("no-input-during-playback", "A look or a tap changed the garden during playback.");
       }
       releaseLook();
-      step(t0 + WAIT_MS + 3 * NOTE_MS + GROW_MS);
+      step(t0 + WAIT_MS + 3 * NOTE_MS + 20);
+      press("flower-c");
+      press("flower-g");
+      press("flower-a");
+      step(clock + GROW_MS);
       if (state().songs.length !== songsBefore + 1) fail("no-input-during-playback", "The tune did not finish into one flower.");
     });
     run("shape-rules", function () {
@@ -2186,7 +2269,7 @@
         start(band);
         step(clock + 50);
         for (let i = 0; i < notes.length; i++) press("flower-" + notes[i]);
-        finishTune(notes.length);
+        finishTune(notes);
       }
       grow("little", ["c", "d", "e"]);
       grow("little", ["e", "d", "c"]);
@@ -2227,7 +2310,7 @@
       press("flower-c");
       press("flower-e");
       press("flower-g");
-      finishTune(3);
+      finishTune(["c", "e", "g"]);
       if (state().songs.length !== 1 || state().tune.length !== 0) fail("song-replay", "The song flower was not ready.");
       const bed = targetById(centers().targets, "bed-0");
       if (!bed || !bed.play) fail("song-replay", "The song flower was not a play target.");
@@ -2260,12 +2343,12 @@
       press("flower-c");
       press("flower-d");
       press("flower-e");
-      finishTune(3);
+      finishTune(["c", "d", "e"]);
       start("tiny");
       step(clock + 30);
       press("flower-g");
       press("flower-c");
-      finishTune(2);
+      finishTune(["g", "c"]);
       let data = null;
       try { data = JSON.parse(localStorage.getItem(STORE)); }
       catch (err) { data = null; }
@@ -2306,7 +2389,7 @@
         const notes = tuneAt(i);
         if (state().screen !== "play" || state().phase !== "idle") start("little");
         for (let n = 0; n < notes.length; n++) press("flower-" + notes[n]);
-        finishTune(notes.length);
+        finishTune(notes);
       }
       if (songs.length !== 24) fail("storage-cap", "The garden did not keep 24 songs.");
       if (songs[0].notes.join(",") !== tuneAt(1).join(",")) fail("storage-cap", "The oldest song was still kept.");
@@ -2369,6 +2452,135 @@
       if (Math.abs(before.width - after.width) > 1 || Math.abs(before.height - after.height) > 1) {
         fail("sizes", "The size check moved a live button.");
       }
+    });
+    run("copy-back", function () {
+      resetInput();
+      songs = [];
+      bedKey = "";
+      start("little");
+      step(240000);
+      press("flower-c");
+      press("flower-d");
+      press("flower-e");
+      const t0 = clock;
+      step(t0 + WAIT_MS + 3 * NOTE_MS + 20);
+      const heard = state();
+      if (heard.phase !== "copy" || heard.songs.length !== 0) {
+        fail("copy-back", "After the echo, Sing did not wait for the tune to be sung back.");
+      }
+      if (heard.banner !== "Your turn. Sing it back.") {
+        fail("copy-back", "The banner did not ask for the song back.");
+      }
+      press("flower-c");
+      press("flower-d");
+      press("flower-e");
+      step(clock + GROW_MS);
+      const grown = state();
+      if (grown.songs.length !== 1 || grown.songs[0].notes.join(",") !== "c,d,e") {
+        fail("copy-back", "Singing the echo back did not grow that song flower.");
+      }
+    });
+    run("copy-miss", function () {
+      resetInput();
+      songs = [];
+      bedKey = "";
+      start("shop");
+      step(250000);
+      press("flower-c");
+      press("flower-e");
+      press("flower-g");
+      press("flower-a");
+      const t0 = clock;
+      step(t0 + WAIT_MS + 4 * NOTE_MS + 20);
+      if (state().phase !== "copy" || state().songs.length !== 0) {
+        fail("copy-miss", "Chorus did not wait for the song to be sung back.");
+      }
+      press("flower-c");
+      press("flower-d");
+      const missed = state();
+      if (missed.songs.length !== 0) fail("copy-miss", "A wrong note still grew a flower.");
+      if (missed.phase !== "wait" && missed.phase !== "echo") {
+        fail("copy-miss", "A wrong note did not let the garden sing the tune again.");
+      }
+      const t1 = clock;
+      step(t1 + WAIT_MS + 4 * NOTE_MS + 20);
+      if (state().phase !== "copy") fail("copy-miss", "After the second echo, the garden did not ask again.");
+      press("flower-c");
+      press("flower-e");
+      press("flower-g");
+      press("flower-a");
+      step(clock + GROW_MS);
+      if (state().songs.length !== 1 || state().songs[0].notes.join(",") !== "c,e,g,a") {
+        fail("copy-miss", "The second try did not grow the song flower.");
+      }
+    });
+    run("hum-grows-alone", function () {
+      resetInput();
+      songs = [];
+      bedKey = "";
+      start("tiny");
+      step(260000);
+      press("flower-c");
+      press("flower-g");
+      finishTune(["c", "g"]);
+      if (state().songs.length !== 1 || state().phase !== "idle") {
+        fail("hum-grows-alone", "Hum did not grow the flower after the garden echoed.");
+      }
+    });
+    run("song-tune-marks", function () {
+      resetInput();
+      songs = [];
+      bedKey = "";
+      start("little");
+      step(270000);
+      press("flower-e");
+      press("flower-c");
+      press("flower-a");
+      const t0 = clock;
+      step(t0 + WAIT_MS + 3 * NOTE_MS + 20);
+      press("flower-e");
+      press("flower-c");
+      press("flower-a");
+      step(clock + GROW_MS);
+      const btn = document.getElementById("bed-0");
+      if (!btn) fail("song-tune-marks", "The song flower was missing.");
+      else {
+        if (btn.getAttribute("data-notes") !== "e,c,a") fail("song-tune-marks", "The song flower did not keep its tune.");
+        const marks = btn.querySelectorAll(".song-note");
+        if (marks.length !== 3) fail("song-tune-marks", "The song flower did not show three notes.");
+        else if (marks[0].getAttribute("data-note") !== "e" || marks[1].getAttribute("data-note") !== "c" || marks[2].getAttribute("data-note") !== "a") {
+          fail("song-tune-marks", "The song flower notes were not the sung tune.");
+        }
+      }
+    });
+    run("garden-scene", function () {
+      resetInput();
+      go("menu");
+      if (!artReady(ART.garden)) fail("garden-scene", "The garden picture was not ready.");
+      let threw = "";
+      try { render(); }
+      catch (err) { threw = err && err.message ? err.message : "The garden paint threw."; }
+      if (threw) fail("garden-scene", "Painting the garden threw: " + threw);
+      const canvas = document.getElementById("art");
+      const ctx = canvas && canvas.getContext("2d");
+      if (!ctx) fail("garden-scene", "The garden canvas was missing.");
+      else {
+        try {
+          const px = ctx.getImageData(24, 24, 1, 1).data;
+          if (px[3] < 200) fail("garden-scene", "The garden background stayed empty.");
+          const sky = px[2] > px[0] + 20 && px[2] > 140;
+          if (!sky) fail("garden-scene", "The garden sky was not painted.");
+        } catch (err) {
+          if (!(err && err.name === "SecurityError")) {
+            fail("garden-scene", err && err.message ? err.message : "The garden pixels could not be read.");
+          }
+        }
+      }
+      start("tiny");
+      threw = "";
+      try { step(clock + 16); }
+      catch (err) { threw = err && err.message ? err.message : "The garden step threw."; }
+      if (threw) fail("garden-scene", "A play step threw: " + threw);
     });
     run("done-rest", function () {
       resetInput();
@@ -2458,16 +2670,34 @@
       try { gazeSock.close(); } catch (err) {}
       gazeSock = null;
     }
-    let result;
-    try { result = selfCheck(); }
-    catch (err) {
-      result = { ok: false, failures: ["self-check: " + (err && err.message ? err.message : "The check threw.")] };
+    function artSettled() {
+      const names = ["garden", "daisy", "tulip", "sun", "bell", "rose", "lily", "poppy", "iris", "sprout", "song", "bed"];
+      for (let i = 0; i < names.length; i++) {
+        const img = ART[names[i]];
+        if (!img || !img.complete) return false;
+      }
+      return true;
     }
-    const pre = document.createElement("pre");
-    pre.id = "selfcheck-result";
-    pre.textContent = JSON.stringify(result);
-    document.body.appendChild(pre);
-    document.title = result.ok ? "SELFCHECK_OK" : "SELFCHECK_FAIL";
+    function finishSelfCheck() {
+      let result;
+      try { result = selfCheck(); }
+      catch (err) {
+        result = { ok: false, failures: ["self-check: " + (err && err.message ? err.message : "The check threw.")] };
+      }
+      const pre = document.createElement("pre");
+      pre.id = "selfcheck-result";
+      pre.textContent = JSON.stringify(result);
+      document.body.appendChild(pre);
+      document.title = result.ok ? "SELFCHECK_OK" : "SELFCHECK_FAIL";
+    }
+    function waitArt() {
+      if (!artSettled()) {
+        setTimeout(waitArt, 30);
+        return;
+      }
+      finishSelfCheck();
+    }
+    waitArt();
   } else {
     if (params.has("rush")) start("rush");
     else if (params.has("play")) start("tiny");
